@@ -1,0 +1,163 @@
+# Musiclinq – spec
+
+Platform, hvor man finder den musiker man mangler – eller bliver fundet.
+Dette dokument er det, vi har aftalt. Ret i det, når vi ændrer mening.
+
+## 1. Principper
+
+- **Man vælger ikke side.** En profil er bare en person. Det er *opslagene*, der er enten
+  "Tilbyder" eller "Søger". Samme person kan have begge slags på én gang.
+- **Opslag er det centrale.** Man browser opslag, ikke profiler. Profilen ligger bag opslaget
+  og viser alle personens opslag, portefølje og anmeldelser.
+- **Troværdighed:** anmeldelser kan kun skrives efter et afsluttet job, og porteføljen er synlig.
+- **Betaling er et tilvalg** (senere). Som udgangspunkt aftaler man selv betaling. Platformen
+  kan på sigt holde pengene, indtil begge parter har godkendt. Bygges ikke nu, men datamodellen
+  er klar til det.
+- **Stil:** samme som landingssiden – papir (#efe9dd), blæk (#161513), blå (#2f4fd1),
+  gul (#ffcf3f), Archivo (condensed, 900) + DM Mono, hårde kanter, 2 px streger, blå offset-skygge.
+
+## 2. Teknik
+
+| Del | Valg |
+|---|---|
+| App + web | Én kodebase: Expo SDK 58, Expo Router, TypeScript. Kører i Expo Go (iOS/Android) og i browseren. |
+| Backend | Supabase (nyt projekt, EU): Auth, Postgres, Storage, Realtime, Edge Functions. |
+| Login | E-mail + adgangskode. Derefter Facebook og Google (gratis via Supabase OAuth). Apple-login tilføjes, når appen skal i App Store. |
+| E-mails | Supabase sender login-mails. Notifikations-mails via Resend (gratis op til 3.000/md) fra en Edge Function. |
+| Web-hosting | app.musiclinq.me på Vercel eller Netlify. Landingssiden bliver på musiclinq.me og får en "Log ind"-knap. |
+| Betaling (senere) | Stripe Connect med forsinket udbetaling. |
+| Kode | Privat GitHub-repo `musiclinq`. Pushes løbende. |
+
+## 3. Afdelinger, underkategorier og pris-enheder
+
+Fire afdelinger som i demoen. Hvert opslag har én afdeling og én underkategori.
+
+| Afdeling | Underkategorier (de vigtigste – fuld liste i koden) | Pris-enheder man kan vælge |
+|---|---|---|
+| Undervisning | Sang, Klaver, Guitar, Produktion, Trommer, Bas, … | pr. lektion (+ varighed i min.), pr. forløb (+ antal lektioner) |
+| Livemusik | Band, Duo & solo, DJ, Lydtekniker, Pianist, Strygekvartet, … | pr. show, pr. time |
+| Produktion | Mix & master, Beats & produktion, Sangskrivning, Indspilning, … | pr. sang, pr. beat, pr. time, fast pris |
+| Band | Guitar, Bas, Trommer, Keys, Vokal, … | ingen pris (standard), pr. øver/koncert hvis det er betalt |
+
+På alle opslag kan man i stedet vælge **"Pris aftales"**, og man kan sætte **"fra"** foran prisen.
+Søger-opslag har et valgfrit **budget** i stedet for pris.
+
+**Genrer** (fast liste, flere kan vælges) på både profil og opslag: Pop, Rock, Jazz, Hiphop, R&B,
+Elektronisk, Klassisk, Folk, Metal, Country, Soul/Funk, Latin, Gospel, Børnemusik, Andet.
+
+## 4. Skærme (brugerflow)
+
+**Uden login** kan man browse og læse alt. Login kræves for at skrive, oprette opslag, gemme og sende aftaler.
+
+1. **Forside** – fire afdelingskort + søgefelt. Logget ind: også "Dine samtaler" og "Dine opslag".
+2. **Afdeling** – underkategori-chips, søgefelt, filtre (landsdel, online, pris, genre),
+   to faner: **Tilbyder** / **Søger**. Resultater er opslagskort.
+3. **Opslag** – titel, afdeling/underkategori, pris + enhed, sted/online, beskrivelse, genrer,
+   evt. dato (livemusik/søger), ejerens navn + bedømmelse. Knapper: *Send forespørgsel*
+   (tilbyder) / *Send tilbud* (søger), *Skriv til …*, *Gem*, *Anmeld*.
+4. **Profil** – avatar, navn, rolle (fx "Guitarist, Odense"), bio, genrer, links, samlet
+   bedømmelse, faner: *Opslag* · *Portefølje* · *Anmeldelser*. Livemusik: *Kalender* med
+   optagede datoer (alle dage er ledige, medmindre de er markeret optaget).
+5. **Opret/redigér opslag** – vælg type (Tilbyder/Søger) → afdeling → underkategori → felter
+   afhænger af valget (pris-enhed, dato, budget, online).
+6. **Samtaler** – liste med ulæst-tæller. Samtale: beskeder i realtid, evt. knyttet til et
+   opslag (vises øverst). Herfra: *Send aftale*.
+7. **Aftale/job** – kort i samtalen: hvad, pris, dato. Den anden part *Accepterer* eller
+   *Afviser*. Efter accept: begge kan trykke *Udført*. Når begge har, kan begge *Anmelde*.
+8. **Mine sider** – egne opslag (aktiv/pause/lukket), gemte, jobs, indstillinger, log ud.
+9. **Onboarding** – efter oprettelse: navn, postnummer, avatar (valgfrit), "hvad laver du?".
+10. **Admin** (kun admins) – indberetninger, skjul/slet opslag/profil/anmeldelse.
+
+## 5. Datamodel (Postgres i Supabase)
+
+Alle tabeller har `id uuid`, `created_at`, `updated_at`. Row Level Security slås til på alt.
+
+- **profiles** – `user_id` (auth), `name`, `avatar_url`, `headline` (fx "Guitarist"),
+  `bio`, `postal_code`, `city` (udledt), `region` (udledt), `genres text[]`, `links jsonb`
+  (spotify, soundcloud, youtube, instagram, website), `rating_avg`, `rating_count`,
+  `is_admin`, `hidden`.
+- **listings** – `profile_id`, `type` ('offer' | 'request'), `department`, `subcategory`,
+  `title`, `description`, `genres text[]`, `price` (øre, nullable), `price_unit`
+  (lesson | course | show | hour | song | beat | fixed | rehearsal | none),
+  `price_from bool`, `price_negotiable bool`, `unit_meta jsonb` (fx varighed, antal
+  lektioner), `budget_min`, `budget_max` (kun request), `event_date` (nullable),
+  `online bool`, `postal_code`, `city`, `region`, `status` ('active' | 'paused' |
+  'closed' | 'filled'), `expires_at` (request: dagen efter `event_date`, ellers +60 dage),
+  `hidden`.
+- **listing_media** – billeder til et opslag (valgfrit).
+- **portfolio_items** – `profile_id`, `kind` ('audio' | 'image' | 'link'), `title`, `url`
+  (Storage eller eksternt), `provider` (spotify | soundcloud | youtube | other), `sort`.
+  Max 5 uploadede lydklip à 10 MB.
+- **availability_blocks** – `profile_id`, `date` – kun for optagede datoer (livemusik).
+- **conversations** – `listing_id` (nullable), `participant_a`, `participant_b`,
+  `last_message_at`. Én samtale pr. par pr. opslag.
+- **messages** – `conversation_id`, `sender_id`, `body`, `kind` ('text' | 'agreement' |
+  'system'), `agreement_id` (nullable), `read_at`.
+- **offers** – tilbud på et søger-opslag: `listing_id`, `from_profile_id`, `price`,
+  `message`, `status` ('sent' | 'accepted' | 'declined'). Opretter automatisk en samtale.
+- **agreements** (jobs) – `conversation_id`, `listing_id` (nullable), `buyer_id`,
+  `seller_id`, `title`, `description`, `price`, `date`, `status`
+  ('proposed' | 'accepted' | 'declined' | 'cancelled' | 'completed'),
+  `buyer_done_at`, `seller_done_at`, `payment_mode` ('direct' | 'escrow' – kun 'direct'
+  nu), `stripe_payment_intent` (tom indtil videre).
+- **reviews** – `agreement_id`, `from_profile_id`, `to_profile_id`, `rating` 1–5, `body`.
+  Én pr. retning pr. aftale. Kan kun oprettes, når aftalen er 'completed'.
+- **favorites** – `profile_id`, `listing_id` eller `target_profile_id`.
+- **reports** – `reporter_id`, `target_type` ('listing' | 'profile' | 'review' | 'message'),
+  `target_id`, `reason`, `status` ('open' | 'resolved').
+- **notifications** – `profile_id`, `kind`, `payload jsonb`, `read_at`, `emailed_at`.
+
+**Storage-buckets:** `avatars` (offentlig), `portfolio` (offentlig), `listing-media` (offentlig).
+
+**Postnumre:** fast tabel `postal_codes` (postnr → by → landsdel) importeret fra PostNords liste.
+
+## 6. Job-flow (status på en aftale)
+
+```
+proposed ──accept──▶ accepted ──begge trykker Udført──▶ completed ──▶ anmeldelser åbnes
+    │                    │
+  decline            cancelled (kræver begge, eller én inden arbejdet er startet)
+```
+
+- Forespørgsel på et tilbyder-opslag → aftale med opslagets pris udfyldt (kan rettes inden accept).
+- Tilbud på et søger-opslag, der accepteres → aftale med tilbuddets pris.
+- Fri aftale fra chatten → aftale med det, man skriver.
+- Senere: ved `payment_mode = 'escrow'` reserveres beløbet ved accept og udbetales ved completed.
+
+## 7. Notifikationer
+
+- I appen: ulæst-tæller på samtaler og på "Mine sider".
+- E-mail (via Resend) ved: ny besked (max én mail pr. samtale pr. time), nyt tilbud, ny aftale,
+  aftale accepteret, modpart har markeret udført, ny anmeldelse.
+- Push på telefonen: senere (kræver rigtig build, ikke Expo Go).
+
+## 8. Moderation
+
+- "Anmeld"-knap på opslag, profiler, anmeldelser og beskeder.
+- Admin-side for `is_admin`: liste over indberetninger, skjul/vis, slet, luk sag.
+
+## 9. Senere (ikke nu)
+
+- Betaling gennem platformen (Stripe Connect, escrow-lignende).
+- Push-notifikationer, Apple-login, App Store / Google Play (EAS Build).
+- Verificeret-badge. Kort/radius-søgning. Flere lande/sprog.
+
+## 10. Det, Jonathan skal oprette
+
+1. **Supabase-projekt** (nyt): supabase.com → New project → navn `musiclinq`, region
+   *West EU (Ireland)* eller *Central EU (Frankfurt)*. Gem database-adgangskoden.
+   Send mig derefter **Project URL** og **anon/publishable key** (Settings → API).
+2. **GitHub CLI login**: åbn en terminal og kør `gh auth login` (vælg GitHub.com, HTTPS,
+   login via browser). Så kan jeg oprette det private repo.
+3. Senere: Meta-app (Facebook-login), Google Cloud-projekt (Google-login), Resend-konto
+   (e-mails), Vercel/Netlify-konto (web), DNS for app.musiclinq.me.
+
+## 11. Byggeplan
+
+1. Grundstruktur: tema, fonte, navigation, Supabase-klient, login/opret/glemt adgangskode, onboarding.
+2. Database-skema + RLS + postnumre. Profil (vis/redigér), portefølje, kalender.
+3. Opslag: opret/redigér, afdelingssider, søgning og filtre, opslagsside, favoritter.
+4. Samtaler + beskeder i realtid. Tilbud på søger-opslag.
+5. Aftaler/jobs + anmeldelser.
+6. Notifikationer (app + e-mail), indberetninger + admin.
+7. Facebook/Google-login. Web-deploy på app.musiclinq.me. Landingsside får "Log ind".
