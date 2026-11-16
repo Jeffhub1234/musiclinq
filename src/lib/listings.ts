@@ -14,9 +14,10 @@ export function formatPrice(l: Pick<Listing, 'type' | 'price' | 'price_unit' | '
   return `${l.price_from ? 'Fra ' : ''}${amount}${unit}`;
 }
 
-export function formatPlace(l: Pick<Listing, 'city' | 'online'>): string {
-  if (l.city && l.online) return `${l.city} · også online`;
-  if (l.city) return l.city;
+export function formatPlace(l: Pick<Listing, 'city' | 'region' | 'online'>): string {
+  const where = l.city ?? l.region;
+  if (where && l.online) return `${where} · også online`;
+  if (where) return where;
   if (l.online) return 'Online';
   return 'Hele landet';
 }
