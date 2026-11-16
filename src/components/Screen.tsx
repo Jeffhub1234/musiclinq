@@ -1,4 +1,4 @@
-import { Link } from 'expo-router';
+import { Link, useRouter, useSegments } from 'expo-router';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -29,13 +29,17 @@ type Props = {
 
 export function Screen({ children, dark, noTopBar, fullBleed, contentStyle, centered }: Props) {
   const insets = useSafeAreaInsets();
+  const segments = useSegments();
   const bg = dark ? colors.ink : colors.paper;
+  // Inde i fanerne tegner fane-layoutet selv bjælken; udenfor skal skærmen selv have én
+  const inTabs = segments[0] === '(tabs)';
 
   return (
     <KeyboardAvoidingView
       style={[styles.flex, { backgroundColor: bg }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      {Platform.OS !== 'web' && !noTopBar ? <TopBar inset={insets.top} /> : null}
+      {Platform.OS !== 'web' && !noTopBar ? <TopBar inset={insets.top} showBack={!inTabs} /> : null}
+      {Platform.OS === 'web' && !noTopBar && !inTabs ? <WebHeader /> : null}
       <ScrollView
         style={styles.flex}
         contentContainerStyle={[
@@ -55,7 +59,8 @@ export function Container({ children, style }: { children: React.ReactNode; styl
   return <View style={[styles.container, style]}>{children}</View>;
 }
 
-function TopBar({ inset }: { inset: number }) {
+function TopBar({ inset, showBack }: { inset: number; showBack: boolean }) {
+  const router = useRouter();
   return (
     <View style={[styles.topBar, { paddingTop: inset + 10 }]}>
       <Link href="/" asChild>
@@ -63,6 +68,46 @@ function TopBar({ inset }: { inset: number }) {
           <Text style={styles.logo}>Musiclinq</Text>
         </Pressable>
       </Link>
+      {showBack ? (
+        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} accessibilityRole="button" hitSlop={10}>
+          <Text variant="label" color={colors.paper}>
+            ← Tilbage
+          </Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+const webLinks = [
+  { label: 'Forside', href: '/' },
+  { label: 'Opslag', href: '/opslag' },
+  { label: 'Beskeder', href: '/beskeder' },
+  { label: 'Mig', href: '/mig' },
+] as const;
+
+// Samme bjælke som på fanerne, til sider udenfor (profil, redigér, portefølje …)
+function WebHeader() {
+  return (
+    <View style={styles.webBar}>
+      <View style={styles.webInner}>
+        <Link href="/" asChild>
+          <Pressable>
+            <Logo size={28} />
+          </Pressable>
+        </Link>
+        <View style={styles.webLinks}>
+          {webLinks.map((l) => (
+            <Link key={l.href} href={l.href} asChild>
+              <Pressable style={styles.pill}>
+                <Text variant="label" color={colors.paper}>
+                  {l.label}
+                </Text>
+              </Pressable>
+            </Link>
+          ))}
+        </View>
+      </View>
     </View>
   );
 }
@@ -88,7 +133,24 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
     borderBottomWidth: 1,
     borderBottomColor: colors.inkLine,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
+  webBar: { backgroundColor: colors.ink, borderBottomWidth: 1, borderBottomColor: colors.inkLine },
+  webInner: {
+    width: '100%',
+    maxWidth: maxWidth + pagePadding * 2,
+    alignSelf: 'center',
+    paddingHorizontal: pagePadding,
+    paddingVertical: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 16,
+  },
+  webLinks: { flexDirection: 'row', gap: 10, flexWrap: 'wrap', justifyContent: 'flex-end' },
+  pill: { borderWidth: 2, borderColor: colors.paper, paddingVertical: 6, paddingHorizontal: 12 },
   logo: {
     fontFamily: fonts.display,
     fontSize: 24,
