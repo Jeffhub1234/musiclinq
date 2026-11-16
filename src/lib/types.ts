@@ -92,7 +92,7 @@ export type FeedListing = Listing & {
   owner_rating_count: number;
 };
 
-export type MessageKind = 'text' | 'offer' | 'system';
+export type MessageKind = 'text' | 'offer' | 'system' | 'agreement';
 
 export type Message = {
   id: string;
@@ -101,6 +101,7 @@ export type Message = {
   kind: MessageKind;
   body: string;
   offer_price: number | null;
+  agreement_id: string | null;
   created_at: string;
 };
 
@@ -135,5 +136,44 @@ export type OfferRow = {
   sender_rating_count: number;
   offer_price: number;
   body: string;
+  created_at: string;
+};
+
+export type AgreementStatus = 'proposed' | 'accepted' | 'declined' | 'cancelled' | 'completed';
+
+export type Agreement = {
+  id: string;
+  conversation_id: string;
+  listing_id: string | null;
+  buyer_id: string;
+  seller_id: string;
+  proposed_by: string;
+  title: string;
+  description: string;
+  price: number | null;
+  date: string | null;
+  status: AgreementStatus;
+  buyer_done_at: string | null;
+  seller_done_at: string | null;
+  completed_at: string | null;
+  cancelled_by: string | null;
+  cancel_reason: string | null;
+  payment_mode: 'direct' | 'escrow';
+  created_at: string;
+  updated_at: string;
+};
+
+/** Række fra public_reviews */
+export type PublicReview = {
+  id: string;
+  agreement_id: string;
+  to_profile_id: string;
+  from_profile_id: string;
+  from_name: string;
+  from_username: string | null;
+  from_avatar_url: string | null;
+  rating: number;
+  body: string;
+  agreement_title: string;
   created_at: string;
 };

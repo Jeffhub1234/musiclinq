@@ -108,8 +108,10 @@ Alle tabeller har `id uuid`, `created_at`, `updated_at`. Row Level Security slå
   ('proposed' | 'accepted' | 'declined' | 'cancelled' | 'completed'),
   `buyer_done_at`, `seller_done_at`, `payment_mode` ('direct' | 'escrow' – kun 'direct'
   nu), `stripe_payment_intent` (tom indtil videre).
-- **reviews** – `agreement_id`, `from_profile_id`, `to_profile_id`, `rating` 1–5, `body`.
-  Én pr. retning pr. aftale. Kan kun oprettes, når aftalen er 'completed'.
+- **reviews** – `agreement_id`, `from_profile_id`, `to_profile_id`, `rating` 1–5, `body`, `hidden`.
+  Én pr. retning pr. aftale, kun efter 'completed' og senest 60 dage efter. Oprettes via RPC `submit_review`.
+  **Synlig, når begge har anmeldt, eller 14 dage efter aftalen blev gennemført** (view `public_reviews`).
+  Profilens gennemsnit regnes kun på synlige anmeldelser (opdateres ved ny anmeldelse + dagligt pg_cron-job).
 - **favorites** – `profile_id`, `listing_id`.
 - **listings_feed** (view) – opslag + ejerens navn, brugernavn, billede og bedømmelse.
 - **reports** – `reporter_id`, `target_type` ('listing' | 'profile' | 'review' | 'message'),
@@ -128,12 +130,14 @@ Landsdel udledes af nummerserien (1000–2999 København og omegn, 3000–3699 N
 ```
 proposed ──accept──▶ accepted ──begge trykker Udført──▶ completed ──▶ anmeldelser åbnes
     │                    │
-  decline            cancelled (kræver begge, eller én inden arbejdet er startet)
+  decline            cancelled (hver part kan annullere med begrundelse, indtil aftalen er gennemført)
 ```
 
 - Forespørgsel på et tilbyder-opslag → aftale med opslagets pris udfyldt (kan rettes inden accept).
 - Tilbud på et søger-opslag, der accepteres → aftale med tilbuddets pris.
-- Fri aftale fra chatten → aftale med det, man skriver.
+- Fri aftale fra chatten → aftale med det, man skriver. Begge parter kan foreslå ("Jeg udfører" / "Jeg køber").
+- Aftaler ændres kun via RPC: `propose_agreement`, `respond_agreement`, `mark_agreement_done`, `cancel_agreement`.
+  Hver handling lægger en besked i samtalen.
 - Senere: ved `payment_mode = 'escrow'` reserveres beløbet ved accept og udbetales ved completed.
 
 ## 7. Notifikationer

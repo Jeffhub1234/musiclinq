@@ -1,8 +1,10 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AgreementCard } from '@/components/AgreementCard';
+import { AgreementForm, type AgreementDefaults } from '@/components/AgreementForm';
 import { Avatar } from '@/components/Avatar';
 import { Text } from '@/components/Text';
 import { border, colors, fonts, maxWidth, pagePadding } from '@/constants/theme';
@@ -10,7 +12,7 @@ import { useSession } from '@/lib/auth';
 import { typeLabel } from '@/lib/listings';
 import { formatClock, markRead, sendText } from '@/lib/messages';
 import { supabase } from '@/lib/supabase';
-import type { ConversationRow, Message } from '@/lib/types';
+import type { Agreement, ConversationRow, Message } from '@/lib/types';
 import { useUnread } from '@/lib/unread';
 
 const kr = new Intl.NumberFormat('da-DK', { maximumFractionDigits: 0 });
@@ -29,6 +31,19 @@ export default function ConversationScreen() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const scroll = useRef<ScrollViewInstance>(null);
+  const [agreements, setAgreements] = useState<Record<string, Agreement>>({});
+  const [reviewed, setReviewed] = useState<Set<string>>(new Set());
+  const [agreementForm, setAgreementForm] = useState<AgreementDefaults | null>(null);
+
+  const loadAgreements = useCallback(async () => {
+    const { data } = await supabase.from('agreements').select('*').eq('conversation_id', id);
+    const list = (data as Agreement[]) ?? [];
+    setAgreements(Object.fromEntries(list.map((a) => [a.id, a])));
+    if (list.length && me) {
+      const { data: r } = await supabase.from('reviews').select('agreement_id').eq('from_profile_id', me).in('agreement_id', list.map((a) => a.id));
+      setReviewed(new Set(((r as { agreement_id: string }[]) ?? []).map((x) => x.agreement_id)));
+    }
+  }, [id, me]);
 
   useEffect(() => {
     if (!me) return;
@@ -42,6 +57,7 @@ export default function ConversationScreen() {
       if (!active) return;
       setConv((c as ConversationRow | null) ?? null);
       setMessages((m as Message[]) ?? []);
+      await loadAgreements();
       if (c) {
         await markRead(id);
         refreshUnread();
@@ -55,14 +71,16 @@ export default function ConversationScreen() {
         const msg = payload.new as Message;
         setMessages((cur) => (cur.some((x) => x.id === msg.id) ? cur : [...cur, msg]));
         if (msg.sender_id !== me) markRead(id).then(() => refreshUnread());
+        if (msg.kind === 'agreement') loadAgreements();
       })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'agreements', filter: `conversation_id=eq.${id}` }, () => loadAgreements())
       .subscribe();
 
     return () => {
       active = false;
       supabase.removeChannel(channel);
     };
-  }, [id, me, refreshUnread]);
+  }, [id, me, refreshUnread, loadAgreements]);
 
   async function send() {
     const body = text.trim();
@@ -81,6 +99,10 @@ export default function ConversationScreen() {
       setSending(false);
     }
   }
+
+  // Aftalekortet vises ved den første besked om aftalen; senere beskeder vises som små linjer
+  const firstMessageFor: Record<string, string> = {};
+  for (const m of messages) if (m.kind === 'agreement' && m.agreement_id && !firstMessageFor[m.agreement_id]) firstMessageFor[m.agreement_id] = m.id;
 
   if (conv === undefined) {
     return (
@@ -158,13 +180,38 @@ export default function ConversationScreen() {
                   {formatClock(m.created_at)}
                 </Text>
               ) : null}
-              {m.kind === 'offer' ? (
+              {m.kind === 'agreement' ? (
+                firstMessageFor[m.agreement_id ?? ''] === m.id && agreements[m.agreement_id ?? ''] ? (
+                  <View style={styles.agreementWrap}>
+                    <AgreementCard
+                      agreement={agreements[m.agreement_id!]!}
+                      me={me!}
+                      otherName={conv.other_name}
+                      reviewed={reviewed.has(m.agreement_id!)}
+                      onChanged={loadAgreements}
+                    />
+                  </View>
+                ) : (
+                  <Text variant="label" center style={styles.systemLine}>
+                    {mine ? 'Du' : conv.other_name.split(' ')[0]} · {m.body}
+                  </Text>
+                )
+              ) : m.kind === 'offer' ? (
                 <View style={[styles.offer, mine ? styles.right : styles.left]}>
                   <Text variant="label" color={colors.ink}>
                     {mine ? 'Dit tilbud' : 'Tilbud'}
                   </Text>
                   <Text style={styles.offerPrice}>{kr.format(m.offer_price ?? 0)} kr.</Text>
                   {m.body ? <Text style={styles.offerBody}>{m.body}</Text> : null}
+                  {!mine && conv.listing_owner_id === me ? (
+                    <Pressable
+                      onPress={() => setAgreementForm({ role: 'buyer', title: conv.listing_title ?? '', price: m.offer_price })}
+                      style={styles.offerAction}>
+                      <Text variant="label" color={colors.ink}>
+                        Lav aftale ud fra tilbuddet →
+                      </Text>
+                    </Pressable>
+                  ) : null}
                 </View>
               ) : (
                 <View style={[styles.bubble, mine ? [styles.right, styles.mine] : [styles.left, styles.theirs]]}>
@@ -174,6 +221,25 @@ export default function ConversationScreen() {
             </View>
           );
         })}
+        {agreementForm ? (
+          <View style={styles.agreementWrap}>
+            <AgreementForm
+              conversationId={id}
+              defaults={agreementForm}
+              onCancel={() => setAgreementForm(null)}
+              onDone={() => {
+                setAgreementForm(null);
+                loadAgreements();
+                supabase
+                  .from('messages')
+                  .select('*')
+                  .eq('conversation_id', id)
+                  .order('created_at')
+                  .then(({ data }) => data && setMessages(data as Message[]));
+              }}
+            />
+          </View>
+        ) : null}
       </ScrollView>
 
       {error ? (
@@ -184,6 +250,24 @@ export default function ConversationScreen() {
 
       <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, 12) }]}>
         <View style={styles.composerInner}>
+          <Pressable
+            onPress={() =>
+              setAgreementForm(
+                agreementForm
+                  ? null
+                  : {
+                      // Ejeren af et tilbyder-opslag udfører typisk; ejeren af et søger-opslag køber
+                      role: conv.listing_owner_id ? (conv.listing_owner_id === me) === (conv.listing_type === 'offer') ? 'seller' : 'buyer' : 'seller',
+                      title: conv.listing_title ?? '',
+                    },
+              )
+            }
+            style={styles.agreeBtn}
+            accessibilityLabel="Foreslå en aftale">
+            <Text variant="label" color={colors.ink}>
+              Aftale
+            </Text>
+          </Pressable>
           <TextInput
             value={text}
             onChangeText={setText}
@@ -231,6 +315,10 @@ const styles = StyleSheet.create({
   offer: { maxWidth: '85%', minWidth: 220, backgroundColor: colors.yellow, borderWidth: border, borderColor: colors.ink, padding: 12, gap: 4 },
   offerPrice: { fontFamily: fonts.condensed, fontSize: 28, lineHeight: 30 },
   offerBody: { marginTop: 4 },
+  offerAction: { borderTopWidth: 1, borderTopColor: colors.ink, marginTop: 8, paddingTop: 8 },
+  agreementWrap: { marginVertical: 8 },
+  systemLine: { marginVertical: 6, color: colors.muted },
+  agreeBtn: { borderWidth: border, borderColor: colors.ink, backgroundColor: colors.yellow, paddingHorizontal: 12, justifyContent: 'center', minHeight: 46 },
   error: { ...col, paddingBottom: 6 },
   composer: { backgroundColor: colors.paper, borderTopWidth: border, borderTopColor: colors.ink, paddingTop: 10 },
   composerInner: { ...col, flexDirection: 'row', gap: 8, alignItems: 'flex-end' },

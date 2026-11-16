@@ -8,6 +8,7 @@ import { Calendar } from '@/components/Calendar';
 import { Chip, ChipRow } from '@/components/Chip';
 import { ListingGrid } from '@/components/ListingGrid';
 import { PortfolioList } from '@/components/PortfolioList';
+import { ReviewList } from '@/components/ReviewList';
 import { Container, Screen } from '@/components/Screen';
 import { SegmentedTabs } from '@/components/SegmentedTabs';
 import { Text } from '@/components/Text';
@@ -17,7 +18,7 @@ import { todayIso } from '@/lib/dates';
 import { profileLinkFields } from '@/lib/links';
 import { startConversation } from '@/lib/messages';
 import { supabase } from '@/lib/supabase';
-import type { FeedListing, PortfolioItem, Profile } from '@/lib/types';
+import type { FeedListing, PortfolioItem, Profile, PublicReview } from '@/lib/types';
 
 type Tab = 'opslag' | 'portefolje' | 'anmeldelser' | 'kalender';
 
@@ -32,6 +33,7 @@ export default function PublicProfileScreen() {
   const [profile, setProfile] = useState<Profile | null | undefined>(undefined);
   const [items, setItems] = useState<PortfolioItem[]>([]);
   const [listings, setListings] = useState<FeedListing[]>([]);
+  const [reviews, setReviews] = useState<PublicReview[]>([]);
   const [blocked, setBlocked] = useState<Set<string>>(new Set());
   const [tab, setTab] = useState<Tab>('opslag');
   const [contacting, setContacting] = useState(false);
@@ -43,13 +45,15 @@ export default function PublicProfileScreen() {
       if (!active) return;
       setProfile((p as Profile | null) ?? null);
       if (!p) return;
-      const [{ data: pf }, { data: av }, { data: ls }] = await Promise.all([
+      const [{ data: pf }, { data: av }, { data: ls }, { data: rv }] = await Promise.all([
         supabase.from('portfolio_items').select('*').eq('profile_id', p.id).order('sort').order('created_at'),
         supabase.from('availability_blocks').select('date').eq('profile_id', p.id).gte('date', todayIso()),
         supabase.from('listings_feed').select('*').eq('profile_id', p.id).eq('status', 'active').order('created_at', { ascending: false }),
+        supabase.from('public_reviews').select('*').eq('to_profile_id', p.id).order('created_at', { ascending: false }).limit(50),
       ]);
       if (!active) return;
       setItems((pf as PortfolioItem[]) ?? []);
+      setReviews((rv as PublicReview[]) ?? []);
       setListings(((ls as FeedListing[]) ?? []).filter((l) => !l.expires_at || new Date(l.expires_at) > new Date()));
       setBlocked(new Set(((av as { date: string }[]) ?? []).map((b) => b.date)));
     })();
@@ -82,7 +86,7 @@ export default function PublicProfileScreen() {
   const segments: { key: Tab; label: string; count?: number }[] = [
     { key: 'opslag', label: 'Opslag', count: listings.length },
     { key: 'portefolje', label: 'Portefølje', count: items.length },
-    { key: 'anmeldelser', label: 'Anmeldelser', count: profile.rating_count },
+    { key: 'anmeldelser', label: 'Anmeldelser', count: reviews.length },
   ];
   if (blocked.size > 0) segments.push({ key: 'kalender', label: 'Kalender' });
 
@@ -102,7 +106,7 @@ export default function PublicProfileScreen() {
                 </Text>
               ) : null}
               <View style={styles.statsRow}>
-                <Stat value={profile.rating_count > 0 ? `★ ${profile.rating_avg?.toFixed(1)}` : '★ –'} label={profile.rating_count === 1 ? '1 anmeldelse' : `${profile.rating_count} anmeldelser`} />
+                <Stat value={profile.rating_count > 0 ? `★ ${profile.rating_avg?.toFixed(1).replace('.', ',')}` : '★ –'} label={profile.rating_count === 1 ? '1 anmeldelse' : `${profile.rating_count} anmeldelser`} />
                 {profile.region ? <Stat value={profile.region} label="landsdel" /> : null}
               </View>
             </View>
@@ -179,7 +183,13 @@ export default function PublicProfileScreen() {
           )
         ) : null}
 
-        {tab === 'anmeldelser' ? <Empty text="Anmeldelser kommer, når der er afsluttede aftaler." /> : null}
+        {tab === 'anmeldelser' ? (
+          reviews.length ? (
+            <ReviewList reviews={reviews} />
+          ) : (
+            <Empty text={own ? 'Du har ingen anmeldelser endnu. De kommer, når du har gennemført aftaler her på Musiclinq.' : 'Ingen anmeldelser endnu.'} />
+          )
+        ) : null}
 
         {tab === 'kalender' ? (
           <View style={styles.calendar}>
