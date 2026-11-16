@@ -34,13 +34,17 @@ Fire afdelinger som i demoen. Hvert opslag har én afdeling og én underkategori
 
 | Afdeling | Underkategorier (de vigtigste – fuld liste i koden) | Pris-enheder man kan vælge |
 |---|---|---|
-| Undervisning | Sang, Klaver, Guitar, Produktion, Trommer, Bas, … | pr. lektion (+ varighed i min.), pr. forløb (+ antal lektioner) |
+| Undervisning | Sang, Klaver, Guitar, Produktion, Trommer, Bas, … | pr. lektion, pr. time |
 | Livemusik | Band, Duo & solo, DJ, Lydtekniker, Pianist, Strygekvartet, … | pr. show, pr. time |
 | Produktion | Mix & master, Beats & produktion, Sangskrivning, Indspilning, … | pr. sang, pr. beat, pr. time, fast pris |
 | Band | Guitar, Bas, Trommer, Keys, Vokal, … | ingen pris (standard), pr. øver/koncert hvis det er betalt |
 
+**Én pris pr. opslag – ingen pakker.** Antal timer/lektioner aftaler parterne selv. Mængderabat kan komme senere.
 På alle opslag kan man i stedet vælge **"Pris aftales"**, og man kan sætte **"fra"** foran prisen.
-Søger-opslag har et valgfrit **budget** i stedet for pris.
+Søger-opslag har et valgfrit **budget** i stedet for pris (samme kolonne, `price`).
+
+**Opslagskort i listen (kompakt):** afdeling/kategori · type, titel, pris + enhed, sted/online (+ dato), ejer + bedømmelse, ♡.
+**Sortering:** nyeste (standard), billigste, dyreste, bedst bedømt.
 
 **Genrer** (fast liste, flere kan vælges) på både profil og opslag: Pop, Rock, Jazz, Hiphop, R&B,
 Elektronisk, Klassisk, Folk, Metal, Country, Soul/Funk, Latin, Gospel, Børnemusik, Andet.
@@ -104,7 +108,8 @@ Alle tabeller har `id uuid`, `created_at`, `updated_at`. Row Level Security slå
   nu), `stripe_payment_intent` (tom indtil videre).
 - **reviews** – `agreement_id`, `from_profile_id`, `to_profile_id`, `rating` 1–5, `body`.
   Én pr. retning pr. aftale. Kan kun oprettes, når aftalen er 'completed'.
-- **favorites** – `profile_id`, `listing_id` eller `target_profile_id`.
+- **favorites** – `profile_id`, `listing_id`.
+- **listings_feed** (view) – opslag + ejerens navn, brugernavn, billede og bedømmelse.
 - **reports** – `reporter_id`, `target_type` ('listing' | 'profile' | 'review' | 'message'),
   `target_id`, `reason`, `status` ('open' | 'resolved').
 - **notifications** – `profile_id`, `kind`, `payload jsonb`, `read_at`, `emailed_at`.

@@ -6,6 +6,7 @@ import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
 import { Calendar } from '@/components/Calendar';
 import { Chip, ChipRow } from '@/components/Chip';
+import { ListingGrid } from '@/components/ListingGrid';
 import { PortfolioList } from '@/components/PortfolioList';
 import { Container, Screen } from '@/components/Screen';
 import { SegmentedTabs } from '@/components/SegmentedTabs';
@@ -15,7 +16,7 @@ import { useSession } from '@/lib/auth';
 import { todayIso } from '@/lib/dates';
 import { profileLinkFields } from '@/lib/links';
 import { supabase } from '@/lib/supabase';
-import type { PortfolioItem, Profile } from '@/lib/types';
+import type { FeedListing, PortfolioItem, Profile } from '@/lib/types';
 
 type Tab = 'opslag' | 'portefolje' | 'anmeldelser' | 'kalender';
 
@@ -29,6 +30,7 @@ export default function PublicProfileScreen() {
 
   const [profile, setProfile] = useState<Profile | null | undefined>(undefined);
   const [items, setItems] = useState<PortfolioItem[]>([]);
+  const [listings, setListings] = useState<FeedListing[]>([]);
   const [blocked, setBlocked] = useState<Set<string>>(new Set());
   const [tab, setTab] = useState<Tab>('opslag');
 
@@ -39,12 +41,14 @@ export default function PublicProfileScreen() {
       if (!active) return;
       setProfile((p as Profile | null) ?? null);
       if (!p) return;
-      const [{ data: pf }, { data: av }] = await Promise.all([
+      const [{ data: pf }, { data: av }, { data: ls }] = await Promise.all([
         supabase.from('portfolio_items').select('*').eq('profile_id', p.id).order('sort').order('created_at'),
         supabase.from('availability_blocks').select('date').eq('profile_id', p.id).gte('date', todayIso()),
+        supabase.from('listings_feed').select('*').eq('profile_id', p.id).eq('status', 'active').order('created_at', { ascending: false }),
       ]);
       if (!active) return;
       setItems((pf as PortfolioItem[]) ?? []);
+      setListings(((ls as FeedListing[]) ?? []).filter((l) => !l.expires_at || new Date(l.expires_at) > new Date()));
       setBlocked(new Set(((av as { date: string }[]) ?? []).map((b) => b.date)));
     })();
     return () => {
@@ -74,7 +78,7 @@ export default function PublicProfileScreen() {
   const where = [profile.headline, profile.city].filter(Boolean).join(' · ');
   const links = profileLinkFields.filter((f) => profile.links?.[f.key]);
   const segments: { key: Tab; label: string; count?: number }[] = [
-    { key: 'opslag', label: 'Opslag', count: 0 },
+    { key: 'opslag', label: 'Opslag', count: listings.length },
     { key: 'portefolje', label: 'Portefølje', count: items.length },
     { key: 'anmeldelser', label: 'Anmeldelser', count: profile.rating_count },
   ];
@@ -139,7 +143,11 @@ export default function PublicProfileScreen() {
         </View>
 
         {tab === 'opslag' ? (
-          <Empty text={own ? 'Du har ingen opslag endnu. Opslag kommer i næste etape.' : `${profile.name} har ingen aktive opslag lige nu.`} />
+          listings.length ? (
+            <ListingGrid listings={listings} />
+          ) : (
+            <Empty text={own ? 'Du har ingen aktive opslag. Lav et under Mig → Mine opslag.' : `${profile.name} har ingen aktive opslag lige nu.`} />
+          )
         ) : null}
 
         {tab === 'portefolje' ? (

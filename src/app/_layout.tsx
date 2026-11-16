@@ -7,6 +7,7 @@ import { Platform } from 'react-native';
 
 import { colors } from '@/constants/theme';
 import { SessionProvider, useSession } from '@/lib/auth';
+import { FavoritesProvider } from '@/lib/favorites';
 
 import '../global.css';
 
@@ -31,7 +32,9 @@ export default function RootLayout() {
   return (
     <SessionProvider>
       <SplashController />
-      <RootNavigator />
+      <FavoritesProvider>
+        <RootNavigator />
+      </FavoritesProvider>
     </SessionProvider>
   );
 }

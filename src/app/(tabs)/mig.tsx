@@ -52,10 +52,10 @@ export default function MeScreen() {
       </Card>
 
       <View style={styles.menu}>
-        <MenuRow title="Mine opslag" sub="Kommer i næste etape" />
+        <MenuRow title="Mine opslag" sub="Opret, redigér og sæt på pause" onPress={() => router.push('/profil/opslag')} />
         <MenuRow title="Portefølje" sub="Lydklip, billeder og links" onPress={() => router.push('/profil/portefolje')} />
         <MenuRow title="Kalender" sub="Markér de dage, du er optaget" onPress={() => router.push('/profil/kalender')} />
-        <MenuRow title="Gemte" sub="Kommer i næste etape" />
+        <MenuRow title="Gemte" sub="Opslag du har gemt med ♡" onPress={() => router.push('/profil/gemte')} />
       </View>
 
       <View style={styles.footer}>

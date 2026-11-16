@@ -1,12 +1,12 @@
 import { Link, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { ListingBrowser } from '@/components/ListingBrowser';
 import { Container, Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { departmentByKey, type DepartmentKey } from '@/constants/departments';
-import { border, colors } from '@/constants/theme';
+import { colors } from '@/constants/theme';
 
-// Afdelingsside – opslag, søgning og filtre kommer i etape 3
 export default function DepartmentScreen() {
   const { dept } = useLocalSearchParams<{ dept: DepartmentKey }>();
   const d = departmentByKey[dept];
@@ -39,22 +39,10 @@ export default function DepartmentScreen() {
           <Text variant="lead" color={colors.paper} style={styles.lead}>
             {d.lead}
           </Text>
-          <View style={styles.chips}>
-            {[...d.subs, ...d.moreSubs].map((s) => (
-              <View key={s} style={styles.chip}>
-                <Text variant="label" color={colors.paper}>
-                  {s}
-                </Text>
-              </View>
-            ))}
-          </View>
         </Container>
       </View>
-      <Container>
-        <Text variant="h2">Opslag</Text>
-        <Text variant="small" style={styles.note}>
-          Her kommer opslagene fra folk, der tilbyder og søger inden for {d.name.toLowerCase()}.
-        </Text>
+      <Container style={styles.body}>
+        <ListingBrowser department={d.key} placeholder={d.placeholder} />
       </Container>
     </Screen>
   );
@@ -64,8 +52,6 @@ const styles = StyleSheet.create({
   hero: { paddingVertical: 32 },
   title: { marginTop: 12 },
   lead: { marginTop: 12, maxWidth: 600 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 20 },
-  chip: { borderWidth: border, borderColor: colors.paper, paddingVertical: 5, paddingHorizontal: 10 },
-  note: { marginTop: 8 },
+  body: { paddingTop: 24 },
   back: { marginTop: 12 },
 });

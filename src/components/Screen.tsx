@@ -6,6 +6,7 @@ import {
   ScrollView,
   StyleSheet,
   View,
+  type StyleProp,
   type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -55,7 +56,7 @@ export function Screen({ children, dark, noTopBar, fullBleed, contentStyle, cent
 }
 
 /** Centreret kolonne med samme maksbredde som landingssiden */
-export function Container({ children, style }: { children: React.ReactNode; style?: ViewStyle }) {
+export function Container({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
   return <View style={[styles.container, style]}>{children}</View>;
 }
 

@@ -54,3 +54,40 @@ export type AvailabilityBlock = {
   profile_id: string;
   date: string; // YYYY-MM-DD
 };
+
+export type ListingType = 'offer' | 'request';
+export type ListingStatus = 'active' | 'paused' | 'closed' | 'filled';
+
+export type Listing = {
+  id: string;
+  profile_id: string;
+  type: ListingType;
+  department: import('@/constants/departments').DepartmentKey;
+  subcategory: string;
+  title: string;
+  description: string;
+  genres: string[];
+  /** Hele kroner. Tilbyder: pris. Søger: budget. null = aftales */
+  price: number | null;
+  price_unit: import('@/constants/departments').PriceUnit;
+  price_from: boolean;
+  event_date: string | null;
+  online: boolean;
+  postal_code: string | null;
+  city: string | null;
+  region: string | null;
+  status: ListingStatus;
+  expires_at: string | null;
+  hidden: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+/** Række fra listings_feed: opslag + ejerens navn og bedømmelse */
+export type FeedListing = Listing & {
+  owner_name: string;
+  owner_username: string | null;
+  owner_avatar_url: string | null;
+  owner_rating_avg: number | null;
+  owner_rating_count: number;
+};

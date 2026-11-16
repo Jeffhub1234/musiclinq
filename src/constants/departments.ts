@@ -5,7 +5,6 @@ export type DepartmentKey = 'undervisning' | 'livemusik' | 'produktion' | 'band'
 
 export type PriceUnit =
   | 'lesson'
-  | 'course'
   | 'show'
   | 'hour'
   | 'song'
@@ -16,7 +15,6 @@ export type PriceUnit =
 
 export const priceUnitLabel: Record<PriceUnit, string> = {
   lesson: 'pr. lektion',
-  course: 'pr. forløb',
   show: 'pr. show',
   hour: 'pr. time',
   song: 'pr. sang',
@@ -68,7 +66,7 @@ export const departments: Department[] = [
       'Optagelsesprøver (MGK & konservatorie)',
       'Kor & ensemble',
     ],
-    priceUnits: ['lesson', 'course'],
+    priceUnits: ['lesson', 'hour'],
   },
   {
     key: 'livemusik',

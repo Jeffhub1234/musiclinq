@@ -1,0 +1,199 @@
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+
+import { Avatar } from '@/components/Avatar';
+import { Button } from '@/components/Button';
+import { Card } from '@/components/Card';
+import { Chip, ChipRow } from '@/components/Chip';
+import { Container, Screen } from '@/components/Screen';
+import { Text } from '@/components/Text';
+import { departmentByKey } from '@/constants/departments';
+import { border, colors, fonts } from '@/constants/theme';
+import { useSession } from '@/lib/auth';
+import { formatDateDa } from '@/lib/dates';
+import { useFavorites } from '@/lib/favorites';
+import { formatPlace, formatPrice, isExpired, statusLabel, timeAgo, typeLabel } from '@/lib/listings';
+import { supabase } from '@/lib/supabase';
+import type { FeedListing } from '@/lib/types';
+
+// Opslagsside: app.musiclinq.me/o/<id>
+export default function ListingScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const router = useRouter();
+  const { session } = useSession();
+  const { isFavorite, toggle } = useFavorites();
+  const { width } = useWindowDimensions();
+  const wide = width >= 860;
+  const [listing, setListing] = useState<FeedListing | null | undefined>(undefined);
+  const [note, setNote] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    supabase
+      .from('listings_feed')
+      .select('*')
+      .eq('id', id)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (active) setListing((data as FeedListing | null) ?? null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [id]);
+
+  if (listing === undefined) {
+    return (
+      <Screen>
+        <ActivityIndicator color={colors.ink} />
+      </Screen>
+    );
+  }
+
+  if (!listing) {
+    return (
+      <Screen>
+        <Text variant="h1">Opslaget findes ikke</Text>
+        <Text style={styles.gap}>Det er måske lukket eller slettet.</Text>
+        <Button title="Se andre opslag" variant="ghost" onPress={() => router.replace('/opslag')} style={styles.gap} />
+      </Screen>
+    );
+  }
+
+  const dept = departmentByKey[listing.department];
+  const own = session?.user.id === listing.profile_id;
+  const inactive = listing.status !== 'active' || isExpired(listing);
+  const fav = isFavorite(listing.id);
+  const firstName = listing.owner_name.split(' ')[0] ?? listing.owner_name;
+
+  function contact() {
+    if (!session) return router.push('/login');
+    // Samtaler kommer i etape 4
+    setNote('Beskeder kommer i næste etape. Indtil da kan du finde personen via profilen.');
+  }
+
+  const action = (
+    <Card shadow padding={20}>
+      <Text variant="label">{listing.type === 'offer' ? 'Pris' : 'Budget'}</Text>
+      <Text style={styles.bigPrice}>{formatPrice(listing).replace(/^Budget: /, '')}</Text>
+      <Text variant="small" style={styles.priceNote}>
+        {listing.type === 'offer'
+          ? 'I aftaler selv antal timer, dato og betaling.'
+          : 'Send et tilbud med din pris, og fortæl kort, hvorfor du er den rette.'}
+      </Text>
+      {own ? (
+        <View style={styles.actions}>
+          <Button title="Redigér opslag" full onPress={() => router.push({ pathname: '/profil/opslag/[id]', params: { id: listing.id } })} />
+        </View>
+      ) : (
+        <View style={styles.actions}>
+          <Button title={listing.type === 'offer' ? `Skriv til ${firstName}` : 'Send tilbud'} full onPress={contact} disabled={inactive} />
+          <Button title={fav ? '♥ Gemt' : '♡ Gem'} variant="ghost" full onPress={() => toggle(listing.id)} />
+        </View>
+      )}
+      {note ? (
+        <Text variant="mono" style={styles.note}>
+          → {note}
+        </Text>
+      ) : null}
+    </Card>
+  );
+
+  return (
+    <Screen fullBleed>
+      <View style={[styles.hero, { backgroundColor: listing.type === 'offer' ? dept.color : colors.ink }]}>
+        <Container>
+          <Pressable onPress={() => router.push({ pathname: '/afdeling/[dept]', params: { dept: dept.key } })}>
+            <Text variant="label" color={colors.paper}>
+              {dept.name} / {listing.subcategory} · {typeLabel[listing.type]}
+            </Text>
+          </Pressable>
+          <Text variant="h1" color={colors.paper} style={styles.title}>
+            {listing.title}
+          </Text>
+          <Text variant="mono" color={colors.paper} style={styles.meta}>
+            {formatPlace(listing)}
+            {listing.event_date ? ` · ${formatDateDa(listing.event_date)}` : ''} · {timeAgo(listing.created_at)}
+          </Text>
+          {inactive ? (
+            <View style={styles.inactive}>
+              <Text variant="label" color={colors.ink}>
+                {isExpired(listing) ? 'Udløbet' : statusLabel[listing.status]} – kun du kan se det
+              </Text>
+            </View>
+          ) : null}
+        </Container>
+      </View>
+
+      <Container style={[styles.body, wide && styles.bodyWide]}>
+        <View style={[styles.main, wide && styles.mainWide]}>
+          {!wide ? action : null}
+
+          <View style={styles.section}>
+            <Text variant="label" style={styles.sectionLabel}>
+              Om opslaget
+            </Text>
+            <Text>{listing.description || 'Ingen beskrivelse.'}</Text>
+          </View>
+
+          {listing.genres.length ? (
+            <View style={styles.section}>
+              <Text variant="label" style={styles.sectionLabel}>
+                Genrer
+              </Text>
+              <ChipRow>
+                {listing.genres.map((g) => (
+                  <Chip key={g} label={g} />
+                ))}
+              </ChipRow>
+            </View>
+          ) : null}
+
+          <Pressable
+            disabled={!listing.owner_username}
+            onPress={() => router.push({ pathname: '/p/[username]', params: { username: listing.owner_username! } })}
+            style={({ hovered }: { hovered?: boolean }) => [styles.owner, hovered && styles.ownerHover]}>
+            <Avatar name={listing.owner_name} url={listing.owner_avatar_url} size={56} />
+            <View style={styles.flex}>
+              <Text variant="label">{listing.type === 'offer' ? 'Tilbydes af' : 'Slået op af'}</Text>
+              <Text style={styles.ownerName}>{listing.owner_name}</Text>
+              <Text variant="small">
+                {listing.owner_rating_count > 0
+                  ? `★ ${listing.owner_rating_avg?.toFixed(1).replace('.', ',')} · ${listing.owner_rating_count} anmeldelser`
+                  : 'Ingen anmeldelser endnu'}
+              </Text>
+            </View>
+            <Text style={styles.arrow}>→</Text>
+          </Pressable>
+        </View>
+
+        {wide ? <View style={styles.side}>{action}</View> : null}
+      </Container>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  gap: { marginTop: 12 },
+  hero: { paddingVertical: 32 },
+  title: { marginTop: 12 },
+  meta: { marginTop: 12, opacity: 0.9 },
+  inactive: { alignSelf: 'flex-start', backgroundColor: colors.yellow, paddingHorizontal: 8, paddingVertical: 4, marginTop: 14 },
+  body: { paddingTop: 28, gap: 24 },
+  bodyWide: { flexDirection: 'row', alignItems: 'flex-start' },
+  main: { gap: 24 },
+  mainWide: { flex: 1 },
+  side: { width: 340 },
+  section: { gap: 8, maxWidth: 720 },
+  sectionLabel: {},
+  bigPrice: { fontFamily: fonts.condensed, fontSize: 32, lineHeight: 34, marginTop: 4 },
+  priceNote: { marginTop: 8 },
+  actions: { gap: 10, marginTop: 18 },
+  note: { marginTop: 12 },
+  owner: { flexDirection: 'row', alignItems: 'center', gap: 14, borderWidth: border, borderColor: colors.ink, backgroundColor: colors.card, padding: 14, maxWidth: 720 },
+  ownerHover: { backgroundColor: colors.paper },
+  ownerName: { fontFamily: fonts.condensed, fontSize: 22, lineHeight: 24 },
+  arrow: { fontSize: 20, lineHeight: 24 },
+});
