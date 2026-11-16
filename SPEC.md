@@ -82,10 +82,9 @@ Alle tabeller har `id uuid`, `created_at`, `updated_at`. Row Level Security slå
   (spotify, soundcloud, youtube, instagram, website), `rating_avg`, `rating_count`,
   `is_admin`, `hidden`.
 - **listings** – `profile_id`, `type` ('offer' | 'request'), `department`, `subcategory`,
-  `title`, `description`, `genres text[]`, `price` (øre, nullable), `price_unit`
-  (lesson | course | show | hour | song | beat | fixed | rehearsal | none),
-  `price_from bool`, `price_negotiable bool`, `unit_meta jsonb` (fx varighed, antal
-  lektioner), `budget_min`, `budget_max` (kun request), `event_date` (nullable),
+  `title`, `description`, `genres text[]`, `price` (hele kroner, null = aftales; budget for
+  request), `price_unit` (lesson | show | hour | song | beat | fixed | rehearsal | none),
+  `price_from bool`, `event_date` (nullable),
   `online bool`, `postal_code`, `city`, `region`, `status` ('active' | 'paused' |
   'closed' | 'filled'), `expires_at` (request: dagen efter `event_date`, ellers +60 dage),
   `hidden`.
