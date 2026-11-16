@@ -1,18 +1,75 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
+import { DMMono_400Regular, DMMono_500Medium } from '@expo-google-fonts/dm-mono';
+import { useFonts } from 'expo-font';
+import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+import { useEffect } from 'react';
+import { Platform } from 'react-native';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+import { colors } from '@/constants/theme';
+import { SessionProvider, useSession } from '@/lib/auth';
+
+import '../global.css';
 
 SplashScreen.preventAutoHideAsync();
 
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
+export default function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts({
+    'ArchivoExtraCondensed-Black': require('@/assets/fonts/ArchivoExtraCondensed-Black.ttf'),
+    'ArchivoCondensed-Black': require('@/assets/fonts/ArchivoCondensed-Black.ttf'),
+    'ArchivoCondensed-ExtraBold': require('@/assets/fonts/ArchivoCondensed-ExtraBold.ttf'),
+    'ArchivoCondensed-Bold': require('@/assets/fonts/ArchivoCondensed-Bold.ttf'),
+    'Archivo-Regular': require('@/assets/fonts/Archivo-Regular.ttf'),
+    'Archivo-Medium': require('@/assets/fonts/Archivo-Medium.ttf'),
+    'Archivo-SemiBold': require('@/assets/fonts/Archivo-SemiBold.ttf'),
+    'Archivo-Bold': require('@/assets/fonts/Archivo-Bold.ttf'),
+    'DMMono-Regular': DMMono_400Regular,
+    'DMMono-Medium': DMMono_500Medium,
+  });
+
+  if (!fontsLoaded && !fontError) return null;
+
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
-    </ThemeProvider>
+    <SessionProvider>
+      <SplashController />
+      <RootNavigator />
+    </SessionProvider>
+  );
+}
+
+// Splash-skærmen bliver, til vi ved om der er en gemt session
+function SplashController() {
+  const { loading } = useSession();
+  useEffect(() => {
+    if (!loading) SplashScreen.hideAsync();
+  }, [loading]);
+  return null;
+}
+
+function RootNavigator() {
+  const { session, profile, loading } = useSession();
+  const router = useRouter();
+  const segments = useSegments();
+
+  // Nye brugere skal igennem onboarding, før de kan bruge resten
+  useEffect(() => {
+    if (loading || !session || !profile) return;
+    if (!profile.onboarded && segments[0] !== 'onboarding') router.replace('/onboarding');
+  }, [loading, session, profile, segments, router]);
+
+  return (
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: colors.paper },
+        animation: Platform.OS === 'web' ? 'none' : 'default',
+      }}>
+      <Stack.Screen name="(tabs)" />
+      <Stack.Protected guard={!session}>
+        <Stack.Screen name="(auth)" />
+      </Stack.Protected>
+      <Stack.Protected guard={!!session}>
+        <Stack.Screen name="onboarding" />
+      </Stack.Protected>
+    </Stack>
   );
 }

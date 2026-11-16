@@ -1,0 +1,92 @@
+import { useRouter } from 'expo-router';
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+
+import { AuthCard, AuthLink } from '@/components/AuthCard';
+import { Button } from '@/components/Button';
+import { Input } from '@/components/Input';
+import { Text } from '@/components/Text';
+import { colors } from '@/constants/theme';
+import { authErrorMessage } from '@/lib/auth';
+import { supabase } from '@/lib/supabase';
+
+export default function SignupScreen() {
+  const router = useRouter();
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [checkMail, setCheckMail] = useState(false);
+
+  async function submit() {
+    if (!name.trim()) return setError('Skriv dit navn.');
+    if (!email.trim()) return setError('Skriv din e-mail.');
+    if (password.length < 6) return setError('Adgangskoden skal være mindst 6 tegn.');
+
+    setBusy(true);
+    setError('');
+    const { data, error } = await supabase.auth.signUp({
+      email: email.trim(),
+      password,
+      options: { data: { name: name.trim() } },
+    });
+    setBusy(false);
+    if (error) return setError(authErrorMessage(error));
+
+    // Uden session skal e-mailen bekræftes først
+    if (!data.session) {
+      setCheckMail(true);
+      return;
+    }
+    router.replace('/onboarding');
+  }
+
+  if (checkMail) {
+    return (
+      <AuthCard title="Tjek din mail" sub={`Vi har sendt et link til ${email.trim()}. Klik på det for at bekræfte din e-mail – så kan du logge ind.`}>
+        <Button title="Til login" onPress={() => router.replace('/login')} full />
+      </AuthCard>
+    );
+  }
+
+  return (
+    <AuthCard title="Opret profil" sub="Det tager et øjeblik. Du vælger ikke side – du kan både tilbyde og søge.">
+      <Input label="Navn" value={name} onChangeText={setName} placeholder="Dit navn" autoComplete="name" textContentType="name" />
+      <Input
+        label="E-mail"
+        value={email}
+        onChangeText={setEmail}
+        placeholder="dig@mail.dk"
+        autoCapitalize="none"
+        autoComplete="email"
+        keyboardType="email-address"
+        textContentType="emailAddress"
+      />
+      <Input
+        label="Adgangskode"
+        value={password}
+        onChangeText={setPassword}
+        placeholder="Mindst 6 tegn"
+        secureTextEntry
+        autoComplete="new-password"
+        textContentType="newPassword"
+        onSubmitEditing={submit}
+      />
+      {error ? (
+        <Text variant="mono" color={colors.danger}>
+          → {error}
+        </Text>
+      ) : null}
+      <Button title="Opret profil" onPress={submit} loading={busy} full />
+      <Text variant="small">Ved at oprette en profil accepterer du, at vi gemmer dine oplysninger, så længe du har en profil.</Text>
+      <View style={styles.links}>
+        <AuthLink href="/login">Har du allerede en profil? Log ind</AuthLink>
+      </View>
+    </AuthCard>
+  );
+}
+
+const styles = StyleSheet.create({
+  links: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 },
+});

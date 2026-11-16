@@ -72,7 +72,7 @@ Elektronisk, Klassisk, Folk, Metal, Country, Soul/Funk, Latin, Gospel, Børnemus
 
 Alle tabeller har `id uuid`, `created_at`, `updated_at`. Row Level Security slås til på alt.
 
-- **profiles** – `user_id` (auth), `name`, `avatar_url`, `headline` (fx "Guitarist"),
+- **profiles** – `id` (= auth.users.id), `name`, `avatar_url`, `headline` (fx "Guitarist"),
   `bio`, `postal_code`, `city` (udledt), `region` (udledt), `genres text[]`, `links jsonb`
   (spotify, soundcloud, youtube, instagram, website), `rating_avg`, `rating_count`,
   `is_admin`, `hidden`.
@@ -109,7 +109,10 @@ Alle tabeller har `id uuid`, `created_at`, `updated_at`. Row Level Security slå
 
 **Storage-buckets:** `avatars` (offentlig), `portfolio` (offentlig), `listing-media` (offentlig).
 
-**Postnumre:** fast tabel `postal_codes` (postnr → by → landsdel) importeret fra PostNords liste.
+**Postnumre:** fast tabel `postal_codes` (postnr → by → landsdel) importeret fra GeoNames (CC BY 4.0).
+Landsdel udledes af nummerserien (1000–2999 København og omegn, 3000–3699 Nordsjælland, 3700–3799 Bornholm,
+4000–4999 Sjælland og øerne, 5000–5999 Fyn, 6000–6999 Sydjylland, 7000–7999 Midt- og Vestjylland,
+8000–8999 Østjylland, 9000–9999 Nordjylland).
 
 ## 6. Job-flow (status på en aftale)
 
