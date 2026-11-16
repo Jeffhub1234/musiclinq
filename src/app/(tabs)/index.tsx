@@ -57,12 +57,10 @@ function DepartmentCard({ dept, half }: { dept: Department; half: boolean }) {
       ]}>
         <View style={[styles.stripe, { backgroundColor: dept.color }]} />
         <View style={styles.cardBody}>
-          <Text variant="label" color={dept.color}>
+          <Text variant="h1" color={dept.color} style={styles.cardTitle}>
             {dept.name}
           </Text>
-          <Text variant="h1" style={styles.cardTitle}>
-            {dept.title}
-          </Text>
+          <Text style={styles.cardSub}>{dept.title}</Text>
           <Text variant="small" style={styles.examples}>
             {dept.examples}
           </Text>
@@ -96,7 +94,8 @@ const styles = StyleSheet.create({
   cardHover: { transform: [{ translateX: -3 }, { translateY: -3 }] },
   stripe: { width: 10 },
   cardBody: { flex: 1, padding: 22, gap: 10, justifyContent: 'space-between' },
-  cardTitle: { marginTop: 2, fontSize: 40, lineHeight: 38 },
+  cardTitle: { fontSize: 52, lineHeight: 48 },
+  cardSub: { fontFamily: fonts.semibold, fontSize: 18, lineHeight: 24 },
   examples: { marginTop: 4 },
   more: { fontFamily: fonts.bold, marginTop: 8 },
 });

@@ -6,7 +6,7 @@ import { ListingBrowser } from '@/components/ListingBrowser';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { departmentByKey, departments, type DepartmentKey } from '@/constants/departments';
-import { border, colors } from '@/constants/theme';
+import { border, colors, fonts } from '@/constants/theme';
 import { useSession } from '@/lib/auth';
 
 // Opslag er altid delt op i afdelinger – de blandes aldrig sammen
@@ -47,7 +47,10 @@ export default function ListingsScreen() {
       </View>
 
       <View style={[styles.deptHead, { borderLeftColor: dept.color }]}>
-        <Text variant="h2">{dept.title}</Text>
+        <Text variant="h1" color={dept.color}>
+          {dept.name}
+        </Text>
+        <Text style={styles.deptSub}>{dept.title}</Text>
       </View>
 
       {/* key: start forfra med filtre, når man skifter afdeling */}
@@ -61,5 +64,6 @@ const styles = StyleSheet.create({
   tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 20 },
   tab: { borderWidth: border, paddingVertical: 10, paddingHorizontal: 16, flexGrow: 1, alignItems: 'center' },
   tabText: { fontSize: 13 },
-  deptHead: { borderLeftWidth: 8, paddingLeft: 12, marginBottom: 16 },
+  deptHead: { borderLeftWidth: 8, paddingLeft: 12, marginBottom: 16, gap: 4 },
+  deptSub: { fontFamily: fonts.semibold },
 });

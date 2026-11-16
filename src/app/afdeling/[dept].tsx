@@ -29,15 +29,15 @@ export default function DepartmentScreen() {
           <Link href="/" asChild>
             <Pressable>
               <Text variant="label" color={colors.paper}>
-                ← Forside / {d.name}
+                ← Forside
               </Text>
             </Pressable>
           </Link>
-          <Text variant="h1" color={colors.paper} style={styles.title}>
-            {d.title}
+          <Text variant="display" color={colors.paper} style={styles.title}>
+            {d.name}
           </Text>
           <Text variant="lead" color={colors.paper} style={styles.lead}>
-            {d.lead}
+            {d.title}
           </Text>
         </Container>
       </View>
