@@ -60,10 +60,9 @@ function DepartmentCard({ dept, half }: { dept: Department; half: boolean }) {
           <Text variant="label" color={dept.color}>
             {dept.name}
           </Text>
-          <Text variant="h2" style={styles.cardTitle}>
+          <Text variant="h1" style={styles.cardTitle}>
             {dept.title}
           </Text>
-          <Text>{dept.card}</Text>
           <Text variant="small" style={styles.examples}>
             {dept.examples}
           </Text>
@@ -96,8 +95,8 @@ const styles = StyleSheet.create({
   cardHalf: { width: '48.5%' },
   cardHover: { transform: [{ translateX: -3 }, { translateY: -3 }] },
   stripe: { width: 10 },
-  cardBody: { flex: 1, padding: 20, gap: 8 },
-  cardTitle: { marginTop: 2 },
-  examples: { marginTop: 2 },
-  more: { fontFamily: fonts.bold, marginTop: 6 },
+  cardBody: { flex: 1, padding: 22, gap: 10, justifyContent: 'space-between' },
+  cardTitle: { marginTop: 2, fontSize: 40, lineHeight: 38 },
+  examples: { marginTop: 4 },
+  more: { fontFamily: fonts.bold, marginTop: 8 },
 });
