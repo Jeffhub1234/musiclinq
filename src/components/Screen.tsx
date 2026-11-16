@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, fonts, maxWidth, pagePadding } from '@/constants/theme';
 
+import { Footer } from './Footer';
 import { Text } from './Text';
 
 type Props = {
@@ -46,10 +47,12 @@ export function Screen({ children, dark, noTopBar, fullBleed, contentStyle, cent
         contentContainerStyle={[
           styles.scroll,
           centered && styles.centered,
-          { paddingBottom: insets.bottom + 32 },
+          { paddingBottom: noTopBar ? insets.bottom + 32 : 0 },
         ]}
         keyboardShouldPersistTaps="handled">
-        {fullBleed ? children : <Container style={contentStyle}>{children}</Container>}
+        <View style={styles.flexGrow}>{fullBleed ? children : <Container style={contentStyle}>{children}</Container>}</View>
+        {/* Footer på alle almindelige sider (ikke login-skærmene) */}
+        {!noTopBar ? <Footer /> : null}
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -120,6 +123,7 @@ export function Logo({ size = 24 }: { size?: number }) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   scroll: { flexGrow: 1 },
+  flexGrow: { flexGrow: 1 },
   centered: { justifyContent: 'center' },
   container: {
     width: '100%',

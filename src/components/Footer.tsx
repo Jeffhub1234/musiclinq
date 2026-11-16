@@ -1,0 +1,38 @@
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
+
+import { colors, fonts, maxWidth, pagePadding } from '@/constants/theme';
+
+import { Text } from './Text';
+
+// Stort MUSICLINQ-logo på tværs af bunden + copyright
+export function Footer() {
+  const { width } = useWindowDimensions();
+  const inner = Math.min(width, maxWidth + pagePadding * 2) - pagePadding * 2;
+  // Ordet fylder ca. 4,15 gange skriftstørrelsen (målt i browseren) – lidt luft til forskelle mellem platforme
+  const size = Math.floor(inner / 4.35);
+
+  return (
+    <View style={styles.footer}>
+      <View style={styles.inner}>
+        <Text style={[styles.logo, { fontSize: size, lineHeight: Math.round(size * 0.86) }]} numberOfLines={1}>
+          Musiclinq
+        </Text>
+        <View style={styles.bottom}>
+          <Text variant="label" color={colors.soft}>
+            © 2026 Musiclinq
+          </Text>
+          <Text variant="label" color={colors.yellow}>
+            ● Find den musiker du mangler
+          </Text>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  footer: { backgroundColor: colors.ink, marginTop: 56, paddingTop: 28, paddingBottom: 24 },
+  inner: { width: '100%', maxWidth: maxWidth + pagePadding * 2, alignSelf: 'center', paddingHorizontal: pagePadding },
+  logo: { fontFamily: fonts.display, textTransform: 'uppercase', color: colors.paper, letterSpacing: -1 },
+  bottom: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginTop: 14, borderTopWidth: 1, borderTopColor: colors.inkLine, paddingTop: 12 },
+});

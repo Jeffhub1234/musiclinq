@@ -8,7 +8,7 @@ import { border, colors, fonts } from '@/constants/theme';
 
 export default function HomeScreen() {
   const { width } = useWindowDimensions();
-  const wide = width >= 760;
+  const wide = width >= 900;
 
   return (
     <Screen fullBleed>
@@ -17,62 +17,65 @@ export default function HomeScreen() {
           <Text variant="label" color={colors.yellow} style={styles.eyebrow}>
             ● Find folk til din musik
           </Text>
-          <Text variant="display" color={colors.paper} style={wide && styles.displayBig}>
+          <Text variant="display" color={colors.paper} style={width >= 760 && styles.displayBig}>
             Find den musiker du mangler.{' '}
-            <Text variant="display" color={colors.yellow} style={wide && styles.displayBig}>
+            <Text variant="display" color={colors.yellow} style={width >= 760 && styles.displayBig}>
               Eller bliv fundet.
             </Text>
           </Text>
         </Container>
       </View>
 
-      {/* De fire afdelinger som bjælker i fuld bredde */}
-      <View style={styles.bars}>
-        {departments.map((d) => (
-          <DepartmentBar key={d.key} dept={d} wide={wide} />
+      {/* Én bjælke med de fire afdelinger side om side (to og to på telefonen) */}
+      <View style={[styles.bar, !wide && styles.barWrap]}>
+        {departments.map((d, i) => (
+          <DepartmentCell key={d.key} dept={d} wide={wide} first={wide ? i === 0 : i % 2 === 0} />
         ))}
       </View>
     </Screen>
   );
 }
 
-function DepartmentBar({ dept, wide }: { dept: Department; wide: boolean }) {
+function DepartmentCell({ dept, wide, first }: { dept: Department; wide: boolean; first: boolean }) {
   const router = useRouter();
   return (
     <Pressable
       accessibilityRole="link"
       onPress={() => router.push({ pathname: '/afdeling/[dept]', params: { dept: dept.key } })}
       style={({ hovered, pressed }: { hovered?: boolean; pressed: boolean }) => [
-        styles.bar,
+        styles.cell,
+        wide ? styles.cellWide : styles.cellHalf,
+        !first && styles.cellDivider,
         { backgroundColor: dept.color },
-        (hovered || pressed) && styles.barHover,
+        (hovered || pressed) && styles.cellHover,
       ]}>
       {({ hovered, pressed }: { hovered?: boolean; pressed: boolean }) => (
-        <Container style={[styles.barInner, wide && styles.barInnerWide]}>
-          <View style={styles.flex}>
-            <Text style={[styles.barName, wide && styles.barNameWide]}>{dept.name}</Text>
-            <Text style={styles.barSub}>{dept.title}</Text>
-          </View>
+        <>
+          <Text style={[styles.name, wide && styles.nameWide]} numberOfLines={1} adjustsFontSizeToFit>
+            {dept.name}
+          </Text>
+          <Text style={styles.sub}>{dept.title}</Text>
           <Text style={[styles.arrow, (hovered || pressed) && styles.arrowHover]}>→</Text>
-        </Container>
+        </>
       )}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
   hero: { backgroundColor: colors.ink, paddingVertical: 36 },
   eyebrow: { marginBottom: 14 },
   displayBig: { fontSize: 88, lineHeight: 76 },
-  bars: { borderTopWidth: border, borderTopColor: colors.ink },
-  bar: { borderBottomWidth: border, borderBottomColor: colors.ink },
-  barHover: { opacity: 0.94 },
-  barInner: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingTop: 22, paddingBottom: 22 },
-  barInnerWide: { paddingTop: 34, paddingBottom: 34 },
-  barName: { fontFamily: fonts.display, textTransform: 'uppercase', color: colors.paper, fontSize: 52, lineHeight: 48 },
-  barNameWide: { fontSize: 96, lineHeight: 86 },
-  barSub: { fontFamily: fonts.semibold, color: colors.paper, fontSize: 17, lineHeight: 22, marginTop: 6, opacity: 0.92 },
-  arrow: { fontFamily: fonts.display, color: colors.paper, fontSize: 48, lineHeight: 52 },
+  bar: { flexDirection: 'row', borderTopWidth: border, borderBottomWidth: border, borderColor: colors.ink },
+  barWrap: { flexWrap: 'wrap' },
+  cell: { padding: 20, gap: 8, justifyContent: 'flex-end' },
+  cellWide: { flex: 1, minHeight: 380 },
+  cellHalf: { width: '50%', minHeight: 190, borderBottomWidth: border, borderBottomColor: colors.ink },
+  cellDivider: { borderLeftWidth: border, borderLeftColor: colors.ink },
+  cellHover: { opacity: 0.92 },
+  name: { fontFamily: fonts.display, textTransform: 'uppercase', color: colors.paper, fontSize: 34, lineHeight: 32 },
+  nameWide: { fontSize: 48, lineHeight: 44 },
+  sub: { fontFamily: fonts.semibold, color: colors.paper, fontSize: 15, lineHeight: 20, opacity: 0.92 },
+  arrow: { fontFamily: fonts.display, color: colors.paper, fontSize: 36, lineHeight: 40, marginTop: 6 },
   arrowHover: { transform: [{ translateX: 6 }] },
 });
