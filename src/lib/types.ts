@@ -91,3 +91,49 @@ export type FeedListing = Listing & {
   owner_rating_avg: number | null;
   owner_rating_count: number;
 };
+
+export type MessageKind = 'text' | 'offer' | 'system';
+
+export type Message = {
+  id: string;
+  conversation_id: string;
+  sender_id: string;
+  kind: MessageKind;
+  body: string;
+  offer_price: number | null;
+  created_at: string;
+};
+
+/** Række fra my_conversations */
+export type ConversationRow = {
+  id: string;
+  listing_id: string | null;
+  last_message_at: string | null;
+  last_message_preview: string | null;
+  last_sender_id: string | null;
+  created_at: string;
+  other_id: string;
+  other_name: string;
+  other_username: string | null;
+  other_avatar_url: string | null;
+  listing_title: string | null;
+  listing_type: ListingType | null;
+  listing_owner_id: string | null;
+  unread: boolean;
+};
+
+/** Række fra listing_offers */
+export type OfferRow = {
+  id: string;
+  conversation_id: string;
+  listing_id: string;
+  sender_id: string;
+  sender_name: string;
+  sender_username: string | null;
+  sender_avatar_url: string | null;
+  sender_rating_avg: number | null;
+  sender_rating_count: number;
+  offer_price: number;
+  body: string;
+  created_at: string;
+};

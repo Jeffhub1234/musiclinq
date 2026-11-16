@@ -8,6 +8,7 @@ import { Platform } from 'react-native';
 import { colors } from '@/constants/theme';
 import { SessionProvider, useSession } from '@/lib/auth';
 import { FavoritesProvider } from '@/lib/favorites';
+import { UnreadProvider } from '@/lib/unread';
 
 import '../global.css';
 
@@ -33,7 +34,9 @@ export default function RootLayout() {
     <SessionProvider>
       <SplashController />
       <FavoritesProvider>
-        <RootNavigator />
+        <UnreadProvider>
+          <RootNavigator />
+        </UnreadProvider>
       </FavoritesProvider>
     </SessionProvider>
   );
@@ -73,6 +76,7 @@ function RootNavigator() {
       <Stack.Protected guard={!!session}>
         <Stack.Screen name="onboarding" />
         <Stack.Screen name="profil" />
+        <Stack.Screen name="samtale/[id]" />
       </Stack.Protected>
     </Stack>
   );

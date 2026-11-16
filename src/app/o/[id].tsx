@@ -6,6 +6,7 @@ import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Chip, ChipRow } from '@/components/Chip';
+import { OfferForm, OffersList } from '@/components/Offers';
 import { Container, Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { departmentByKey } from '@/constants/departments';
@@ -14,6 +15,7 @@ import { useSession } from '@/lib/auth';
 import { formatDateDa } from '@/lib/dates';
 import { useFavorites } from '@/lib/favorites';
 import { formatPlace, formatPrice, isExpired, statusLabel, timeAgo, typeLabel } from '@/lib/listings';
+import { startConversation } from '@/lib/messages';
 import { supabase } from '@/lib/supabase';
 import type { FeedListing } from '@/lib/types';
 
@@ -27,6 +29,8 @@ export default function ListingScreen() {
   const wide = width >= 860;
   const [listing, setListing] = useState<FeedListing | null | undefined>(undefined);
   const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [showOffer, setShowOffer] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -67,10 +71,22 @@ export default function ListingScreen() {
   const fav = isFavorite(listing.id);
   const firstName = listing.owner_name.split(' ')[0] ?? listing.owner_name;
 
-  function contact() {
+  async function contact() {
     if (!session) return router.push('/login');
-    // Samtaler kommer i etape 4
-    setNote('Beskeder kommer i næste etape. Indtil da kan du finde personen via profilen.');
+    if (listing!.type === 'request') {
+      setShowOffer(true);
+      return;
+    }
+    setNote('');
+    setBusy(true);
+    try {
+      const conv = await startConversation(listing!.profile_id, listing!.id);
+      router.push({ pathname: '/samtale/[id]', params: { id: conv } });
+    } catch {
+      setNote('Kunne ikke åbne samtalen. Prøv igen.');
+    } finally {
+      setBusy(false);
+    }
   }
 
   const action = (
@@ -86,9 +102,11 @@ export default function ListingScreen() {
         <View style={styles.actions}>
           <Button title="Redigér opslag" full onPress={() => router.push({ pathname: '/profil/opslag/[id]', params: { id: listing.id } })} />
         </View>
+      ) : showOffer && session ? (
+        <OfferForm listingId={listing.id} ownerId={listing.profile_id} me={session.user.id} budget={formatPrice(listing)} onCancel={() => setShowOffer(false)} />
       ) : (
         <View style={styles.actions}>
-          <Button title={listing.type === 'offer' ? `Skriv til ${firstName}` : 'Send tilbud'} full onPress={contact} disabled={inactive} />
+          <Button title={listing.type === 'offer' ? `Skriv til ${firstName}` : 'Send tilbud'} full onPress={contact} disabled={inactive} loading={busy} />
           <Button title={fav ? '♥ Gemt' : '♡ Gem'} variant="ghost" full onPress={() => toggle(listing.id)} />
         </View>
       )}
@@ -129,6 +147,8 @@ export default function ListingScreen() {
       <Container style={[styles.body, wide && styles.bodyWide]}>
         <View style={[styles.main, wide && styles.mainWide]}>
           {!wide ? action : null}
+
+          {own && listing.type === 'request' ? <OffersList listingId={listing.id} /> : null}
 
           <View style={styles.section}>
             <Text variant="label" style={styles.sectionLabel}>

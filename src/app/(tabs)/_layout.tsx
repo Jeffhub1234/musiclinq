@@ -6,12 +6,14 @@ import { Logo } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { border, colors, maxWidth, pagePadding } from '@/constants/theme';
 import { useSession } from '@/lib/auth';
+import { useUnread } from '@/lib/unread';
 
 const isWeb = Platform.OS === 'web';
 
 // Én navigation til begge platforme: topbjælke på web, bundbjælke på telefonen
 export default function TabsLayout() {
   const { session } = useSession();
+  const { unread } = useUnread();
 
   const bar = (
     <TabList asChild>
@@ -23,7 +25,7 @@ export default function TabsLayout() {
           <Tab>Opslag</Tab>
         </TabTrigger>
         <TabTrigger name="beskeder" href="/beskeder" asChild>
-          <Tab>Beskeder</Tab>
+          <Tab badge={unread}>Beskeder</Tab>
         </TabTrigger>
         <TabTrigger name="mig" href="/mig" asChild>
           <Tab highlight={!session}>{session ? 'Mig' : 'Log ind'}</Tab>
@@ -67,9 +69,11 @@ function Tab({
   children,
   isFocused,
   highlight,
+  badge,
   ref,
   ...props
-}: TabTriggerSlotProps & { children: string; highlight?: boolean }) {
+}: TabTriggerSlotProps & { children: string; highlight?: boolean; badge?: number }) {
+  const label = badge ? `${children} · ${badge > 9 ? "9+" : badge}` : children;
   if (isWeb) {
     const active = isFocused || highlight;
     return (
@@ -81,8 +85,8 @@ function Tab({
           highlight && styles.pillHighlight,
           (hovered || isFocused) && styles.pillActive,
         ]}>
-        <Text variant="label" color={active ? colors.yellow : colors.paper} style={styles.pillText}>
-          {children}
+        <Text variant="label" color={active || badge ? colors.yellow : colors.paper} style={styles.pillText}>
+          {label}
         </Text>
       </Pressable>
     );
@@ -91,9 +95,9 @@ function Tab({
     <Pressable {...props} ref={ref as PressableRef} style={styles.nativeTab}>
       <Text
         variant="label"
-        color={isFocused ? colors.yellow : highlight ? colors.yellow : colors.paper}
+        color={isFocused || highlight || badge ? colors.yellow : colors.paper}
         style={styles.nativeTabText}>
-        {children}
+        {label}
       </Text>
       <View style={[styles.dot, isFocused && styles.dotActive]} />
     </Pressable>

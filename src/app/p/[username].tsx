@@ -15,6 +15,7 @@ import { border, colors } from '@/constants/theme';
 import { useSession } from '@/lib/auth';
 import { todayIso } from '@/lib/dates';
 import { profileLinkFields } from '@/lib/links';
+import { startConversation } from '@/lib/messages';
 import { supabase } from '@/lib/supabase';
 import type { FeedListing, PortfolioItem, Profile } from '@/lib/types';
 
@@ -33,6 +34,7 @@ export default function PublicProfileScreen() {
   const [listings, setListings] = useState<FeedListing[]>([]);
   const [blocked, setBlocked] = useState<Set<string>>(new Set());
   const [tab, setTab] = useState<Tab>('opslag');
+  const [contacting, setContacting] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -104,7 +106,26 @@ export default function PublicProfileScreen() {
                 {profile.region ? <Stat value={profile.region} label="landsdel" /> : null}
               </View>
             </View>
-            {own ? <Button title="Redigér profil" variant="ghostLight" size="sm" onPress={() => router.push('/profil/rediger')} /> : null}
+            {own ? (
+              <Button title="Redigér profil" variant="ghostLight" size="sm" onPress={() => router.push('/profil/rediger')} />
+            ) : (
+              <Button
+                title={`Skriv til ${profile.name.split(' ')[0]}`}
+                variant="yellow"
+                size="sm"
+                loading={contacting}
+                onPress={async () => {
+                  if (!session) return router.push('/login');
+                  setContacting(true);
+                  try {
+                    const conv = await startConversation(profile.id);
+                    router.push({ pathname: '/samtale/[id]', params: { id: conv } });
+                  } finally {
+                    setContacting(false);
+                  }
+                }}
+              />
+            )}
           </View>
         </Container>
       </View>

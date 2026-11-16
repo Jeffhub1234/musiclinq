@@ -94,12 +94,15 @@ Alle tabeller har `id uuid`, `created_at`, `updated_at`. Row Level Security slå
   Max 5 uploadede lydklip à 10 MB.
 - **availability_blocks** – `profile_id`, `date` – kun optagede datoer. Alle profiler kan bruge
   kalenderen; fanen vises kun på profiler, der har markeret mindst én kommende dag.
-- **conversations** – `listing_id` (nullable), `participant_a`, `participant_b`,
-  `last_message_at`. Én samtale pr. par pr. opslag.
-- **messages** – `conversation_id`, `sender_id`, `body`, `kind` ('text' | 'agreement' |
-  'system'), `agreement_id` (nullable), `read_at`.
-- **offers** – tilbud på et søger-opslag: `listing_id`, `from_profile_id`, `price`,
-  `message`, `status` ('sent' | 'accepted' | 'declined'). Opretter automatisk en samtale.
+- **conversations** – `listing_id` (nullable = direkte samtale fra profil), `participant_a` < `participant_b`,
+  `last_message_at`, `last_message_preview`, `last_sender_id`, `a_read_at`, `b_read_at`.
+  Én samtale pr. par pr. opslag (+ én direkte). Oprettes kun via RPC `start_conversation(other, listing)`.
+- **messages** – `conversation_id`, `sender_id`, `kind` ('text' | 'offer' | 'system'), `body`,
+  `offer_price` (kun på tilbud). Realtime er slået til.
+- **Tilbud** på søger-opslag er en besked med `kind = 'offer'` og en pris, der starter en samtale med ejeren.
+  Ejeren ser alle tilbud samlet på opslaget (view `listing_offers`).
+- **my_conversations** (view) – mine samtaler med den anden part, opslagets titel og `unread`.
+- Man kan også skrive direkte fra en profil – fx med en forespørgsel på noget, personen ikke har slået op.
 - **agreements** (jobs) – `conversation_id`, `listing_id` (nullable), `buyer_id`,
   `seller_id`, `title`, `description`, `price`, `date`, `status`
   ('proposed' | 'accepted' | 'declined' | 'cancelled' | 'completed'),
