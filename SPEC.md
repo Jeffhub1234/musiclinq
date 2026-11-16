@@ -142,15 +142,22 @@ proposed ──accept──▶ accepted ──begge trykker Udført──▶ com
 
 ## 7. Notifikationer
 
-- I appen: ulæst-tæller på samtaler og på "Mine sider".
-- E-mail (via Resend) ved: ny besked (max én mail pr. samtale pr. time), nyt tilbud, ny aftale,
-  aftale accepteret, modpart har markeret udført, ny anmeldelse.
+- I appen: ulæst-tæller på Beskeder-fanen (realtid).
+- E-mail via Resend, sendt direkte fra databasen med pg_net (ingen Edge Function). Nøglen ligger i Supabase Vault
+  som `resend_api_key`; uden nøgle springes mails over og logges i `email_log`.
+  Sendes ved: ny besked (max én pr. samtale pr. time), nyt tilbud, enhver ændring af en aftale.
+  Afsender: `Musiclinq <besked@musiclinq.me>`. Kan slås fra under Mig → Indstillinger (`profiles.email_notifications`).
 - Push på telefonen: senere (kræver rigtig build, ikke Expo Go).
 
-## 8. Moderation
+## 8. Moderation og konto
 
-- "Anmeld"-knap på opslag, profiler, anmeldelser og beskeder.
-- Admin-side for `is_admin`: liste over indberetninger, skjul/vis, slet, luk sag.
+- "Anmeld"-link på opslag, profiler og anmeldelser → `reports` (spam, svindel, stødende, falsk, andet).
+- Admin-side `/admin` for `is_admin`: åbne/lukkede indberetninger, skjul/vis indhold, luk sag (RPC
+  `admin_set_hidden`, `admin_resolve_report`). Admins ser skjulte profiler og opslag. Admin sættes kun via SQL.
+- Indstillinger: e-mails til/fra, skift adgangskode, log ud, slet profil.
+- **Slet profil** sletter alt med det samme (filer via Storage-API, derefter RPC `delete_my_account`).
+  Samtaler bevares hos den anden part med "Slettet bruger", og man kan ikke længere svare.
+- "Glemt adgangskode" lander på `/reset`, hvor man vælger en ny.
 
 ## 9. Senere (ikke nu)
 

@@ -25,6 +25,7 @@ export type Profile = {
   is_admin: boolean;
   hidden: boolean;
   onboarded: boolean;
+  email_notifications: boolean;
   created_at: string;
   updated_at: string;
 };
@@ -97,7 +98,7 @@ export type MessageKind = 'text' | 'offer' | 'system' | 'agreement';
 export type Message = {
   id: string;
   conversation_id: string;
-  sender_id: string;
+  sender_id: string | null;
   kind: MessageKind;
   body: string;
   offer_price: number | null;

@@ -5,6 +5,7 @@ import { border, colors, fonts } from '@/constants/theme';
 import type { PublicReview } from '@/lib/types';
 
 import { Avatar } from './Avatar';
+import { ReportButton } from './ReportButton';
 import { Stars } from './Stars';
 import { Text } from './Text';
 
@@ -31,6 +32,7 @@ export function ReviewList({ reviews }: { reviews: PublicReview[] }) {
           </View>
           {r.body ? <Text>“{r.body}”</Text> : null}
           <Text variant="label">{r.agreement_title}</Text>
+          <ReportButton targetType="review" targetId={r.id} />
         </View>
       ))}
     </View>

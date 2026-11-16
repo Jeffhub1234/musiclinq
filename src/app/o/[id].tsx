@@ -7,6 +7,7 @@ import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Chip, ChipRow } from '@/components/Chip';
 import { OfferForm, OffersList } from '@/components/Offers';
+import { ReportButton } from '@/components/ReportButton';
 import { Container, Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { departmentByKey } from '@/constants/departments';
@@ -186,6 +187,7 @@ export default function ListingScreen() {
             </View>
             <Text style={styles.arrow}>→</Text>
           </Pressable>
+          {!own ? <ReportButton targetType="listing" targetId={listing.id} /> : null}
         </View>
 
         {wide ? <View style={styles.side}>{action}</View> : null}

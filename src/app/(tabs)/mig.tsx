@@ -57,6 +57,8 @@ export default function MeScreen() {
         <MenuRow title="Portefølje" sub="Lydklip, billeder og links" onPress={() => router.push('/profil/portefolje')} />
         <MenuRow title="Kalender" sub="Markér de dage, du er optaget" onPress={() => router.push('/profil/kalender')} />
         <MenuRow title="Gemte" sub="Opslag du har gemt med ♡" onPress={() => router.push('/profil/gemte')} />
+        <MenuRow title="Indstillinger" sub="E-mails, adgangskode, slet profil" onPress={() => router.push('/profil/indstillinger')} />
+        {profile?.is_admin ? <MenuRow title="Admin" sub="Indberetninger og moderation" onPress={() => router.push('/admin')} /> : null}
       </View>
 
       <View style={styles.footer}>

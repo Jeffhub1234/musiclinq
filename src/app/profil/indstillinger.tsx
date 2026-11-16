@@ -1,0 +1,138 @@
+import { useRouter } from 'expo-router';
+import { useState } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
+
+import { Button } from '@/components/Button';
+import { Chip, ChipRow } from '@/components/Chip';
+import { Input } from '@/components/Input';
+import { PageHead } from '@/components/PageHead';
+import { Screen } from '@/components/Screen';
+import { Text } from '@/components/Text';
+import { border, colors } from '@/constants/theme';
+import { authErrorMessage, useSession } from '@/lib/auth';
+import { supabase } from '@/lib/supabase';
+
+export default function SettingsScreen() {
+  const router = useRouter();
+  const { session, profile, refreshProfile, signOut } = useSession();
+
+  const [emails, setEmails] = useState(profile?.email_notifications ?? true);
+  const [pw, setPw] = useState('');
+  const [pw2, setPw2] = useState('');
+  const [pwMsg, setPwMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [pwBusy, setPwBusy] = useState(false);
+
+  const [confirm, setConfirm] = useState('');
+  const [delBusy, setDelBusy] = useState(false);
+  const [delError, setDelError] = useState('');
+  const [showDelete, setShowDelete] = useState(false);
+
+  if (!session) return null;
+
+  async function toggleEmails(value: boolean) {
+    setEmails(value);
+    const { error } = await supabase.from('profiles').update({ email_notifications: value }).eq('id', session!.user.id);
+    if (error) setEmails(!value);
+    else refreshProfile();
+  }
+
+  async function changePassword() {
+    if (pw.length < 6) return setPwMsg({ ok: false, text: 'Mindst 6 tegn.' });
+    if (pw !== pw2) return setPwMsg({ ok: false, text: 'De to adgangskoder er ikke ens.' });
+    setPwBusy(true);
+    const { error } = await supabase.auth.updateUser({ password: pw });
+    setPwBusy(false);
+    if (error) return setPwMsg({ ok: false, text: authErrorMessage(error) });
+    setPw('');
+    setPw2('');
+    setPwMsg({ ok: true, text: 'Adgangskoden er skiftet ✓' });
+  }
+
+  async function deleteAccount() {
+    if (confirm.trim().toUpperCase() !== 'SLET') return setDelError('Skriv SLET for at bekræfte.');
+    if (Platform.OS === 'web' && typeof window !== 'undefined' && !window.confirm('Slet din profil og alt dit indhold for altid?')) return;
+    setDelBusy(true);
+    setDelError('');
+    const uid = session!.user.id;
+    try {
+      // Filer i Storage skal slettes via Storage-API'et, før selve brugeren slettes
+      for (const bucket of ['avatars', 'portfolio'] as const) {
+        const { data } = await supabase.storage.from(bucket).list(uid, { limit: 1000 });
+        const paths = (data ?? []).map((f) => `${uid}/${f.name}`);
+        if (paths.length) await supabase.storage.from(bucket).remove(paths);
+      }
+      const { error } = await supabase.rpc('delete_my_account');
+      if (error) throw error;
+      await signOut();
+      router.replace('/');
+    } catch {
+      setDelError('Profilen kunne ikke slettes. Prøv igen, eller skriv til joho24af@student.cbs.dk.');
+      setDelBusy(false);
+    }
+  }
+
+  return (
+    <Screen contentStyle={styles.content}>
+      <PageHead title="Indstillinger" />
+
+      <Section title="E-mails">
+        <Text variant="small">Få en mail, når du får en ny besked, et tilbud eller en opdatering på en aftale. Højst én mail pr. samtale i timen.</Text>
+        <ChipRow>
+          <Chip label="Til" selected={emails} onPress={() => toggleEmails(true)} />
+          <Chip label="Fra" selected={!emails} onPress={() => toggleEmails(false)} />
+        </ChipRow>
+      </Section>
+
+      <Section title="Skift adgangskode">
+        <Input label="Ny adgangskode" value={pw} onChangeText={setPw} secureTextEntry autoComplete="new-password" placeholder="Mindst 6 tegn" />
+        <Input label="Gentag" value={pw2} onChangeText={setPw2} secureTextEntry autoComplete="new-password" />
+        {pwMsg ? (
+          <Text variant="mono" color={pwMsg.ok ? colors.green : colors.danger}>
+            → {pwMsg.text}
+          </Text>
+        ) : null}
+        <Button title="Skift adgangskode" size="sm" variant="ghost" onPress={changePassword} loading={pwBusy} />
+      </Section>
+
+      <Section title="Konto">
+        <Text variant="small">Logget ind som {session.user.email}</Text>
+        <Button title="Log ud" size="sm" variant="ghost" onPress={signOut} />
+      </Section>
+
+      <Section title="Slet profil">
+        <Text variant="small">
+          Sletter din profil, dine opslag, din portefølje, dine anmeldelser og dit login med det samme. Det kan ikke fortrydes. I andres samtaler står
+          dine beskeder som fra “Slettet bruger”.
+        </Text>
+        {showDelete ? (
+          <>
+            <Input label="Skriv SLET for at bekræfte" value={confirm} onChangeText={setConfirm} autoCapitalize="characters" />
+            {delError ? (
+              <Text variant="mono" color={colors.danger}>
+                → {delError}
+              </Text>
+            ) : null}
+            <Button title="Slet min profil" size="sm" onPress={deleteAccount} loading={delBusy} style={styles.danger} />
+          </>
+        ) : (
+          <Button title="Slet profil…" size="sm" variant="ghost" onPress={() => setShowDelete(true)} />
+        )}
+      </Section>
+    </Screen>
+  );
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <View style={styles.section}>
+      <Text variant="h3">{title}</Text>
+      {children}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: { maxWidth: 640, gap: 28 },
+  section: { gap: 12, borderBottomWidth: 1, borderBottomColor: colors.soft, paddingBottom: 24 },
+  danger: { backgroundColor: colors.danger, borderColor: colors.danger, borderWidth: border },
+});

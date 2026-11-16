@@ -77,6 +77,7 @@ function RootNavigator() {
         <Stack.Screen name="onboarding" />
         <Stack.Screen name="profil" />
         <Stack.Screen name="samtale/[id]" />
+        <Stack.Screen name="admin" />
       </Stack.Protected>
     </Stack>
   );

@@ -8,6 +8,7 @@ import { Calendar } from '@/components/Calendar';
 import { Chip, ChipRow } from '@/components/Chip';
 import { ListingGrid } from '@/components/ListingGrid';
 import { PortfolioList } from '@/components/PortfolioList';
+import { ReportButton } from '@/components/ReportButton';
 import { ReviewList } from '@/components/ReviewList';
 import { Container, Screen } from '@/components/Screen';
 import { SegmentedTabs } from '@/components/SegmentedTabs';
@@ -199,6 +200,11 @@ export default function PublicProfileScreen() {
             <Calendar blocked={blocked} />
           </View>
         ) : null}
+        {!own ? (
+          <View style={styles.report}>
+            <ReportButton targetType="profile" targetId={profile.id} />
+          </View>
+        ) : null}
       </Container>
     </Screen>
   );
@@ -240,4 +246,5 @@ const styles = StyleSheet.create({
   tabs: { marginTop: 28, marginBottom: 16, borderBottomWidth: border, borderBottomColor: colors.ink, paddingBottom: 12 },
   empty: { borderWidth: border, borderStyle: 'dashed', borderColor: colors.muted, padding: 16, maxWidth: 600 },
   calendar: { maxWidth: 520 },
+  report: { marginTop: 32 },
 });

@@ -248,6 +248,11 @@ export default function ConversationScreen() {
         </Text>
       ) : null}
 
+      {!conv.other_id ? (
+        <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+          <Text variant="small" center>Brugeren har slettet sin profil. Du kan ikke svare.</Text>
+        </View>
+      ) : (
       <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, 12) }]}>
         <View style={styles.composerInner}>
           <Pressable
@@ -289,6 +294,7 @@ export default function ConversationScreen() {
           </Pressable>
         </View>
       </View>
+      )}
     </KeyboardAvoidingView>
   );
 }
