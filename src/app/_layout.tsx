@@ -69,6 +69,7 @@ function RootNavigator() {
       </Stack.Protected>
       <Stack.Protected guard={!!session}>
         <Stack.Screen name="onboarding" />
+        <Stack.Screen name="profil" />
       </Stack.Protected>
     </Stack>
   );

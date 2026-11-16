@@ -44,7 +44,8 @@
         {
           "photosPermission": "Musiclinq bruger dine billeder til din profil og din portefølje."
         }
-      ]
+      ],
+      "expo-audio"
     ],
     "experiments": {
       "typedRoutes": true,

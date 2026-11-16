@@ -1,14 +1,17 @@
-import { StyleSheet, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { LoginPrompt } from '@/components/LoginPrompt';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
-import { colors, fonts } from '@/constants/theme';
+import { border, colors, fonts } from '@/constants/theme';
 import { useSession } from '@/lib/auth';
 
 export default function MeScreen() {
+  const router = useRouter();
   const { session, profile, signOut } = useSession();
 
   if (!session) {
@@ -26,61 +29,67 @@ export default function MeScreen() {
   const where = [profile?.headline, profile?.city].filter(Boolean).join(' · ');
 
   return (
-    <Screen>
+    <Screen contentStyle={styles.content}>
       <Text variant="h1" style={styles.title}>
         Mig
       </Text>
-      <Card style={styles.card}>
+
+      <Card>
         <View style={styles.head}>
-          <View style={styles.avatar}>
-            <Text style={styles.initials}>{initials(name)}</Text>
-          </View>
+          <Avatar name={name} url={profile?.avatar_url} size={64} />
           <View style={styles.flex}>
             <Text variant="h3">{name}</Text>
             {where ? <Text variant="small">{where}</Text> : null}
+            {profile?.username ? <Text variant="mono" style={styles.handle}>musiclinq.me/p/{profile.username}</Text> : null}
           </View>
         </View>
-        <Text variant="small" style={styles.email}>
-          {session.user.email}
-        </Text>
+        <View style={styles.actions}>
+          {profile?.username ? (
+            <Button title="Se min profil" size="sm" onPress={() => router.push({ pathname: '/p/[username]', params: { username: profile.username! } })} />
+          ) : null}
+          <Button title="Redigér profil" variant="ghost" size="sm" onPress={() => router.push('/profil/rediger')} />
+        </View>
       </Card>
 
-      <View style={styles.actions}>
-        <Button title="Redigér profil" variant="ghost" disabled />
-        <Button title="Log ud" variant="ghost" onPress={signOut} />
+      <View style={styles.menu}>
+        <MenuRow title="Mine opslag" sub="Kommer i næste etape" />
+        <MenuRow title="Portefølje" sub="Lydklip, billeder og links" onPress={() => router.push('/profil/portefolje')} />
+        <MenuRow title="Kalender" sub="Markér de dage, du er optaget" onPress={() => router.push('/profil/kalender')} />
+        <MenuRow title="Gemte" sub="Kommer i næste etape" />
       </View>
-      <Text variant="small" style={styles.note}>
-        Redigering af profil, portefølje og egne opslag kommer i næste etape.
-      </Text>
+
+      <View style={styles.footer}>
+        <Text variant="small">{session.user.email}</Text>
+        <Button title="Log ud" variant="ghost" size="sm" onPress={signOut} />
+      </View>
     </Screen>
   );
 }
 
-function initials(name: string) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0]!.toUpperCase())
-    .join('');
+function MenuRow({ title, sub, onPress }: { title: string; sub: string; onPress?: () => void }) {
+  return (
+    <Pressable onPress={onPress} disabled={!onPress} accessibilityRole="button" style={({ pressed }) => [styles.row, !onPress && styles.rowOff, pressed && styles.rowPressed]}>
+      <View style={styles.flex}>
+        <Text style={styles.rowTitle}>{title}</Text>
+        <Text variant="small">{sub}</Text>
+      </View>
+      {onPress ? <Text style={styles.arrow}>→</Text> : null}
+    </Pressable>
+  );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  title: { marginBottom: 16 },
-  card: { maxWidth: 520 },
+  content: { maxWidth: 640, gap: 20 },
+  title: {},
   head: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  avatar: {
-    width: 56,
-    height: 56,
-    backgroundColor: colors.green,
-    borderWidth: 2,
-    borderColor: colors.ink,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  initials: { fontFamily: fonts.condensed, fontSize: 22, color: colors.paper },
-  email: { marginTop: 12 },
-  actions: { flexDirection: 'row', gap: 12, marginTop: 20, flexWrap: 'wrap' },
-  note: { marginTop: 12 },
+  handle: { color: colors.muted, marginTop: 4 },
+  actions: { flexDirection: 'row', gap: 10, marginTop: 16, flexWrap: 'wrap' },
+  menu: { borderWidth: border, borderColor: colors.ink, backgroundColor: colors.card },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderBottomWidth: 1, borderBottomColor: colors.soft },
+  rowOff: { opacity: 0.5 },
+  rowPressed: { backgroundColor: colors.paper },
+  rowTitle: { fontFamily: fonts.bold },
+  arrow: { fontSize: 18, lineHeight: 22 },
+  footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' },
 });

@@ -72,7 +72,8 @@ Elektronisk, Klassisk, Folk, Metal, Country, Soul/Funk, Latin, Gospel, Børnemus
 
 Alle tabeller har `id uuid`, `created_at`, `updated_at`. Row Level Security slås til på alt.
 
-- **profiles** – `id` (= auth.users.id), `name`, `avatar_url`, `headline` (fx "Guitarist"),
+- **profiles** – `id` (= auth.users.id), `username` (unikt, `[a-z0-9_]{3,30}`, giver adressen
+  `/p/<username>`), `name`, `avatar_url`, `headline` (fx "Guitarist"),
   `bio`, `postal_code`, `city` (udledt), `region` (udledt), `genres text[]`, `links jsonb`
   (spotify, soundcloud, youtube, instagram, website), `rating_avg`, `rating_count`,
   `is_admin`, `hidden`.
@@ -88,7 +89,8 @@ Alle tabeller har `id uuid`, `created_at`, `updated_at`. Row Level Security slå
 - **portfolio_items** – `profile_id`, `kind` ('audio' | 'image' | 'link'), `title`, `url`
   (Storage eller eksternt), `provider` (spotify | soundcloud | youtube | other), `sort`.
   Max 5 uploadede lydklip à 10 MB.
-- **availability_blocks** – `profile_id`, `date` – kun for optagede datoer (livemusik).
+- **availability_blocks** – `profile_id`, `date` – kun optagede datoer. Alle profiler kan bruge
+  kalenderen; fanen vises kun på profiler, der har markeret mindst én kommende dag.
 - **conversations** – `listing_id` (nullable), `participant_a`, `participant_b`,
   `last_message_at`. Én samtale pr. par pr. opslag.
 - **messages** – `conversation_id`, `sender_id`, `body`, `kind` ('text' | 'agreement' |

@@ -10,6 +10,7 @@ export type ProfileLinks = {
 
 export type Profile = {
   id: string;
+  username: string | null;
   name: string;
   avatar_url: string | null;
   headline: string | null;
@@ -32,4 +33,24 @@ export type PostalCode = {
   code: string;
   city: string;
   region: string;
+};
+
+export type PortfolioKind = 'audio' | 'image' | 'link';
+export type LinkProvider = 'spotify' | 'soundcloud' | 'youtube' | 'other';
+
+export type PortfolioItem = {
+  id: string;
+  profile_id: string;
+  kind: PortfolioKind;
+  title: string;
+  url: string;
+  provider: LinkProvider | null;
+  storage_path: string | null;
+  sort: number;
+  created_at: string;
+};
+
+export type AvailabilityBlock = {
+  profile_id: string;
+  date: string; // YYYY-MM-DD
 };

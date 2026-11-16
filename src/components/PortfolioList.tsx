@@ -1,0 +1,85 @@
+import { Image } from 'expo-image';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
+
+import { border, colors, fonts } from '@/constants/theme';
+import { providerLabel } from '@/lib/links';
+import type { PortfolioItem } from '@/lib/types';
+
+import { AudioPlayer } from './AudioPlayer';
+import { Text } from './Text';
+
+// Viser en portefølje: lydklip med afspiller, billeder, links med udbyder-etiket
+export function PortfolioList({ items, actions }: { items: PortfolioItem[]; actions?: (item: PortfolioItem) => React.ReactNode }) {
+  if (items.length === 0) return null;
+  return (
+    <View style={styles.list}>
+      {items.map((item) => (
+        <View key={item.id} style={styles.item}>
+          <View style={styles.flex}>
+            <PortfolioEntry item={item} />
+          </View>
+          {actions ? <View style={styles.actions}>{actions(item)}</View> : null}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function PortfolioEntry({ item }: { item: PortfolioItem }) {
+  if (item.kind === 'audio') return <AudioPlayer url={item.url} title={item.title} />;
+
+  if (item.kind === 'image') {
+    return (
+      <View style={styles.imageBox}>
+        <Image source={{ uri: item.url }} style={styles.image} contentFit="cover" />
+        {item.title ? (
+          <Text variant="small" style={styles.caption}>
+            {item.title}
+          </Text>
+        ) : null}
+      </View>
+    );
+  }
+
+  const label = providerLabel[item.provider ?? 'other'];
+  return (
+    <Pressable onPress={() => Linking.openURL(item.url)} accessibilityRole="link" style={styles.link}>
+      <View style={styles.linkTag}>
+        <Text variant="label" color={colors.paper}>
+          {label}
+        </Text>
+      </View>
+      <View style={styles.flex}>
+        <Text style={styles.linkTitle} numberOfLines={1}>
+          {item.title || label}
+        </Text>
+        <Text variant="small" numberOfLines={1}>
+          {item.url.replace(/^https?:\/\/(www\.)?/, '')}
+        </Text>
+      </View>
+      <Text style={styles.arrow}>↗</Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  list: { gap: 12 },
+  item: { gap: 8 },
+  actions: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
+  imageBox: { borderWidth: border, borderColor: colors.ink, backgroundColor: colors.card },
+  image: { width: '100%', aspectRatio: 16 / 10 },
+  caption: { padding: 8 },
+  link: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderWidth: border,
+    borderColor: colors.ink,
+    backgroundColor: colors.card,
+    padding: 10,
+  },
+  linkTag: { backgroundColor: colors.ink, paddingVertical: 4, paddingHorizontal: 8 },
+  linkTitle: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 20 },
+  arrow: { fontSize: 18, lineHeight: 22 },
+});
