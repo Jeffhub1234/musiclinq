@@ -22,6 +22,8 @@ export function proposeAgreement(input: {
   description: string;
   price: number | null;
   date: string | null;
+  startTime?: string | null;
+  endTime?: string | null;
 }) {
   return rpc('propose_agreement', {
     conv: input.conversationId,
@@ -30,6 +32,8 @@ export function proposeAgreement(input: {
     description: input.description,
     price: input.price,
     on_date: input.date,
+    from_time: input.startTime ?? null,
+    to_time: input.endTime ?? null,
   }) as Promise<string>;
 }
 
@@ -48,4 +52,14 @@ export function agreementError(e: unknown): string {
 
 export function myRole(a: Agreement, me: string): 'buyer' | 'seller' {
   return a.buyer_id === me ? 'buyer' : 'seller';
+}
+
+/** "14:00" ud fra "14:00:00" */
+export function hhmm(t: string | null | undefined): string {
+  return t ? t.slice(0, 5) : '';
+}
+
+export function formatTimeRange(start: string | null, end: string | null): string {
+  if (!start) return '';
+  return end ? `kl. ${hhmm(start)}–${hhmm(end)}` : `kl. ${hhmm(start)}`;
 }

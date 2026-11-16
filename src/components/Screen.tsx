@@ -82,8 +82,8 @@ function TopBar({ inset, showBack }: { inset: number; showBack: boolean }) {
 
 const webLinks = [
   { label: 'Forside', href: '/' },
-  { label: 'Opslag', href: '/opslag' },
   { label: 'Beskeder', href: '/beskeder' },
+  { label: 'Kalender', href: '/kalender' },
   { label: 'Mig', href: '/mig' },
 ] as const;
 

@@ -80,6 +80,8 @@ export type Listing = {
   status: ListingStatus;
   expires_at: string | null;
   hidden: boolean;
+  /** Offentlige URL'er; det første er forsidebilledet */
+  images: string[];
   created_at: string;
   updated_at: string;
 };
@@ -153,6 +155,8 @@ export type Agreement = {
   description: string;
   price: number | null;
   date: string | null;
+  start_time: string | null;
+  end_time: string | null;
   status: AgreementStatus;
   buyer_done_at: string | null;
   seller_done_at: string | null;
@@ -177,4 +181,19 @@ export type PublicReview = {
   body: string;
   agreement_title: string;
   created_at: string;
+};
+
+/** Række fra my_schedule */
+export type ScheduleRow = {
+  id: string;
+  conversation_id: string;
+  title: string;
+  price: number | null;
+  date: string;
+  start_time: string | null;
+  end_time: string | null;
+  status: AgreementStatus;
+  my_role: 'buyer' | 'seller';
+  other_name: string;
+  department: import('@/constants/departments').DepartmentKey | null;
 };

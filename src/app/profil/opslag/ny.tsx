@@ -11,7 +11,7 @@ export default function NewListingScreen() {
   const { type, department } = useLocalSearchParams<{ type?: ListingType; department?: DepartmentKey }>();
   return (
     <Screen contentStyle={styles.content}>
-      <PageHead title="Nyt opslag" back="/opslag" backLabel="Opslag" />
+      <PageHead title="Nyt opslag" back="/" backLabel="Tilbage" />
       <ListingForm initialType={type === 'request' ? 'request' : 'offer'} initialDepartment={department} />
     </Screen>
   );

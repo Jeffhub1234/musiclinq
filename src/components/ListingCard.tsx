@@ -1,51 +1,72 @@
+import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { departmentByKey } from '@/constants/departments';
 import { border, colors, fonts } from '@/constants/theme';
+import { formatDateDa } from '@/lib/dates';
 import { useFavorites } from '@/lib/favorites';
 import { formatPlace, formatPrice, statusLabel, typeLabel } from '@/lib/listings';
-import { formatDateDa } from '@/lib/dates';
 import type { FeedListing } from '@/lib/types';
 
 import { Avatar } from './Avatar';
 import { Text } from './Text';
 
-// Kompakt kort: afdeling/type, titel, pris, sted, ejer + bedømmelse
+// Opslagskort: stort billede øverst, derefter titel, pris, sted og ejer
 export function ListingCard({ listing, showStatus }: { listing: FeedListing; showStatus?: boolean }) {
   const router = useRouter();
   const { isFavorite, toggle } = useFavorites();
   const dept = departmentByKey[listing.department];
   const fav = isFavorite(listing.id);
+  const cover = listing.images?.[0];
+  const tint = listing.type === 'offer' ? dept.color : colors.ink;
 
   return (
     <Pressable
       accessibilityRole="link"
       onPress={() => router.push({ pathname: '/o/[id]', params: { id: listing.id } })}
       style={({ hovered, pressed }: { hovered?: boolean; pressed: boolean }) => [styles.card, (hovered || pressed) && styles.cardHover]}>
-      <View style={[styles.top, { backgroundColor: listing.type === 'offer' ? dept.color : colors.ink }]}>
-        <Text variant="label" color={colors.paper} numberOfLines={1} style={styles.flex}>
-          {listing.subcategory} · {typeLabel[listing.type]}
-        </Text>
-        {showStatus && listing.status !== 'active' ? (
-          <View style={styles.status}>
-            <Text variant="label" color={colors.ink}>
-              {statusLabel[listing.status]}
+      <View style={[styles.media, { backgroundColor: tint }]}>
+        {cover ? (
+          <Image source={{ uri: cover }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} />
+        ) : (
+          <View style={styles.placeholder}>
+            <Text style={styles.placeholderText} numberOfLines={2}>
+              {listing.subcategory}
             </Text>
           </View>
-        ) : null}
-        <Pressable
-          onPress={(e) => {
-            e.stopPropagation?.();
-            toggle(listing.id);
-          }}
-          accessibilityLabel={fav ? 'Fjern fra gemte' : 'Gem opslag'}
-          hitSlop={10}>
-          <Text style={[styles.heart, fav && styles.heartOn]}>{fav ? '♥' : '♡'}</Text>
-        </Pressable>
+        )}
+        <View style={styles.overlay}>
+          <View style={[styles.pill, { backgroundColor: tint }]}>
+            <Text variant="label" color={colors.paper}>
+              {typeLabel[listing.type]}
+            </Text>
+          </View>
+          {showStatus && listing.status !== 'active' ? (
+            <View style={[styles.pill, { backgroundColor: colors.yellow }]}>
+              <Text variant="label" color={colors.ink}>
+                {statusLabel[listing.status]}
+              </Text>
+            </View>
+          ) : null}
+          <View style={styles.flex} />
+          <Pressable
+            onPress={(e) => {
+              e.stopPropagation?.();
+              toggle(listing.id);
+            }}
+            accessibilityLabel={fav ? 'Fjern fra gemte' : 'Gem opslag'}
+            hitSlop={10}
+            style={styles.heartBtn}>
+            <Text style={[styles.heart, fav && styles.heartOn]}>{fav ? '♥' : '♡'}</Text>
+          </Pressable>
+        </View>
       </View>
 
       <View style={styles.body}>
+        <Text variant="label" color={dept.color} numberOfLines={1}>
+          {listing.subcategory}
+        </Text>
         <Text style={styles.title} numberOfLines={2}>
           {listing.title}
         </Text>
@@ -71,14 +92,18 @@ export function ListingCard({ listing, showStatus }: { listing: FeedListing; sho
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  card: { backgroundColor: colors.card, borderWidth: border, borderColor: colors.ink, flex: 1 },
+  card: { backgroundColor: colors.card, borderWidth: border, borderColor: colors.ink, flex: 1, overflow: 'hidden' },
   cardHover: { transform: [{ translateX: -3 }, { translateY: -3 }] },
-  top: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 8, borderBottomWidth: border, borderBottomColor: colors.ink },
-  status: { backgroundColor: colors.yellow, paddingHorizontal: 6, paddingVertical: 2 },
-  heart: { color: colors.paper, fontSize: 20, lineHeight: 22 },
-  heartOn: { color: colors.yellow },
+  media: { width: '100%', aspectRatio: 4 / 3, borderBottomWidth: border, borderBottomColor: colors.ink, overflow: 'hidden' },
+  placeholder: { flex: 1, justifyContent: 'flex-end', padding: 14 },
+  placeholderText: { fontFamily: fonts.display, fontSize: 40, lineHeight: 38, textTransform: 'uppercase', color: colors.paper, opacity: 0.9 },
+  overlay: { position: 'absolute', top: 10, left: 10, right: 10, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  pill: { paddingHorizontal: 8, paddingVertical: 4, borderWidth: 1, borderColor: colors.ink },
+  heartBtn: { backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.ink, width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
+  heart: { color: colors.ink, fontSize: 18, lineHeight: 20 },
+  heartOn: { color: colors.danger },
   body: { padding: 14, gap: 4, flex: 1 },
-  title: { fontFamily: fonts.condensed, fontSize: 21, lineHeight: 23 },
+  title: { fontFamily: fonts.condensed, fontSize: 22, lineHeight: 24 },
   price: { fontFamily: fonts.bold, marginTop: 4 },
   foot: { flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: 1, borderTopColor: colors.soft, marginHorizontal: 14, paddingVertical: 10 },
   owner: { flex: 1, fontFamily: fonts.medium, fontSize: 14 },

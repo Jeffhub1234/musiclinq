@@ -21,11 +21,11 @@ export default function TabsLayout() {
         <TabTrigger name="index" href="/" asChild>
           <Tab>Forside</Tab>
         </TabTrigger>
-        <TabTrigger name="opslag" href="/opslag" asChild>
-          <Tab>Opslag</Tab>
-        </TabTrigger>
         <TabTrigger name="beskeder" href="/beskeder" asChild>
           <Tab badge={unread}>Beskeder</Tab>
+        </TabTrigger>
+        <TabTrigger name="kalender" href="/kalender" asChild>
+          <Tab>Kalender</Tab>
         </TabTrigger>
         <TabTrigger name="mig" href="/mig" asChild>
           <Tab highlight={!session}>{session ? 'Mig' : 'Log ind'}</Tab>

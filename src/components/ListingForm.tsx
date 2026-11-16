@@ -11,6 +11,7 @@ import type { Listing, ListingStatus, ListingType, PostalCode } from '@/lib/type
 
 import { Button } from './Button';
 import { Chip, ChipRow } from './Chip';
+import { ImagePickerField } from './ImagePickerField';
 import { Input } from './Input';
 import { SegmentedTabs } from './SegmentedTabs';
 import { Text } from './Text';
@@ -33,6 +34,7 @@ export function ListingForm({ existing, initialType, initialDepartment }: Props)
   const [title, setTitle] = useState(existing?.title ?? '');
   const [description, setDescription] = useState(existing?.description ?? '');
   const [genres, setGenres] = useState<string[]>(existing?.genres ?? []);
+  const [images, setImages] = useState<string[]>(existing?.images ?? []);
   const [priceUnit, setPriceUnit] = useState<PriceUnit | null>(existing?.price_unit ?? null);
   const [price, setPrice] = useState(existing?.price != null ? String(existing.price) : '');
   const [negotiable, setNegotiable] = useState(existing ? existing.price === null && existing.price_unit !== 'none' : false);
@@ -104,6 +106,7 @@ export function ListingForm({ existing, initialType, initialDepartment }: Props)
       title: title.trim(),
       description: description.trim(),
       genres,
+      images,
       price: priceValue,
       price_unit: effectiveUnit ?? 'none',
       price_from: type === 'offer' && !unpaid && !negotiable ? priceFrom : false,
@@ -202,7 +205,11 @@ export function ListingForm({ existing, initialType, initialDepartment }: Props)
             </View>
           </Step>
 
-          <Step n={4} title={type === 'offer' ? 'Pris' : 'Budget'}>
+          <Step n={4} title="Billeder">
+            <ImagePickerField userId={session.user.id} value={images} onChange={setImages} />
+          </Step>
+
+          <Step n={5} title={type === 'offer' ? 'Pris' : 'Budget'}>
             {units.length > 1 ? (
               <ChipRow>
                 {units.map((u) => (
@@ -237,7 +244,7 @@ export function ListingForm({ existing, initialType, initialDepartment }: Props)
             )}
           </Step>
 
-          <Step n={5} title="Hvor og hvornår">
+          <Step n={6} title="Hvor og hvornår">
             <Input
               label="Postnummer"
               value={postal}

@@ -53,7 +53,7 @@ Elektronisk, Klassisk, Folk, Metal, Country, Soul/Funk, Latin, Gospel, Børnemus
 
 **Uden login** kan man browse og læse alt. Login kræves for at skrive, oprette opslag, gemme og sende aftaler.
 
-1. **Forside** – fire afdelingskort + søgefelt. Logget ind: også "Dine samtaler" og "Dine opslag".
+1. **Forside** – fire afdelingsbjælker i fuld bredde. Der findes ingen samlet opslagsside: opslag ses kun under deres afdeling.
 2. **Afdeling** – underkategori-chips, søgefelt, filtre (landsdel, online, pris, genre),
    to faner: **Tilbyder** / **Søger**. Resultater er opslagskort.
 3. **Opslag** – titel, afdeling/underkategori, pris + enhed, sted/online, beskrivelse, genrer,
@@ -68,7 +68,8 @@ Elektronisk, Klassisk, Folk, Metal, Country, Soul/Funk, Latin, Gospel, Børnemus
    opslag (vises øverst). Herfra: *Send aftale*.
 7. **Aftale/job** – kort i samtalen: hvad, pris, dato. Den anden part *Accepterer* eller
    *Afviser*. Efter accept: begge kan trykke *Udført*. Når begge har, kan begge *Anmelde*.
-8. **Mine sider** – egne opslag (aktiv/pause/lukket), gemte, jobs, indstillinger, log ud.
+8. **Kalender** (fane) – personligt ugeskema med mine aftaler (dato + evt. tidspunkt) og optagede dage. Telefon: dag for dag.
+9. **Mine sider** – egne opslag (aktiv/pause/lukket), gemte, jobs, indstillinger, log ud.
 9. **Onboarding** – efter oprettelse: navn, postnummer, avatar (valgfrit), "hvad laver du?".
 10. **Admin** (kun admins) – indberetninger, skjul/slet opslag/profil/anmeldelse.
 
@@ -88,7 +89,7 @@ Alle tabeller har `id uuid`, `created_at`, `updated_at`. Row Level Security slå
   `online bool`, `postal_code`, `city`, `region`, `status` ('active' | 'paused' |
   'closed' | 'filled'), `expires_at` (request: dagen efter `event_date`, ellers +60 dage),
   `hidden`.
-- **listing_media** – billeder til et opslag (valgfrit).
+- Opslag har `images text[]` (max 5, bucket `listing-media`). Det første er forsidebillede og vises stort på kortet.
 - **portfolio_items** – `profile_id`, `kind` ('audio' | 'image' | 'link'), `title`, `url`
   (Storage eller eksternt), `provider` (spotify | soundcloud | youtube | other), `sort`.
   Max 5 uploadede lydklip à 10 MB.
@@ -106,7 +107,7 @@ Alle tabeller har `id uuid`, `created_at`, `updated_at`. Row Level Security slå
 - **agreements** (jobs) – `conversation_id`, `listing_id` (nullable), `buyer_id`,
   `seller_id`, `title`, `description`, `price`, `date`, `status`
   ('proposed' | 'accepted' | 'declined' | 'cancelled' | 'completed'),
-  `buyer_done_at`, `seller_done_at`, `payment_mode` ('direct' | 'escrow' – kun 'direct'
+  `start_time`, `end_time` (valgfri, til ugeskemaet), `buyer_done_at`, `seller_done_at`, `payment_mode` ('direct' | 'escrow' – kun 'direct'
   nu), `stripe_payment_intent` (tom indtil videre).
 - **reviews** – `agreement_id`, `from_profile_id`, `to_profile_id`, `rating` 1–5, `body`, `hidden`.
   Én pr. retning pr. aftale, kun efter 'completed' og senest 60 dage efter. Oprettes via RPC `submit_review`.

@@ -8,7 +8,7 @@ import { border, colors, fonts } from '@/constants/theme';
 
 export default function HomeScreen() {
   const { width } = useWindowDimensions();
-  const twoColumns = width >= 760;
+  const wide = width >= 760;
 
   return (
     <Screen fullBleed>
@@ -17,85 +17,62 @@ export default function HomeScreen() {
           <Text variant="label" color={colors.yellow} style={styles.eyebrow}>
             ● Find folk til din musik
           </Text>
-          <Text variant="display" color={colors.paper} style={twoColumns && styles.displayBig}>
+          <Text variant="display" color={colors.paper} style={wide && styles.displayBig}>
             Find den musiker du mangler.{' '}
-            <Text variant="display" color={colors.yellow} style={twoColumns && styles.displayBig}>
+            <Text variant="display" color={colors.yellow} style={wide && styles.displayBig}>
               Eller bliv fundet.
             </Text>
-          </Text>
-          <Text variant="lead" color="#ddd6c8" style={styles.lead}>
-            Musiclinq samler producere, mixteknikere, sangere, musikere og undervisere ét sted.
           </Text>
         </Container>
       </View>
 
-      <Container>
-        <View style={styles.sectionHead}>
-          <Text variant="h1">Hvad leder du efter?</Text>
-        </View>
-        <View style={[styles.grid, twoColumns && styles.gridTwo]}>
-          {departments.map((d) => (
-            <DepartmentCard key={d.key} dept={d} half={twoColumns} />
-          ))}
-        </View>
-      </Container>
+      {/* De fire afdelinger som bjælker i fuld bredde */}
+      <View style={styles.bars}>
+        {departments.map((d) => (
+          <DepartmentBar key={d.key} dept={d} wide={wide} />
+        ))}
+      </View>
     </Screen>
   );
 }
 
-// Link med asChild smider funktions-styles væk, så vi navigerer selv
-function DepartmentCard({ dept, half }: { dept: Department; half: boolean }) {
+function DepartmentBar({ dept, wide }: { dept: Department; wide: boolean }) {
   const router = useRouter();
   return (
     <Pressable
       accessibilityRole="link"
       onPress={() => router.push({ pathname: '/afdeling/[dept]', params: { dept: dept.key } })}
       style={({ hovered, pressed }: { hovered?: boolean; pressed: boolean }) => [
-        styles.card,
-        half && styles.cardHalf,
-        (hovered || pressed) && styles.cardHover,
+        styles.bar,
+        { backgroundColor: dept.color },
+        (hovered || pressed) && styles.barHover,
       ]}>
-        <View style={[styles.stripe, { backgroundColor: dept.color }]} />
-        <View style={styles.cardBody}>
-          <Text variant="h1" color={dept.color} style={styles.cardTitle}>
-            {dept.name}
-          </Text>
-          <Text style={styles.cardSub}>{dept.title}</Text>
-          <Text variant="small" style={styles.examples}>
-            {dept.examples}
-          </Text>
-          <Text style={styles.more}>Se opslag →</Text>
-        </View>
-      </Pressable>
+      {({ hovered, pressed }: { hovered?: boolean; pressed: boolean }) => (
+        <Container style={[styles.barInner, wide && styles.barInnerWide]}>
+          <View style={styles.flex}>
+            <Text style={[styles.barName, wide && styles.barNameWide]}>{dept.name}</Text>
+            <Text style={styles.barSub}>{dept.title}</Text>
+          </View>
+          <Text style={[styles.arrow, (hovered || pressed) && styles.arrowHover]}>→</Text>
+        </Container>
+      )}
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  hero: { backgroundColor: colors.ink, paddingVertical: 40 },
+  flex: { flex: 1 },
+  hero: { backgroundColor: colors.ink, paddingVertical: 36 },
   eyebrow: { marginBottom: 14 },
-  displayBig: { fontSize: 96, lineHeight: 82 },
-  lead: { marginTop: 20, maxWidth: 520 },
-  sectionHead: {
-    borderBottomWidth: border,
-    borderBottomColor: colors.ink,
-    paddingBottom: 10,
-    marginBottom: 20,
-    marginTop: 16,
-  },
-  grid: { gap: 16, paddingBottom: 24 },
-  gridTwo: { flexDirection: 'row', flexWrap: 'wrap' },
-  card: {
-    flexDirection: 'row',
-    backgroundColor: colors.card,
-    borderWidth: border,
-    borderColor: colors.ink,
-  },
-  cardHalf: { width: '48.5%' },
-  cardHover: { transform: [{ translateX: -3 }, { translateY: -3 }] },
-  stripe: { width: 10 },
-  cardBody: { flex: 1, padding: 22, gap: 10, justifyContent: 'space-between' },
-  cardTitle: { fontSize: 52, lineHeight: 48 },
-  cardSub: { fontFamily: fonts.semibold, fontSize: 18, lineHeight: 24 },
-  examples: { marginTop: 4 },
-  more: { fontFamily: fonts.bold, marginTop: 8 },
+  displayBig: { fontSize: 88, lineHeight: 76 },
+  bars: { borderTopWidth: border, borderTopColor: colors.ink },
+  bar: { borderBottomWidth: border, borderBottomColor: colors.ink },
+  barHover: { opacity: 0.94 },
+  barInner: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingTop: 22, paddingBottom: 22 },
+  barInnerWide: { paddingTop: 34, paddingBottom: 34 },
+  barName: { fontFamily: fonts.display, textTransform: 'uppercase', color: colors.paper, fontSize: 52, lineHeight: 48 },
+  barNameWide: { fontSize: 96, lineHeight: 86 },
+  barSub: { fontFamily: fonts.semibold, color: colors.paper, fontSize: 17, lineHeight: 22, marginTop: 6, opacity: 0.92 },
+  arrow: { fontFamily: fonts.display, color: colors.paper, fontSize: 48, lineHeight: 52 },
+  arrowHover: { transform: [{ translateX: 6 }] },
 });

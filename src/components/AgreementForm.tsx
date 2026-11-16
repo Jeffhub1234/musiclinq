@@ -32,6 +32,8 @@ export function AgreementForm({
   const [title, setTitle] = useState(defaults?.title ?? '');
   const [price, setPrice] = useState(defaults?.price != null ? String(defaults.price) : '');
   const [date, setDate] = useState('');
+  const [startTime, setStartTime] = useState('');
+  const [endTime, setEndTime] = useState('');
   const [description, setDescription] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -39,6 +41,11 @@ export function AgreementForm({
   async function submit() {
     if (title.trim().length < 3) return setError('Skriv, hvad aftalen går ud på.');
     if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) return setError('Datoen skal skrives som ÅÅÅÅ-MM-DD.');
+    const timeOk = (t: string) => !t || /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
+    if (!timeOk(startTime) || !timeOk(endTime)) return setError('Tidspunkt skal skrives som TT:MM, fx 14:00.');
+    if ((startTime || endTime) && !date) return setError('Vælg en dato, når du angiver et tidspunkt.');
+    if (endTime && !startTime) return setError('Angiv også et starttidspunkt.');
+    if (startTime && endTime && endTime <= startTime) return setError('Sluttidspunktet skal være efter starttidspunktet.');
     setBusy(true);
     setError('');
     try {
@@ -49,6 +56,8 @@ export function AgreementForm({
         description: description.trim(),
         price: price ? Number(price) : null,
         date: date || null,
+        startTime: startTime || null,
+        endTime: endTime || null,
       });
       onDone();
     } catch (e) {
@@ -102,6 +111,10 @@ export function AgreementForm({
           {/^\d{4}-\d{2}-\d{2}$/.test(date) ? <Text variant="small">{formatDateDa(date)}</Text> : null}
         </View>
       )}
+      <View style={styles.times}>
+        <TimeField label="Fra kl. (valgfri)" value={startTime} onChange={setStartTime} />
+        <TimeField label="Til kl. (valgfri)" value={endTime} onChange={setEndTime} />
+      </View>
       <Input label="Detaljer (valgfri)" value={description} onChangeText={setDescription} multiline placeholder="Fx antal timer, sted, hvad der er med." />
       {error ? (
         <Text variant="mono" color={colors.danger}>
@@ -120,7 +133,41 @@ export function AgreementForm({
   );
 }
 
+function TimeField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  if (Platform.OS === 'web') {
+    return (
+      <View style={styles.field}>
+        <Text variant="label">{label}</Text>
+        <input
+          type="time"
+          step={900}
+          value={value}
+          onChange={(e: { target: { value: string } }) => onChange(e.target.value)}
+          style={{ font: 'inherit', fontSize: 17, padding: 8, border: `${border}px solid ${colors.ink}`, background: 'transparent', color: colors.ink, width: 140 }}
+        />
+      </View>
+    );
+  }
+  return (
+    <View style={styles.field}>
+      <Text variant="label">{label}</Text>
+      <TextInput
+        value={value}
+        onChangeText={(t) => {
+          const digits = t.replace(/[^0-9]/g, '').slice(0, 4);
+          onChange(digits.length > 2 ? `${digits.slice(0, 2)}:${digits.slice(2)}` : digits);
+        }}
+        placeholder="TT:MM"
+        placeholderTextColor={colors.placeholder}
+        keyboardType="number-pad"
+        style={[styles.dateInput, { width: 120 }]}
+      />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  times: { flexDirection: 'row', gap: 20, flexWrap: 'wrap' },
   box: { borderWidth: border, borderColor: colors.ink, backgroundColor: colors.card, padding: 16, gap: 14 },
   field: { gap: 8 },
   dateInput: { borderBottomWidth: border, borderColor: colors.ink, fontFamily: fonts.regular, fontSize: 17, paddingVertical: 8, color: colors.ink, maxWidth: 240 },

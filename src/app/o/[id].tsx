@@ -6,6 +6,7 @@ import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Chip, ChipRow } from '@/components/Chip';
+import { ImageGallery } from '@/components/ImageGallery';
 import { OfferForm, OffersList } from '@/components/Offers';
 import { ReportButton } from '@/components/ReportButton';
 import { Container, Screen } from '@/components/Screen';
@@ -61,7 +62,7 @@ export default function ListingScreen() {
       <Screen>
         <Text variant="h1">Opslaget findes ikke</Text>
         <Text style={styles.gap}>Det er måske lukket eller slettet.</Text>
-        <Button title="Se andre opslag" variant="ghost" onPress={() => router.replace('/opslag')} style={styles.gap} />
+        <Button title="Se andre opslag" variant="ghost" onPress={() => router.replace('/')} style={styles.gap} />
       </Screen>
     );
   }
@@ -148,6 +149,8 @@ export default function ListingScreen() {
       <Container style={[styles.body, wide && styles.bodyWide]}>
         <View style={[styles.main, wide && styles.mainWide]}>
           {!wide ? action : null}
+
+          {listing.images?.length ? <ImageGallery images={listing.images} /> : null}
 
           {own && listing.type === 'request' ? <OffersList listingId={listing.id} /> : null}
 

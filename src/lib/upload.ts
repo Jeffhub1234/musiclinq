@@ -12,7 +12,7 @@ export type PickedFile = {
   size?: number | null;
 };
 
-type Bucket = 'avatars' | 'portfolio';
+type Bucket = 'avatars' | 'portfolio' | 'listing-media';
 
 const extByMime: Record<string, string> = {
   'image/jpeg': 'jpg',

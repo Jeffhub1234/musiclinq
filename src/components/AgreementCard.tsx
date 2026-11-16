@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { border, colors, fonts } from '@/constants/theme';
 import {
+  formatTimeRange,
   agreementError,
   agreementStatusLabel,
   cancelAgreement,
@@ -77,7 +78,7 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
         <Text style={styles.title}>{a.title}</Text>
         <View style={styles.facts}>
           <Fact label="Pris" value={a.price != null ? `${kr.format(a.price)} kr.` : 'Aftales'} />
-          <Fact label="Dato" value={a.date ? formatDateDa(a.date) : 'Ikke sat'} />
+          <Fact label="Dato" value={a.date ? formatDateDa(a.date) + (a.start_time ? ' · ' + formatTimeRange(a.start_time, a.end_time) : '') : 'Ikke sat'} />
         </View>
         {a.description ? <Text style={styles.desc}>{a.description}</Text> : null}
         <Text variant="small">Betaling aftaler I selv – Musiclinq holder ikke på pengene.</Text>
