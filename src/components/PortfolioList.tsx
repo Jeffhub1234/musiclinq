@@ -9,12 +9,21 @@ import { AudioPlayer } from './AudioPlayer';
 import { Text } from './Text';
 
 // Viser en portefølje: lydklip med afspiller, billeder, links med udbyder-etiket
-export function PortfolioList({ items, actions }: { items: PortfolioItem[]; actions?: (item: PortfolioItem) => React.ReactNode }) {
+export function PortfolioList({
+  items,
+  actions,
+  columns = 1,
+}: {
+  items: PortfolioItem[];
+  actions?: (item: PortfolioItem) => React.ReactNode;
+  /** 2 = to kolonner (bred skærm) */
+  columns?: 1 | 2;
+}) {
   if (items.length === 0) return null;
   return (
-    <View style={styles.list}>
+    <View style={[styles.list, columns === 2 && styles.grid]}>
       {items.map((item) => (
-        <View key={item.id} style={styles.item}>
+        <View key={item.id} style={[styles.item, columns === 2 && styles.half]}>
           <View style={styles.flex}>
             <PortfolioEntry item={item} />
           </View>
@@ -66,6 +75,8 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   list: { gap: 12 },
   item: { gap: 8 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap' },
+  half: { width: '48.5%', flexGrow: 1 },
   actions: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
   imageBox: { borderWidth: border, borderColor: colors.ink, backgroundColor: colors.card },
   image: { width: '100%', aspectRatio: 16 / 10 },

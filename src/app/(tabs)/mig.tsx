@@ -1,4 +1,5 @@
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
@@ -9,10 +10,31 @@ import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { border, colors, fonts } from '@/constants/theme';
 import { useSession } from '@/lib/auth';
+import { supabase } from '@/lib/supabase';
 
 export default function MeScreen() {
   const router = useRouter();
   const { session, profile, signOut } = useSession();
+  const [portfolioCount, setPortfolioCount] = useState<number | null>(null);
+  const userId = session?.user.id;
+
+  // Tæl porteføljen hver gang siden vises (så tallet passer, når man kommer tilbage)
+  useFocusEffect(
+    useCallback(() => {
+      if (!userId) return;
+      let active = true;
+      supabase
+        .from('portfolio_items')
+        .select('id', { count: 'exact', head: true })
+        .eq('profile_id', userId)
+        .then(({ count }) => {
+          if (active) setPortfolioCount(count ?? 0);
+        });
+      return () => {
+        active = false;
+      };
+    }, [userId]),
+  );
 
   if (!session) {
     return (
@@ -51,6 +73,24 @@ export default function MeScreen() {
         </View>
       </Card>
 
+      {/* Anmeldelser og portefølje – det andre ser først */}
+      <View style={styles.stats}>
+        <StatBox
+          color={colors.yellow}
+          value={profile && profile.rating_count > 0 ? `★ ${profile.rating_avg?.toFixed(1).replace('.', ',')}` : '★ –'}
+          label={profile?.rating_count === 1 ? '1 anmeldelse' : `${profile?.rating_count ?? 0} anmeldelser`}
+          hint={profile?.rating_count ? 'Se dem på din profil' : 'Kommer efter dine første aftaler'}
+          onPress={profile?.username ? () => router.push({ pathname: '/p/[username]', params: { username: profile.username! } }) : undefined}
+        />
+        <StatBox
+          color={colors.accent}
+          value={portfolioCount === null ? '…' : String(portfolioCount)}
+          label="i din portefølje"
+          hint={portfolioCount ? 'Tilføj eller ret' : 'Tilføj lydklip, billeder og links'}
+          onPress={() => router.push('/profil/portefolje')}
+        />
+      </View>
+
       <View style={styles.menu}>
         <MenuRow title="Mine aftaler" sub="Aftaler du har lavet med andre – aktive og afsluttede" onPress={() => router.push('/profil/aftaler')} />
         <MenuRow title="Mine opslag" sub="Opret nye, redigér eller sæt dine opslag på pause" onPress={() => router.push('/profil/opslag')} />
@@ -66,6 +106,19 @@ export default function MeScreen() {
         <Button title="Log ud" variant="ghost" size="sm" onPress={signOut} />
       </View>
     </Screen>
+  );
+}
+
+function StatBox({ color, value, label, hint, onPress }: { color: string; value: string; label: string; hint: string; onPress?: () => void }) {
+  return (
+    <Pressable onPress={onPress} disabled={!onPress} accessibilityRole="button" style={({ pressed }) => [styles.statBox, pressed && styles.rowPressed]}>
+      <View style={[styles.statBand, { backgroundColor: color }]} />
+      <View style={styles.statBody}>
+        <Text style={styles.statValue}>{value}</Text>
+        <Text style={styles.rowTitle}>{label}</Text>
+        <Text variant="small">{hint} →</Text>
+      </View>
+    </Pressable>
   );
 }
 
@@ -88,6 +141,11 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   handle: { color: colors.muted, marginTop: 4 },
   actions: { flexDirection: 'row', gap: 10, marginTop: 16, flexWrap: 'wrap' },
+  stats: { flexDirection: 'row', gap: 12, flexWrap: 'wrap' },
+  statBox: { flex: 1, minWidth: 200, borderWidth: border, borderColor: colors.ink, backgroundColor: colors.card, flexDirection: 'row' },
+  statBand: { width: 10, borderRightWidth: border, borderRightColor: colors.ink },
+  statBody: { padding: 14, gap: 2, flex: 1 },
+  statValue: { fontFamily: fonts.display, fontSize: 40, lineHeight: 40 },
   menu: { borderWidth: border, borderColor: colors.ink, backgroundColor: colors.card },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderBottomWidth: 1, borderBottomColor: colors.soft },
   rowOff: { opacity: 0.5 },

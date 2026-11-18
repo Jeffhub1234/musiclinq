@@ -11,17 +11,15 @@ import { PortfolioList } from '@/components/PortfolioList';
 import { ReportButton } from '@/components/ReportButton';
 import { ReviewList } from '@/components/ReviewList';
 import { Container, Screen } from '@/components/Screen';
-import { SegmentedTabs } from '@/components/SegmentedTabs';
+import { Stars } from '@/components/Stars';
 import { Text } from '@/components/Text';
-import { border, colors } from '@/constants/theme';
+import { border, colors, fonts } from '@/constants/theme';
 import { useSession } from '@/lib/auth';
 import { todayIso } from '@/lib/dates';
 import { profileLinkFields } from '@/lib/links';
 import { startConversation } from '@/lib/messages';
 import { supabase } from '@/lib/supabase';
 import type { FeedListing, PortfolioItem, Profile, PublicReview } from '@/lib/types';
-
-type Tab = 'opslag' | 'portefolje' | 'anmeldelser' | 'kalender';
 
 // Offentlig profilside: app.musiclinq.me/p/brugernavn
 export default function PublicProfileScreen() {
@@ -36,7 +34,7 @@ export default function PublicProfileScreen() {
   const [listings, setListings] = useState<FeedListing[]>([]);
   const [reviews, setReviews] = useState<PublicReview[]>([]);
   const [blocked, setBlocked] = useState<Set<string>>(new Set());
-  const [tab, setTab] = useState<Tab>('opslag');
+  const [allReviews, setAllReviews] = useState(false);
   const [contacting, setContacting] = useState(false);
 
   useEffect(() => {
@@ -84,12 +82,8 @@ export default function PublicProfileScreen() {
   const own = session?.user.id === profile.id;
   const where = [profile.headline, profile.city].filter(Boolean).join(' · ');
   const links = profileLinkFields.filter((f) => profile.links?.[f.key]);
-  const segments: { key: Tab; label: string; count?: number }[] = [
-    { key: 'opslag', label: 'Opslag', count: listings.length },
-    { key: 'portefolje', label: 'Portefølje', count: items.length },
-    { key: 'anmeldelser', label: 'Anmeldelser', count: reviews.length },
-  ];
-  if (blocked.size > 0) segments.push({ key: 'kalender', label: 'Optagede dage' });
+  const first = profile.name.split(' ')[0] ?? profile.name;
+  const shownReviews = allReviews ? reviews : reviews.slice(0, 3);
 
   return (
     <Screen fullBleed>
@@ -108,7 +102,8 @@ export default function PublicProfileScreen() {
               ) : null}
               <View style={styles.statsRow}>
                 <Stat value={profile.rating_count > 0 ? `★ ${profile.rating_avg?.toFixed(1).replace('.', ',')}` : '★ –'} label={profile.rating_count === 1 ? '1 anmeldelse' : `${profile.rating_count} anmeldelser`} />
-                {profile.region ? <Stat value={profile.region} label="landsdel" /> : null}
+                <Stat value={String(items.length)} label="i porteføljen" />
+                <Stat value={String(listings.length)} label={listings.length === 1 ? 'aktivt opslag' : 'aktive opslag'} />
               </View>
             </View>
             {own ? (
@@ -164,41 +159,56 @@ export default function PublicProfileScreen() {
           </View>
         ) : null}
 
-        <View style={styles.tabs}>
-          <SegmentedTabs segments={segments} value={tab} onChange={setTab} />
-        </View>
+        {/* Portefølje */}
+        <Section title="Portefølje" count={items.length} color={colors.accent}>
+          {items.length ? (
+            <PortfolioList items={items} columns={wide ? 2 : 1} />
+          ) : (
+            <Empty text={own ? 'Din portefølje er tom. Tilføj lydklip, billeder eller links under Min profil → Min portefølje.' : `${first} har ikke lagt noget i porteføljen endnu.`} />
+          )}
+        </Section>
 
-        {tab === 'opslag' ? (
-          listings.length ? (
+        {/* Anmeldelser */}
+        <Section title="Anmeldelser" count={profile.rating_count} color={colors.yellow}>
+          {reviews.length ? (
+            <View style={[styles.reviews, wide && styles.reviewsWide]}>
+              <RatingSummary avg={profile.rating_avg ?? 0} count={profile.rating_count} reviews={reviews} />
+              <View style={styles.flex}>
+                <ReviewList reviews={shownReviews} />
+                {reviews.length > 3 ? (
+                  <Button
+                    title={allReviews ? 'Vis færre anmeldelser' : `Vis alle ${reviews.length} anmeldelser`}
+                    variant="ghost"
+                    size="sm"
+                    onPress={() => setAllReviews((v) => !v)}
+                    style={styles.more}
+                  />
+                ) : null}
+              </View>
+            </View>
+          ) : (
+            <Empty text={own ? 'Du har ingen anmeldelser endnu. De kommer, når du har gennemført aftaler her på Musiclinq.' : `${first} har ingen anmeldelser endnu.`} />
+          )}
+        </Section>
+
+        {/* Opslag */}
+        <Section title="Opslag" count={listings.length} color={colors.green}>
+          {listings.length ? (
             <ListingGrid listings={listings} />
           ) : (
-            <Empty text={own ? 'Du har ingen aktive opslag. Lav et under Mig → Mine opslag.' : `${profile.name} har ingen aktive opslag lige nu.`} />
-          )
-        ) : null}
+            <Empty text={own ? 'Du har ingen aktive opslag. Lav et under Min profil → Mine opslag.' : `${first} har ingen aktive opslag lige nu.`} />
+          )}
+        </Section>
 
-        {tab === 'portefolje' ? (
-          items.length ? (
-            <PortfolioList items={items} />
-          ) : (
-            <Empty text={own ? 'Din portefølje er tom. Tilføj lydklip, billeder eller links under Mig → Portefølje.' : 'Ingen portefølje endnu.'} />
-          )
-        ) : null}
-
-        {tab === 'anmeldelser' ? (
-          reviews.length ? (
-            <ReviewList reviews={reviews} />
-          ) : (
-            <Empty text={own ? 'Du har ingen anmeldelser endnu. De kommer, når du har gennemført aftaler her på Musiclinq.' : 'Ingen anmeldelser endnu.'} />
-          )
-        ) : null}
-
-        {tab === 'kalender' ? (
-          <View style={styles.calendar}>
-            <Text variant="small" style={styles.gap}>
-              Dage markeret som optaget. Alle andre dage er som udgangspunkt ledige – spørg alligevel.
-            </Text>
-            <Calendar blocked={blocked} />
-          </View>
+        {blocked.size > 0 ? (
+          <Section title="Optagede dage" color={colors.muted}>
+            <View style={styles.calendar}>
+              <Text variant="small" style={styles.calendarNote}>
+                Dage markeret som optaget. Alle andre dage er som udgangspunkt ledige – spørg alligevel.
+              </Text>
+              <Calendar blocked={blocked} />
+            </View>
+          </Section>
         ) : null}
         {!own ? (
           <View style={styles.report}>
@@ -223,6 +233,57 @@ function Stat({ value, label }: { value: string; label: string }) {
   );
 }
 
+function Section({ title, count, color, children }: { title: string; count?: number; color: string; children: React.ReactNode }) {
+  return (
+    <View style={styles.section}>
+      <View style={styles.sectionHead}>
+        <View style={[styles.sectionMark, { backgroundColor: color }]} />
+        <Text variant="h2" style={styles.sectionTitle}>
+          {title}
+        </Text>
+        {count !== undefined ? (
+          <View style={styles.count}>
+            <Text variant="label" color={colors.paper}>
+              {count}
+            </Text>
+          </View>
+        ) : null}
+      </View>
+      {children}
+    </View>
+  );
+}
+
+// Stort gennemsnit + fordeling af stjerner
+function RatingSummary({ avg, count, reviews }: { avg: number; count: number; reviews: PublicReview[] }) {
+  const dist = [5, 4, 3, 2, 1].map((n) => ({ n, c: reviews.filter((r) => r.rating === n).length }));
+  const max = Math.max(1, ...dist.map((d) => d.c));
+  return (
+    <View style={styles.summary}>
+      <Text style={styles.summaryAvg}>{avg.toFixed(1).replace('.', ',')}</Text>
+      <Stars value={Math.round(avg)} size={22} />
+      <Text variant="small">
+        {count} {count === 1 ? 'anmeldelse' : 'anmeldelser'}
+      </Text>
+      <View style={styles.dist}>
+        {dist.map((d) => (
+          <View key={d.n} style={styles.distRow}>
+            <Text variant="mono" style={styles.distN}>
+              {d.n}★
+            </Text>
+            <View style={styles.distTrack}>
+              <View style={[styles.distBar, { width: `${(d.c / max) * 100}%` }]} />
+            </View>
+            <Text variant="mono" style={styles.distC}>
+              {d.c}
+            </Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
 function Empty({ text }: { text: string }) {
   return (
     <View style={styles.empty}>
@@ -237,13 +298,29 @@ const styles = StyleSheet.create({
   hero: { backgroundColor: colors.ink, paddingVertical: 28 },
   head: { gap: 16 },
   headWide: { flexDirection: 'row', alignItems: 'center', gap: 24 },
-  statsRow: { flexDirection: 'row', gap: 24, marginTop: 12 },
+  statsRow: { flexDirection: 'row', gap: 24, marginTop: 12, flexWrap: 'wrap' },
   stat: { gap: 2 },
   statValue: { fontSize: 18, lineHeight: 22 },
   bio: { marginTop: 4, maxWidth: 720 },
   block: { marginTop: 20 },
   blockLabel: { marginBottom: 8 },
-  tabs: { marginTop: 28, marginBottom: 16, borderBottomWidth: border, borderBottomColor: colors.ink, paddingBottom: 12 },
+  section: { marginTop: 40 },
+  sectionHead: { flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: border, borderBottomColor: colors.ink, paddingBottom: 10, marginBottom: 18 },
+  sectionMark: { width: 14, height: 14, borderWidth: border, borderColor: colors.ink },
+  sectionTitle: { flexShrink: 1 },
+  count: { backgroundColor: colors.ink, paddingHorizontal: 8, paddingVertical: 2 },
+  reviews: { gap: 20 },
+  reviewsWide: { flexDirection: 'row', alignItems: 'flex-start', gap: 28 },
+  summary: { borderWidth: border, borderColor: colors.ink, backgroundColor: colors.card, padding: 18, gap: 6, minWidth: 240 },
+  summaryAvg: { fontFamily: fonts.display, fontSize: 64, lineHeight: 60 },
+  dist: { gap: 4, marginTop: 10, alignSelf: 'stretch' },
+  distRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  distN: { width: 28, fontSize: 12 },
+  distTrack: { flex: 1, height: 8, backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.ink },
+  distBar: { height: '100%', backgroundColor: colors.ink },
+  distC: { width: 20, fontSize: 12, textAlign: 'right' },
+  more: { marginTop: 12, alignSelf: 'flex-start' },
+  calendarNote: { marginBottom: 12 },
   empty: { borderWidth: border, borderStyle: 'dashed', borderColor: colors.muted, padding: 16, maxWidth: 600 },
   calendar: { maxWidth: 520 },
   report: { marginTop: 32 },
