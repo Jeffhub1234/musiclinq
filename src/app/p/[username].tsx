@@ -13,12 +13,14 @@ import { ReviewList } from '@/components/ReviewList';
 import { Container, Screen } from '@/components/Screen';
 import { Stars } from '@/components/Stars';
 import { Text } from '@/components/Text';
+import { TrustPanel } from '@/components/TrustPanel';
 import { border, colors, fonts } from '@/constants/theme';
 import { useSession } from '@/lib/auth';
 import { todayIso } from '@/lib/dates';
 import { profileLinkFields } from '@/lib/links';
 import { startConversation } from '@/lib/messages';
 import { supabase } from '@/lib/supabase';
+import { fetchTrust, trustLevel, type Trust } from '@/lib/trust';
 import type { FeedListing, PortfolioItem, Profile, PublicReview } from '@/lib/types';
 
 // Offentlig profilside: app.musiclinq.me/p/brugernavn
@@ -34,6 +36,7 @@ export default function PublicProfileScreen() {
   const [listings, setListings] = useState<FeedListing[]>([]);
   const [reviews, setReviews] = useState<PublicReview[]>([]);
   const [blocked, setBlocked] = useState<Set<string>>(new Set());
+  const [trust, setTrust] = useState<Trust | null>(null);
   const [allReviews, setAllReviews] = useState(false);
   const [contacting, setContacting] = useState(false);
 
@@ -44,17 +47,19 @@ export default function PublicProfileScreen() {
       if (!active) return;
       setProfile((p as Profile | null) ?? null);
       if (!p) return;
-      const [{ data: pf }, { data: av }, { data: ls }, { data: rv }] = await Promise.all([
+      const [{ data: pf }, { data: av }, { data: ls }, { data: rv }, t] = await Promise.all([
         supabase.from('portfolio_items').select('*').eq('profile_id', p.id).order('sort').order('created_at'),
         supabase.from('availability_blocks').select('date').eq('profile_id', p.id).gte('date', todayIso()),
         supabase.from('listings_feed').select('*').eq('profile_id', p.id).eq('status', 'active').order('created_at', { ascending: false }),
         supabase.from('public_reviews').select('*').eq('to_profile_id', p.id).order('created_at', { ascending: false }).limit(50),
+        fetchTrust(p.id),
       ]);
       if (!active) return;
       setItems((pf as PortfolioItem[]) ?? []);
       setReviews((rv as PublicReview[]) ?? []);
       setListings(((ls as FeedListing[]) ?? []).filter((l) => !l.expires_at || new Date(l.expires_at) > new Date()));
       setBlocked(new Set(((av as { date: string }[]) ?? []).map((b) => b.date)));
+      setTrust(t);
     })();
     return () => {
       active = false;
@@ -100,8 +105,16 @@ export default function PublicProfileScreen() {
                   {where}
                 </Text>
               ) : null}
+              {trust ? (
+                <View style={styles.badge}>
+                  <Text variant="label" color={colors.ink}>
+                    ✓ {trustLevel(trust).label} · {trustLevel(trust).score}/{trustLevel(trust).max}
+                  </Text>
+                </View>
+              ) : null}
               <View style={styles.statsRow}>
                 <Stat value={profile.rating_count > 0 ? `★ ${profile.rating_avg?.toFixed(1).replace('.', ',')}` : '★ –'} label={profile.rating_count === 1 ? '1 anmeldelse' : `${profile.rating_count} anmeldelser`} />
+                {trust ? <Stat value={`✓ ${trust.completed_jobs}`} label={trust.completed_jobs === 1 ? 'gennemført aftale' : 'gennemførte aftaler'} /> : null}
                 <Stat value={String(items.length)} label="i porteføljen" />
                 <Stat value={String(listings.length)} label={listings.length === 1 ? 'aktivt opslag' : 'aktive opslag'} />
               </View>
@@ -131,6 +144,13 @@ export default function PublicProfileScreen() {
       </View>
 
       <Container>
+        {/* Tryghed først: det, der gør profilen til at stole på */}
+        {trust ? (
+          <View style={styles.trust}>
+            <TrustPanel trust={trust} name={first} own={own} />
+          </View>
+        ) : null}
+
         {profile.bio ? <Text style={styles.bio}>{profile.bio}</Text> : null}
 
         {profile.genres?.length ? (
@@ -301,6 +321,8 @@ const styles = StyleSheet.create({
   statsRow: { flexDirection: 'row', gap: 24, marginTop: 12, flexWrap: 'wrap' },
   stat: { gap: 2 },
   statValue: { fontSize: 18, lineHeight: 22 },
+  trust: { marginTop: 4, marginBottom: 20 },
+  badge: { alignSelf: 'flex-start', backgroundColor: colors.yellow, paddingHorizontal: 8, paddingVertical: 4, marginTop: 10 },
   bio: { marginTop: 4, maxWidth: 720 },
   block: { marginTop: 20 },
   blockLabel: { marginBottom: 8 },

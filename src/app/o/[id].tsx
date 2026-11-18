@@ -20,6 +20,7 @@ import { useFavorites } from '@/lib/favorites';
 import { formatPlace, formatPrice, isExpired, statusLabel, timeAgo, typeLabel } from '@/lib/listings';
 import { startConversation } from '@/lib/messages';
 import { supabase } from '@/lib/supabase';
+import { fetchTrust, trustLevel, type Trust } from '@/lib/trust';
 import type { FeedListing } from '@/lib/types';
 
 // Opslagsside: app.musiclinq.me/o/<id>
@@ -35,6 +36,7 @@ export default function ListingScreen() {
   const [busy, setBusy] = useState(false);
   const [showOffer, setShowOffer] = useState(false);
   const [ownerExtra, setOwnerExtra] = useState<OwnerExtra | null>(null);
+  const [trust, setTrust] = useState<Trust | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -47,8 +49,11 @@ export default function ListingScreen() {
         if (!active) return;
         setListing((data as FeedListing | null) ?? null);
         if (data) {
-          const extra = await fetchOwnerExtra((data as FeedListing).profile_id);
-          if (active) setOwnerExtra(extra);
+          const ownerId = (data as FeedListing).profile_id;
+          const [extra, t] = await Promise.all([fetchOwnerExtra(ownerId), fetchTrust(ownerId)]);
+          if (!active) return;
+          setOwnerExtra(extra);
+          setTrust(t);
         }
       });
     return () => {
@@ -104,7 +109,7 @@ export default function ListingScreen() {
       <Text style={styles.bigPrice}>{formatPrice(listing).replace(/^Budget: /, '')}</Text>
       <Text variant="small" style={styles.priceNote}>
         {listing.type === 'offer'
-          ? 'I aftaler selv antal timer, dato og betaling.'
+          ? 'Lav aftalen her i beskederne. Så kan I anmelde hinanden bagefter, og andre kan se det.'
           : 'Send et tilbud med din pris, og fortæl kort, hvorfor du er den rette.'}
       </Text>
       {own ? (
@@ -157,6 +162,11 @@ export default function ListingScreen() {
                 {listing.owner_name}
                 {listing.owner_rating_count > 0 ? `  ★ ${listing.owner_rating_avg?.toFixed(1).replace('.', ',')}` : ''}
               </Text>
+              {trust ? (
+                <Text variant="label" color={colors.paper} style={styles.heroOwnerLabel}>
+                  ✓ {trustLevel(trust).label} · {trust.completed_jobs} {trust.completed_jobs === 1 ? 'gennemført aftale' : 'gennemførte aftaler'}
+                </Text>
+              ) : null}
             </View>
           </Pressable>
           {inactive ? (
@@ -212,7 +222,7 @@ export default function ListingScreen() {
             </View>
           ) : null}
 
-          {!wide ? <OwnerCard listing={listing} color={dept.color} extra={ownerExtra} /> : null}
+          {!wide ? <OwnerCard listing={listing} color={dept.color} extra={ownerExtra} trust={trust} /> : null}
 
           {!own ? <ReportButton targetType="listing" targetId={listing.id} /> : null}
         </View>
@@ -220,7 +230,7 @@ export default function ListingScreen() {
         {wide ? (
           <View style={styles.side}>
             {action}
-            <OwnerCard listing={listing} color={dept.color} extra={ownerExtra} />
+            <OwnerCard listing={listing} color={dept.color} extra={ownerExtra} trust={trust} />
           </View>
         ) : null}
       </Container>

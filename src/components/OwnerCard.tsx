@@ -4,12 +4,14 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { border, colors, fonts } from '@/constants/theme';
 import { useSession } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
+import type { Trust } from '@/lib/trust';
 import type { FeedListing, Profile } from '@/lib/types';
 
 import { Avatar } from './Avatar';
 import { Button } from './Button';
 import { Stars } from './Stars';
 import { Text } from './Text';
+import { TrustPanel } from './TrustPanel';
 
 export type OwnerExtra = Pick<Profile, 'headline' | 'city' | 'bio' | 'created_at'>;
 
@@ -21,7 +23,18 @@ export async function fetchOwnerExtra(profileId: string): Promise<OwnerExtra | n
 
 // Tydeligt kort med personen bag opslaget – vises øverst ved siden af prisen.
 // Data hentes af siden (ikke her), så kortet kan skifte plads mellem telefon- og computerlayout uden at miste dem.
-export function OwnerCard({ listing, color, extra }: { listing: FeedListing; color: string; extra: OwnerExtra | null }) {
+export function OwnerCard({
+  listing,
+  color,
+  extra,
+  trust,
+}: {
+  listing: FeedListing;
+  color: string;
+  extra: OwnerExtra | null;
+  /** Tryghed fra profile_trust – null indtil den er hentet (eller migration 0013 mangler) */
+  trust: Trust | null;
+}) {
   const router = useRouter();
   const { session } = useSession();
   const own = session?.user.id === listing.profile_id;
@@ -51,18 +64,24 @@ export function OwnerCard({ listing, color, extra }: { listing: FeedListing; col
           </View>
         </View>
 
-        <View style={styles.rating}>
-          {count > 0 ? (
-            <>
-              <Stars value={Math.round(rating)} size={18} />
-              <Text style={styles.ratingText}>
-                {rating.toFixed(1).replace('.', ',')} · {count} {count === 1 ? 'anmeldelse' : 'anmeldelser'}
-              </Text>
-            </>
-          ) : (
-            <Text variant="small">Ingen anmeldelser endnu</Text>
-          )}
-        </View>
+        {trust ? (
+          <View style={styles.trust}>
+            <TrustPanel trust={trust} name={first} own={own} compact />
+          </View>
+        ) : (
+          <View style={styles.rating}>
+            {count > 0 ? (
+              <>
+                <Stars value={Math.round(rating)} size={18} />
+                <Text style={styles.ratingText}>
+                  {rating.toFixed(1).replace('.', ',')} · {count} {count === 1 ? 'anmeldelse' : 'anmeldelser'}
+                </Text>
+              </>
+            ) : (
+              <Text variant="small">Ingen anmeldelser endnu</Text>
+            )}
+          </View>
+        )}
 
         {extra?.bio ? (
           <View style={styles.about}>
@@ -86,7 +105,7 @@ export function OwnerCard({ listing, color, extra }: { listing: FeedListing; col
             </Text>
           </Pressable>
         ) : null}
-        {since ? <Text variant="mono" style={styles.since}>På Musiclinq siden {since}</Text> : null}
+        {since && !trust ? <Text variant="mono" style={styles.since}>På Musiclinq siden {since}</Text> : null}
 
         {openProfile ? <Button title={`Se ${first}s profil`} variant="ghost" size="sm" full onPress={openProfile} /> : null}
       </View>
@@ -103,6 +122,7 @@ const styles = StyleSheet.create({
   name: { fontFamily: fonts.condensed, fontSize: 26, lineHeight: 28 },
   rating: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   ratingText: { fontFamily: fonts.bold, fontSize: 14 },
+  trust: { borderTopWidth: 1, borderTopColor: colors.soft, paddingTop: 12 },
   about: { gap: 6, borderTopWidth: 1, borderTopColor: colors.soft, paddingTop: 12 },
   bio: { color: colors.ink, fontSize: 15, lineHeight: 22 },
   readMore: { textDecorationLine: 'underline', color: colors.muted, fontSize: 12 },

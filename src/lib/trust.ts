@@ -1,0 +1,94 @@
+import { supabase } from './supabase';
+
+// Det, der gør en profil troværdig. Kommer fra RPC'en profile_trust (migration 0013).
+export type Trust = {
+  completed_jobs: number;
+  email_confirmed: boolean;
+  member_since: string;
+  portfolio_count: number;
+  audio_count: number;
+  has_avatar: boolean;
+  has_bio: boolean;
+  link_count: number;
+  rating_avg: number | null;
+  rating_count: number;
+};
+
+export async function fetchTrust(profileId: string): Promise<Trust | null> {
+  const { data, error } = await supabase.rpc('profile_trust', { p: profileId });
+  if (error || !data) return null;
+  return data as Trust;
+}
+
+export type TrustCheck = {
+  key: string;
+  ok: boolean;
+  title: string;
+  detail: string;
+  /** Hvor ejeren kan rette det, hvis det mangler */
+  fix?: '/profil/portefolje' | '/profil/rediger' | '/profil/aftaler';
+};
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+export function trustChecks(t: Trust): TrustCheck[] {
+  return [
+    {
+      key: 'jobs',
+      ok: t.completed_jobs > 0,
+      title: t.completed_jobs > 0 ? plural(t.completed_jobs, 'gennemført aftale', 'gennemførte aftaler') : 'Ingen gennemførte aftaler endnu',
+      detail: 'Aftaler, som begge parter har markeret som udført her på Musiclinq.',
+      fix: '/profil/aftaler',
+    },
+    {
+      key: 'reviews',
+      ok: t.rating_count > 0,
+      title:
+        t.rating_count > 0
+          ? `★ ${(t.rating_avg ?? 0).toFixed(1).replace('.', ',')} fra ${plural(t.rating_count, 'anmeldelse', 'anmeldelser')}`
+          : 'Ingen anmeldelser endnu',
+      detail: 'Kun fra folk, der har gennemført en aftale med personen.',
+    },
+    {
+      key: 'email',
+      ok: t.email_confirmed,
+      title: t.email_confirmed ? 'E-mail bekræftet' : 'E-mail ikke bekræftet',
+      detail: 'Personen har bekræftet sin e-mailadresse.',
+    },
+    {
+      key: 'portfolio',
+      ok: t.portfolio_count > 0,
+      title:
+        t.portfolio_count > 0
+          ? `${plural(t.portfolio_count, 'ting', 'ting')} i porteføljen${t.audio_count ? ` · ${plural(t.audio_count, 'lydklip', 'lydklip')}` : ''}`
+          : 'Ingen portefølje endnu',
+      detail: 'Hør og se, hvad personen har lavet, før I skriver sammen.',
+      fix: '/profil/portefolje',
+    },
+    {
+      key: 'links',
+      ok: t.link_count > 0,
+      title: t.link_count > 0 ? 'Links til Spotify, YouTube m.m.' : 'Ingen links til andre profiler',
+      detail: 'Musik og profiler andre steder, man kan tjekke.',
+      fix: '/profil/rediger',
+    },
+    {
+      key: 'profile',
+      ok: t.has_avatar && t.has_bio,
+      title: t.has_avatar && t.has_bio ? 'Profilbillede og beskrivelse' : 'Mangler profilbillede eller beskrivelse',
+      detail: 'Et rigtigt billede og et par linjer om sig selv.',
+      fix: '/profil/rediger',
+    },
+  ];
+}
+
+export function trustLevel(t: Trust): { score: number; max: number; label: string } {
+  const checks = trustChecks(t);
+  const score = checks.filter((c) => c.ok).length;
+  const label = score >= 5 ? 'Stærk profil' : score >= 3 ? 'God profil' : 'Ny profil';
+  return { score, max: checks.length, label };
+}
+
+export function memberSince(t: Trust): string {
+  return new Date(t.member_since).toLocaleDateString('da-DK', { month: 'long', year: 'numeric' });
+}

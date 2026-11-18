@@ -187,3 +187,11 @@ proposed ──accept──▶ accepted ──begge trykker Udført──▶ com
 5. Aftaler/jobs + anmeldelser.
 6. Notifikationer (app + e-mail), indberetninger + admin.
 7. Facebook/Google-login. Web-deploy på app.musiclinq.me. Landingsside får "Log ind".
+
+## 12. Tryghed (fokus)
+
+Musiclinq skal være et tryggere sted end fx Facebook-grupper. Det, der gør en profil troværdig, vises tydeligt
+på profilen (stor boks øverst + mærke i toppen) og på opslag (i profilkortet + linje under navnet):
+gennemførte aftaler, anmeldelser (kun fra gennemførte aftaler), bekræftet e-mail, portefølje, links og
+profilbillede + beskrivelse. 0–2 = "Ny profil", 3–4 = "God profil", 5–6 = "Stærk profil". Ejeren ser "Ret det"
+ved det, der mangler. Data fra RPC `profile_trust(p)` (migration 0013), der kun afslører tal og ja/nej.
