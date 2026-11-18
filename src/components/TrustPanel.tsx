@@ -34,11 +34,9 @@ export function TrustPanel({ trust, name, own, compact }: Props) {
           {score}/{max}
         </Text>
       </View>
+      {/* Én sammenhængende bjælke, der fyldes op fra venstre */}
       <View style={styles.bar}>
-        {/* Bjælken fyldes op fra venstre */}
-        {checks.map((c, i) => (
-          <View key={c.key} style={[styles.seg, i < score && styles.segOn]} />
-        ))}
+        <View style={[styles.fill, { width: `${(score / max) * 100}%` }]} />
       </View>
 
       <View style={[styles.list, !compact && styles.listWide]}>
@@ -85,9 +83,8 @@ const styles = StyleSheet.create({
   level: { fontFamily: fonts.display, textTransform: 'uppercase', fontSize: 32, lineHeight: 32, marginTop: 2 },
   levelCompact: { fontSize: 22, lineHeight: 22 },
   score: { fontFamily: fonts.condensed, fontSize: 22, lineHeight: 24 },
-  bar: { flexDirection: 'row', gap: 4 },
-  seg: { flex: 1, height: 8, borderWidth: 1, borderColor: colors.ink, backgroundColor: colors.paper },
-  segOn: { backgroundColor: colors.green },
+  bar: { height: 10, borderWidth: 1, borderColor: colors.ink, backgroundColor: colors.paper },
+  fill: { height: '100%', backgroundColor: colors.green },
   list: { gap: 10 },
   listWide: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 14, columnGap: 20 },
   item: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
