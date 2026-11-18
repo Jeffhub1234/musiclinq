@@ -45,7 +45,7 @@ export default function SignupScreen() {
   if (checkMail) {
     return (
       <AuthCard title="Tjek din mail" sub={`Vi har sendt et link til ${email.trim()}. Klik på det for at bekræfte din e-mail – så kan du logge ind.`}>
-        <Button title="Til login" onPress={() => router.replace('/login')} full />
+        <Button title="Gå til log ind" onPress={() => router.replace('/login')} full />
       </AuthCard>
     );
   }

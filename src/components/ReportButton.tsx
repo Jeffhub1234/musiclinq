@@ -64,7 +64,7 @@ export function ReportButton({ targetType, targetId, light }: { targetType: Targ
     return (
       <Pressable onPress={() => (session ? setOpen(true) : router.push('/login'))} hitSlop={6}>
         <Text variant="mono" style={[styles.link, { color: light ? colors.soft : colors.muted }]}>
-          Anmeld {what[targetType]}
+          Rapportér {what[targetType]}
         </Text>
       </Pressable>
     );
@@ -85,7 +85,7 @@ export function ReportButton({ targetType, targetId, light }: { targetType: Targ
         </Text>
       ) : null}
       <View style={styles.actions}>
-        <Button title="Send" size="sm" onPress={submit} loading={busy} />
+        <Button title="Send rapport" size="sm" onPress={submit} loading={busy} />
         <Pressable onPress={() => setOpen(false)}>
           <Text variant="mono" style={styles.link}>
             Annullér

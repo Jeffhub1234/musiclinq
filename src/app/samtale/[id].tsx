@@ -270,7 +270,7 @@ export default function ConversationScreen() {
             style={styles.agreeBtn}
             accessibilityLabel="Foreslå en aftale">
             <Text variant="label" color={colors.ink}>
-              Aftale
+              + Lav aftale
             </Text>
           </Pressable>
           <TextInput

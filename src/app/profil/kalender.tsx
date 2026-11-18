@@ -60,7 +60,7 @@ export default function CalendarScreen() {
 
   return (
     <Screen contentStyle={styles.content}>
-      <PageHead title="Optagede dage" />
+      <PageHead title="Mine optagede dage" />
       <Text variant="small">
         Tryk på de dage, du er optaget. Alle andre dage står som ledige. Kalenderen vises på din profil, så snart du har markeret mindst én dag.
       </Text>

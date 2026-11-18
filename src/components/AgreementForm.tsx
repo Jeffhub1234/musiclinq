@@ -122,7 +122,7 @@ export function AgreementForm({
         </Text>
       ) : null}
       <View style={styles.actions}>
-        <Button title="Send aftale" onPress={submit} loading={busy} />
+        <Button title="Send aftaleforslag" onPress={submit} loading={busy} />
         <Pressable onPress={onCancel}>
           <Text variant="mono" style={styles.link}>
             Annullér

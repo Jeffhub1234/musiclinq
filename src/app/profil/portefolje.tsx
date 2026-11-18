@@ -146,7 +146,7 @@ export default function PortfolioScreen() {
 
   return (
     <Screen contentStyle={styles.content}>
-      <PageHead title="Portefølje" />
+      <PageHead title="Min portefølje" />
       <Text variant="small">
         Vis, hvad du kan: lydklip, billeder og links til Spotify, SoundCloud eller YouTube. Det vises på din profil.
       </Text>
@@ -185,9 +185,9 @@ export default function PortfolioScreen() {
           const idx = items.findIndex((i) => i.id === item.id);
           return (
             <>
-              <Button title="↑" variant="ghost" size="sm" onPress={() => move(item, -1)} disabled={idx === 0} />
-              <Button title="↓" variant="ghost" size="sm" onPress={() => move(item, 1)} disabled={idx === items.length - 1} />
-              <Button title="Slet" variant="ghost" size="sm" onPress={() => remove(item)} />
+              <Button title="↑ Flyt op" variant="ghost" size="sm" onPress={() => move(item, -1)} disabled={idx === 0} />
+              <Button title="↓ Flyt ned" variant="ghost" size="sm" onPress={() => move(item, 1)} disabled={idx === items.length - 1} />
+              <Button title="Slet fra portefølje" variant="ghost" size="sm" onPress={() => remove(item)} />
             </>
           );
         }}

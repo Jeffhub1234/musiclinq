@@ -151,7 +151,7 @@ export default function EditProfileScreen() {
       <View style={styles.avatarRow}>
         <Avatar name={name || profile.name} url={avatarUrl} size={88} />
         <View style={styles.flex}>
-          <Button title={avatarUrl ? 'Skift billede' : 'Vælg billede'} variant="ghost" size="sm" onPress={pickAvatar} loading={avatarBusy} />
+          <Button title={avatarUrl ? 'Skift profilbillede' : 'Vælg profilbillede'} variant="ghost" size="sm" onPress={pickAvatar} loading={avatarBusy} />
           <Text variant="small" style={styles.hint}>
             Kvadratisk, max 5 MB.
           </Text>
@@ -217,7 +217,7 @@ export default function EditProfileScreen() {
       ) : null}
 
       <View style={styles.actions}>
-        <Button title="Gem" onPress={save} loading={busy} />
+        <Button title="Gem profil" onPress={save} loading={busy} />
         <Pressable onPress={() => router.back()}>
           <Text variant="mono" style={styles.cancel}>
             Annullér

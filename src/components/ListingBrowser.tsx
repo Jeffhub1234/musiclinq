@@ -193,11 +193,11 @@ export function ListingBrowser({ department, placeholder }: Props) {
           <Text variant="small">
             {type === 'offer' ? 'Er du god til det her? Bliv den første, der tilbyder det.' : 'Mangler du nogen? Lav et opslag, så de kan finde dig.'}
           </Text>
-          <Button title={type === 'offer' ? 'Lav et tilbud' : 'Lav et opslag'} size="sm" onPress={newListing} style={styles.emptyBtn} />
+          <Button title={type === 'offer' ? '+ Opret et tilbyder-opslag' : '+ Opret et søger-opslag'} size="sm" onPress={newListing} style={styles.emptyBtn} />
         </View>
       ) : null}
 
-      {!loading && hasMore ? <Button title="Vis flere" variant="ghost" onPress={() => load(rows.length)} /> : null}
+      {!loading && hasMore ? <Button title="Vis flere opslag" variant="ghost" onPress={() => load(rows.length)} /> : null}
     </View>
   );
 }

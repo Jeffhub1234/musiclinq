@@ -46,7 +46,7 @@ export default function AgreementsScreen() {
 
   return (
     <Screen contentStyle={styles.content}>
-      <PageHead title="Aftaler" />
+      <PageHead title="Mine aftaler" />
       <SegmentedTabs
         segments={[
           { key: 'aktive', label: 'Aktive' },

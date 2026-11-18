@@ -73,7 +73,7 @@ export default function SettingsScreen() {
 
   return (
     <Screen contentStyle={styles.content}>
-      <PageHead title="Indstillinger" />
+      <PageHead title="Indstillinger og konto" />
 
       <Section title="E-mails">
         <Text variant="small">Få en mail, når du får en ny besked, et tilbud eller en opdatering på en aftale. Højst én mail pr. samtale i timen.</Text>

@@ -86,8 +86,8 @@ function TopBar({ inset, showBack }: { inset: number; showBack: boolean }) {
 const webLinks = [
   { label: 'Forside', href: '/' },
   { label: 'Beskeder', href: '/beskeder' },
-  { label: 'Kalender', href: '/kalender' },
-  { label: 'Mig', href: '/mig' },
+  { label: 'Min kalender', href: '/kalender' },
+  { label: 'Min profil', href: '/mig' },
 ] as const;
 
 // Samme bjælke som på fanerne, til sider udenfor (profil, redigér, portefølje …)
@@ -152,9 +152,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 16,
+    flexWrap: 'wrap',
+    gap: 12,
   },
-  webLinks: { flexDirection: 'row', gap: 10, flexWrap: 'wrap', justifyContent: 'flex-end' },
+  webLinks: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
   pill: { borderWidth: 2, borderColor: colors.paper, paddingVertical: 6, paddingHorizontal: 12 },
   logo: {
     fontFamily: fonts.display,

@@ -31,7 +31,7 @@ export default function MeScreen() {
   return (
     <Screen contentStyle={styles.content}>
       <Text variant="h1" style={styles.title}>
-        Mig
+        Min profil
       </Text>
 
       <Card>
@@ -45,20 +45,20 @@ export default function MeScreen() {
         </View>
         <View style={styles.actions}>
           {profile?.username ? (
-            <Button title="Se min profil" size="sm" onPress={() => router.push({ pathname: '/p/[username]', params: { username: profile.username! } })} />
+            <Button title="Se min offentlige profil" size="sm" onPress={() => router.push({ pathname: '/p/[username]', params: { username: profile.username! } })} />
           ) : null}
           <Button title="Redigér profil" variant="ghost" size="sm" onPress={() => router.push('/profil/rediger')} />
         </View>
       </Card>
 
       <View style={styles.menu}>
-        <MenuRow title="Aftaler" sub="Aktive og afsluttede aftaler" onPress={() => router.push('/profil/aftaler')} />
-        <MenuRow title="Mine opslag" sub="Opret, redigér og sæt på pause" onPress={() => router.push('/profil/opslag')} />
-        <MenuRow title="Portefølje" sub="Lydklip, billeder og links" onPress={() => router.push('/profil/portefolje')} />
-        <MenuRow title="Optagede dage" sub="Markér de dage, du ikke kan" onPress={() => router.push('/profil/kalender')} />
-        <MenuRow title="Gemte" sub="Opslag du har gemt med ♡" onPress={() => router.push('/profil/gemte')} />
-        <MenuRow title="Indstillinger" sub="E-mails, adgangskode, slet profil" onPress={() => router.push('/profil/indstillinger')} />
-        {profile?.is_admin ? <MenuRow title="Admin" sub="Indberetninger og moderation" onPress={() => router.push('/admin')} /> : null}
+        <MenuRow title="Mine aftaler" sub="Aftaler du har lavet med andre – aktive og afsluttede" onPress={() => router.push('/profil/aftaler')} />
+        <MenuRow title="Mine opslag" sub="Opret nye, redigér eller sæt dine opslag på pause" onPress={() => router.push('/profil/opslag')} />
+        <MenuRow title="Min portefølje" sub="Lydklip, billeder og links, der vises på din profil" onPress={() => router.push('/profil/portefolje')} />
+        <MenuRow title="Mine optagede dage" sub="Markér de dage, du ikke kan tage opgaver" onPress={() => router.push('/profil/kalender')} />
+        <MenuRow title="Gemte opslag" sub="Opslag du har gemt med ♡" onPress={() => router.push('/profil/gemte')} />
+        <MenuRow title="Indstillinger og konto" sub="E-mails, adgangskode og slet profil" onPress={() => router.push('/profil/indstillinger')} />
+        {profile?.is_admin ? <MenuRow title="Admin" sub="Rapporter og moderation" onPress={() => router.push('/admin')} /> : null}
       </View>
 
       <View style={styles.footer}>

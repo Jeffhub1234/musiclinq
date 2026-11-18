@@ -88,8 +88,8 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
         {/* Afventer svar */}
         {a.status === 'proposed' && !proposedByMe ? (
           <View style={styles.actions}>
-            <Button title="Acceptér" size="sm" onPress={() => run(() => respondAgreement(a.id, true))} loading={busy} />
-            <Button title="Afvis" size="sm" variant="ghost" onPress={() => run(() => respondAgreement(a.id, false))} disabled={busy} />
+            <Button title="Acceptér aftalen" size="sm" onPress={() => run(() => respondAgreement(a.id, true))} loading={busy} />
+            <Button title="Afvis aftalen" size="sm" variant="ghost" onPress={() => run(() => respondAgreement(a.id, false))} disabled={busy} />
           </View>
         ) : null}
         {a.status === 'proposed' && proposedByMe ? <Text variant="small">Venter på, at {first} svarer.</Text> : null}
@@ -100,11 +100,11 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
             <Text variant="small">
               {myDone && !theirDone ? `Du har markeret den som udført. Venter på ${first}.` : null}
               {!myDone && theirDone ? `${first} har markeret den som udført.` : null}
-              {!myDone && !theirDone ? 'Tryk “Udført”, når arbejdet er lavet. Når I begge har gjort det, kan I anmelde hinanden.' : null}
+              {!myDone && !theirDone ? 'Tryk “Markér som udført”, når arbejdet er lavet. Når I begge har gjort det, kan I anmelde hinanden.' : null}
             </Text>
             {!myDone ? (
               <View style={styles.actions}>
-                <Button title="Udført" size="sm" onPress={() => run(() => markAgreementDone(a.id))} loading={busy} />
+                <Button title="Markér som udført" size="sm" onPress={() => run(() => markAgreementDone(a.id))} loading={busy} />
               </View>
             ) : null}
           </>

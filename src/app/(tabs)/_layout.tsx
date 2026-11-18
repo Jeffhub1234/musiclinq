@@ -25,10 +25,10 @@ export default function TabsLayout() {
           <Tab badge={unread}>Beskeder</Tab>
         </TabTrigger>
         <TabTrigger name="kalender" href="/kalender" asChild>
-          <Tab>Kalender</Tab>
+          <Tab>Min kalender</Tab>
         </TabTrigger>
         <TabTrigger name="mig" href="/mig" asChild>
-          <Tab highlight={!session}>{session ? 'Mig' : 'Log ind'}</Tab>
+          <Tab highlight={!session}>{session ? 'Min profil' : 'Log ind'}</Tab>
         </TabTrigger>
       </Bar>
     </TabList>
@@ -96,7 +96,10 @@ function Tab({
       <Text
         variant="label"
         color={isFocused || highlight || badge ? colors.yellow : colors.paper}
-        style={styles.nativeTabText}>
+        style={styles.nativeTabText}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.8}>
         {label}
       </Text>
       <View style={[styles.dot, isFocused && styles.dotActive]} />
@@ -122,9 +125,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 16,
+    flexWrap: 'wrap',
+    gap: 12,
   },
-  webLinks: { flexDirection: 'row', gap: 10, flexWrap: 'wrap', justifyContent: 'flex-end' },
+  webLinks: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
   pill: {
     borderWidth: border,
     borderColor: colors.paper,

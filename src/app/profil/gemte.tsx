@@ -40,7 +40,7 @@ export default function SavedScreen() {
 
   return (
     <Screen>
-      <PageHead title="Gemte" />
+      <PageHead title="Gemte opslag" />
       {rows === null ? <ActivityIndicator color={colors.ink} /> : null}
       {rows?.length === 0 ? (
         <View style={styles.empty}>

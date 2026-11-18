@@ -39,7 +39,7 @@ export default function MyListingsScreen() {
 
   return (
     <Screen>
-      <PageHead title="Mine opslag" right={<Button title="+ Nyt opslag" size="sm" onPress={() => router.push('/profil/opslag/ny')} />} />
+      <PageHead title="Mine opslag" right={<Button title="+ Opret nyt opslag" size="sm" onPress={() => router.push('/profil/opslag/ny')} />} />
       {rows === null ? <ActivityIndicator color={colors.ink} /> : null}
       {rows?.length === 0 ? (
         <View style={styles.empty}>

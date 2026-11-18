@@ -104,11 +104,11 @@ export default function AdminScreen() {
           <Text variant="small">Indberettet af {r.reporter_name ?? 'slettet bruger'}</Text>
           <View style={styles.actions}>
             {r.target_type === 'listing' || (r.target_type === 'profile' && r.target_username) ? (
-              <Button title="Se" size="sm" variant="ghost" onPress={() => open(r)} />
+              <Button title="Se indholdet" size="sm" variant="ghost" onPress={() => open(r)} />
             ) : null}
             {r.target_type !== 'message' && r.target_hidden !== null ? (
               <Button
-                title={r.target_hidden ? 'Vis igen' : 'Skjul'}
+                title={r.target_hidden ? 'Vis indholdet igen' : 'Skjul indholdet'}
                 size="sm"
                 variant="ghost"
                 loading={busy === r.id + 'h'}

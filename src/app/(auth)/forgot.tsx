@@ -53,7 +53,7 @@ export default function ForgotScreen() {
           → {error}
         </Text>
       ) : null}
-      <Button title="Send link" onPress={submit} loading={busy} full />
+      <Button title="Send link til ny adgangskode" onPress={submit} loading={busy} full />
       <AuthLink href="/login">Tilbage til login</AuthLink>
     </AuthCard>
   );

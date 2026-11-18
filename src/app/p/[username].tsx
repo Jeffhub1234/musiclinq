@@ -89,7 +89,7 @@ export default function PublicProfileScreen() {
     { key: 'portefolje', label: 'Portefølje', count: items.length },
     { key: 'anmeldelser', label: 'Anmeldelser', count: reviews.length },
   ];
-  if (blocked.size > 0) segments.push({ key: 'kalender', label: 'Kalender' });
+  if (blocked.size > 0) segments.push({ key: 'kalender', label: 'Optagede dage' });
 
   return (
     <Screen fullBleed>

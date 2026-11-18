@@ -81,7 +81,7 @@ export default function ScheduleScreen() {
     return (
       <Screen>
         <Text variant="h1" style={styles.title}>
-          Kalender
+          Min kalender
         </Text>
         <LoginPrompt title="Log ind for at se din kalender" text="Dine aftaler med dato og tidspunkt samles her i et ugeskema." />
       </Screen>
@@ -116,15 +116,15 @@ export default function ScheduleScreen() {
     <Screen contentStyle={styles.content}>
       <View style={styles.head}>
         <View>
-          <Text variant="h1">Kalender</Text>
+          <Text variant="h1">Min kalender</Text>
           <Text variant="label" style={styles.week}>
             Uge {weekNumber(weekStart)} · {rangeLabel}
           </Text>
         </View>
         <View style={styles.nav}>
-          <Button title="←" variant="ghost" size="sm" onPress={() => setWeekStart(addDays(weekStart, -7))} />
-          <Button title="I dag" variant="ghost" size="sm" onPress={() => setWeekStart(mondayOf(new Date()))} />
-          <Button title="→" variant="ghost" size="sm" onPress={() => setWeekStart(addDays(weekStart, 7))} />
+          <Button title="← Forrige uge" variant="ghost" size="sm" onPress={() => setWeekStart(addDays(weekStart, -7))} />
+          <Button title="Denne uge" variant="ghost" size="sm" onPress={() => setWeekStart(mondayOf(new Date()))} />
+          <Button title="Næste uge →" variant="ghost" size="sm" onPress={() => setWeekStart(addDays(weekStart, 7))} />
         </View>
       </View>
 
