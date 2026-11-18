@@ -1,8 +1,8 @@
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { border, colors, fonts } from '@/constants/theme';
+import { useSession } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import type { FeedListing, Profile } from '@/lib/types';
 
@@ -11,27 +11,21 @@ import { Button } from './Button';
 import { Stars } from './Stars';
 import { Text } from './Text';
 
-type Extra = Pick<Profile, 'headline' | 'city' | 'bio' | 'created_at'>;
+export type OwnerExtra = Pick<Profile, 'headline' | 'city' | 'bio' | 'created_at'>;
 
-// Tydeligt kort med personen bag opslaget – vises øverst ved siden af prisen
-export function OwnerCard({ listing, color }: { listing: FeedListing; color: string }) {
+/** Henter de profilfelter, kortet viser ud over dem i listings_feed */
+export async function fetchOwnerExtra(profileId: string): Promise<OwnerExtra | null> {
+  const { data } = await supabase.from('profiles').select('headline, city, bio, created_at').eq('id', profileId).maybeSingle();
+  return (data as OwnerExtra | null) ?? null;
+}
+
+// Tydeligt kort med personen bag opslaget – vises øverst ved siden af prisen.
+// Data hentes af siden (ikke her), så kortet kan skifte plads mellem telefon- og computerlayout uden at miste dem.
+export function OwnerCard({ listing, color, extra }: { listing: FeedListing; color: string; extra: OwnerExtra | null }) {
   const router = useRouter();
-  const [extra, setExtra] = useState<Extra | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    supabase
-      .from('profiles')
-      .select('headline, city, bio, created_at')
-      .eq('id', listing.profile_id)
-      .maybeSingle()
-      .then(({ data }) => {
-        if (active) setExtra((data as Extra | null) ?? null);
-      });
-    return () => {
-      active = false;
-    };
-  }, [listing.profile_id]);
+  const { session } = useSession();
+  const own = session?.user.id === listing.profile_id;
+  const first = listing.owner_name.split(' ')[0] ?? listing.owner_name;
 
   const rating = listing.owner_rating_avg ?? 0;
   const count = listing.owner_rating_count;
@@ -71,13 +65,30 @@ export function OwnerCard({ listing, color }: { listing: FeedListing; color: str
         </View>
 
         {extra?.bio ? (
-          <Text variant="small" numberOfLines={3} style={styles.bio}>
-            {extra.bio}
-          </Text>
+          <View style={styles.about}>
+            <Text variant="label">Om {first}</Text>
+            <Text numberOfLines={6} style={styles.bio}>
+              {extra.bio}
+            </Text>
+            {openProfile && extra.bio.length > 220 ? (
+              <Pressable onPress={openProfile}>
+                <Text variant="mono" style={styles.readMore}>
+                  Læs mere på profilen →
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : extra && own ? (
+          <Pressable onPress={() => router.push('/profil/rediger')} style={styles.missing}>
+            <Text variant="small">Du har ingen beskrivelse på din profil. Den vises her på dine opslag.</Text>
+            <Text variant="mono" style={styles.readMore}>
+              Skriv en beskrivelse →
+            </Text>
+          </Pressable>
         ) : null}
         {since ? <Text variant="mono" style={styles.since}>På Musiclinq siden {since}</Text> : null}
 
-        {openProfile ? <Button title={`Se ${listing.owner_name.split(' ')[0]}s profil`} variant="ghost" size="sm" full onPress={openProfile} /> : null}
+        {openProfile ? <Button title={`Se ${first}s profil`} variant="ghost" size="sm" full onPress={openProfile} /> : null}
       </View>
     </View>
   );
@@ -92,6 +103,9 @@ const styles = StyleSheet.create({
   name: { fontFamily: fonts.condensed, fontSize: 26, lineHeight: 28 },
   rating: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   ratingText: { fontFamily: fonts.bold, fontSize: 14 },
-  bio: { color: colors.ink },
+  about: { gap: 6, borderTopWidth: 1, borderTopColor: colors.soft, paddingTop: 12 },
+  bio: { color: colors.ink, fontSize: 15, lineHeight: 22 },
+  readMore: { textDecorationLine: 'underline', color: colors.muted, fontSize: 12 },
+  missing: { gap: 6, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.muted, padding: 10 },
   since: { color: colors.muted, fontSize: 12 },
 });

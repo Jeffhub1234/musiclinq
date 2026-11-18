@@ -8,7 +8,7 @@ import { Card } from '@/components/Card';
 import { Chip, ChipRow } from '@/components/Chip';
 import { ImageGallery } from '@/components/ImageGallery';
 import { OfferForm, OffersList } from '@/components/Offers';
-import { OwnerCard } from '@/components/OwnerCard';
+import { fetchOwnerExtra, OwnerCard, type OwnerExtra } from '@/components/OwnerCard';
 import { ReportButton } from '@/components/ReportButton';
 import { Container, Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
@@ -34,6 +34,7 @@ export default function ListingScreen() {
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [showOffer, setShowOffer] = useState(false);
+  const [ownerExtra, setOwnerExtra] = useState<OwnerExtra | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -42,8 +43,13 @@ export default function ListingScreen() {
       .select('*')
       .eq('id', id)
       .maybeSingle()
-      .then(({ data }) => {
-        if (active) setListing((data as FeedListing | null) ?? null);
+      .then(async ({ data }) => {
+        if (!active) return;
+        setListing((data as FeedListing | null) ?? null);
+        if (data) {
+          const extra = await fetchOwnerExtra((data as FeedListing).profile_id);
+          if (active) setOwnerExtra(extra);
+        }
       });
     return () => {
       active = false;
@@ -206,7 +212,7 @@ export default function ListingScreen() {
             </View>
           ) : null}
 
-          {!wide ? <OwnerCard listing={listing} color={dept.color} /> : null}
+          {!wide ? <OwnerCard listing={listing} color={dept.color} extra={ownerExtra} /> : null}
 
           {!own ? <ReportButton targetType="listing" targetId={listing.id} /> : null}
         </View>
@@ -214,7 +220,7 @@ export default function ListingScreen() {
         {wide ? (
           <View style={styles.side}>
             {action}
-            <OwnerCard listing={listing} color={dept.color} />
+            <OwnerCard listing={listing} color={dept.color} extra={ownerExtra} />
           </View>
         ) : null}
       </Container>
