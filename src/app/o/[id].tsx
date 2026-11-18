@@ -166,31 +166,47 @@ export default function ListingScreen() {
       <Container style={[styles.body, wide && styles.bodyWide]}>
         <View style={[styles.main, wide && styles.mainWide]}>
           {!wide ? action : null}
-          {!wide ? <OwnerCard listing={listing} color={dept.color} /> : null}
-
-          {listing.images?.length ? <ImageGallery images={listing.images} /> : null}
 
           {own && listing.type === 'request' ? <OffersList listingId={listing.id} /> : null}
 
-          <View style={styles.section}>
-            <Text variant="label" style={styles.sectionLabel}>
-              Om opslaget
-            </Text>
-            <Text>{listing.description || 'Ingen beskrivelse.'}</Text>
+          {/* Det vigtigste først: hvad man får (eller hvad der søges) */}
+          <View style={styles.facts}>
+            <View style={[styles.factsHead, { backgroundColor: dept.color }]}>
+              <Text variant="label" color={colors.paper}>
+                {listing.type === 'offer' ? 'Det får du' : 'Det søges'}
+              </Text>
+            </View>
+            <View style={styles.factsGrid}>
+              <Fact label={listing.type === 'offer' ? 'Ydelse' : 'Søger'} value={listing.subcategory} />
+              <Fact label={listing.type === 'offer' ? 'Pris' : 'Budget'} value={formatPrice(listing).replace(/^Budget: /, '')} />
+              <Fact label="Hvor" value={formatPlace(listing)} />
+              {listing.event_date ? <Fact label="Dato" value={formatDateDa(listing.event_date)} /> : null}
+            </View>
+            {listing.genres.length ? (
+              <View style={styles.factsGenres}>
+                <Text variant="label">Genrer</Text>
+                <ChipRow>
+                  {listing.genres.map((g) => (
+                    <Chip key={g} label={g} />
+                  ))}
+                </ChipRow>
+              </View>
+            ) : null}
           </View>
 
-          {listing.genres.length ? (
+          <View style={styles.section}>
+            <Text variant="h3">{listing.type === 'offer' ? 'Om tilbuddet' : 'Om opslaget'}</Text>
+            <Text style={styles.description}>{listing.description || 'Ingen beskrivelse.'}</Text>
+          </View>
+
+          {listing.images?.length ? (
             <View style={styles.section}>
-              <Text variant="label" style={styles.sectionLabel}>
-                Genrer
-              </Text>
-              <ChipRow>
-                {listing.genres.map((g) => (
-                  <Chip key={g} label={g} />
-                ))}
-              </ChipRow>
+              <Text variant="label">Billeder</Text>
+              <ImageGallery images={listing.images} compact />
             </View>
           ) : null}
+
+          {!wide ? <OwnerCard listing={listing} color={dept.color} /> : null}
 
           {!own ? <ReportButton targetType="listing" targetId={listing.id} /> : null}
         </View>
@@ -221,10 +237,26 @@ const styles = StyleSheet.create({
   heroOwner: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 20, alignSelf: 'flex-start' },
   heroOwnerLabel: { opacity: 0.85 },
   heroOwnerName: { fontFamily: fonts.condensed, fontSize: 22, lineHeight: 24, color: colors.paper },
-  section: { gap: 8, maxWidth: 720 },
+  section: { gap: 10, maxWidth: 720 },
+  description: { fontSize: 17, lineHeight: 26 },
+  facts: { borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.card, maxWidth: 720 },
+  factsHead: { paddingHorizontal: 14, paddingVertical: 8, borderBottomWidth: 2, borderBottomColor: colors.ink },
+  factsGrid: { flexDirection: 'row', flexWrap: 'wrap', padding: 16, rowGap: 16, columnGap: 32 },
+  factsGenres: { gap: 8, paddingHorizontal: 16, paddingBottom: 16 },
+  fact: { gap: 2, minWidth: 130 },
+  factValue: { fontFamily: fonts.condensed, fontSize: 22, lineHeight: 24 },
   sectionLabel: {},
   bigPrice: { fontFamily: fonts.condensed, fontSize: 32, lineHeight: 34, marginTop: 4 },
   priceNote: { marginTop: 8 },
   actions: { gap: 10, marginTop: 18 },
   note: { marginTop: 12 },
 });
+
+function Fact({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.fact}>
+      <Text variant="label">{label}</Text>
+      <Text style={styles.factValue}>{value}</Text>
+    </View>
+  );
+}
