@@ -73,7 +73,8 @@ function RootNavigator() {
       <Stack.Protected guard={!session}>
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
-      <Stack.Protected guard={!!session}>
+      {/* Mens den gemte session hentes, må siden gerne vises – ellers giver et genindlæst link "Unmatched Route" på web */}
+      <Stack.Protected guard={loading || !!session}>
         <Stack.Screen name="onboarding" />
         <Stack.Screen name="profil" />
         <Stack.Screen name="samtale/[id]" />

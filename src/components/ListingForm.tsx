@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
-import { departmentByKey, departments, genres as allGenres, priceUnitLabel, type DepartmentKey, type PriceUnit } from '@/constants/departments';
+import { departmentByKey, genres as allGenres, priceUnitLabel, type DepartmentKey, type PriceUnit } from '@/constants/departments';
 import { border, colors, fonts } from '@/constants/theme';
 import { useSession } from '@/lib/auth';
 import { formatDateDa, todayIso } from '@/lib/dates';
@@ -19,16 +19,17 @@ import { Text } from './Text';
 type Props = {
   existing?: Listing;
   initialType?: ListingType;
-  initialDepartment?: DepartmentKey;
+  /** Afdelingen opslaget oprettes i. Ved redigering bruges opslagets egen afdeling. */
+  department?: DepartmentKey;
 };
 
-// Opret og redigér opslag. Felterne tilpasser sig type og afdeling.
-export function ListingForm({ existing, initialType, initialDepartment }: Props) {
+// Opret og redigér opslag i én bestemt afdeling. Tekster og farver følger afdelingen.
+export function ListingForm({ existing, initialType, department: departmentProp }: Props) {
   const router = useRouter();
   const { session, profile } = useSession();
 
   const [type, setType] = useState<ListingType>(existing?.type ?? initialType ?? 'offer');
-  const [department, setDepartment] = useState<DepartmentKey | null>(existing?.department ?? initialDepartment ?? null);
+  const department = existing?.department ?? departmentProp ?? null;
   const [subcategory, setSubcategory] = useState<string | null>(existing?.subcategory ?? null);
   const [showAllSubs, setShowAllSubs] = useState(false);
   const [title, setTitle] = useState(existing?.title ?? '');
@@ -51,9 +52,10 @@ export function ListingForm({ existing, initialType, initialDepartment }: Props)
   const [busy, setBusy] = useState(false);
   const lookup = useRef(0);
 
-  if (!session) return null;
-
   const dept = department ? departmentByKey[department] : null;
+  if (!session || !dept) return null;
+  const text = dept.form[type];
+  const color = dept.color;
   const units = dept?.priceUnits ?? [];
   const effectiveUnit: PriceUnit | null = priceUnit && units.includes(priceUnit) ? priceUnit : (units[0] ?? null);
   const unpaid = effectiveUnit === 'none';
@@ -77,15 +79,8 @@ export function ListingForm({ existing, initialType, initialDepartment }: Props)
       });
   }
 
-  function pickDepartment(k: DepartmentKey) {
-    setDepartment(k);
-    setSubcategory(null);
-    setShowAllSubs(false);
-    setPriceUnit(null);
-  }
-
   async function save(status: ListingStatus = existing?.status ?? 'active') {
-    if (!dept) return setError('Vælg en afdeling.');
+    if (!dept) return;
     if (!subcategory) return setError('Vælg en kategori.');
     if (title.trim().length < 3) return setError('Giv opslaget en titel (mindst 3 tegn).');
     let priceValue: number | null = null;
@@ -138,132 +133,104 @@ export function ListingForm({ existing, initialType, initialDepartment }: Props)
     router.replace('/profil/opslag');
   }
 
-  const subs = dept ? (showAllSubs ? [...dept.subs, ...dept.moreSubs] : dept.subs) : [];
+  // Den valgte kategori skal altid kunne ses, også hvis den ligger blandt "flere"
+  const subs = showAllSubs || (subcategory && !dept.subs.includes(subcategory)) ? [...dept.subs, ...dept.moreSubs] : dept.subs;
   const priceLabel = type === 'offer' ? 'Pris (kr.)' : 'Budget (kr.)';
 
   return (
     <View style={styles.form}>
-      <Step n={1} title="Hvad vil du?">
+      <Step n={1} title="Hvad vil du?" color={color}>
         <SegmentedTabs
           segments={[
-            { key: 'offer', label: 'Tilbyde noget' },
-            { key: 'request', label: 'Søge nogen' },
+            { key: 'offer', label: dept.form.offer.label },
+            { key: 'request', label: dept.form.request.label },
           ]}
           value={type}
           onChange={setType}
+          wrap
         />
-        <Text variant="small">
-          {type === 'offer' ? 'Du tilbyder det, du er god til – fx undervisning, mix eller at spille til fester.' : 'Du leder efter nogen – fx en bassist, en producer eller et band til et bryllup.'}
-        </Text>
+        <Text variant="small">{text.intro}</Text>
       </Step>
 
-      <Step n={2} title="Afdeling og kategori">
+      <Step n={2} title={text.category} color={color}>
         <ChipRow>
-          {departments.map((d) => (
-            <Chip key={d.key} label={d.name} selected={department === d.key} onPress={() => pickDepartment(d.key)} />
+          {subs.map((s) => (
+            <Chip key={s} label={s} selected={subcategory === s} onPress={() => setSubcategory(s)} color={color} />
           ))}
+          <Chip label={showAllSubs ? 'Færre' : `+ ${dept.moreSubs.length} flere`} onPress={() => setShowAllSubs((v) => !v)} color={colors.muted} />
         </ChipRow>
-        {dept ? (
+      </Step>
+
+      <Step n={3} title="Fortæl om det" color={color}>
+        <Input label="Titel" value={title} onChangeText={setTitle} maxLength={90} placeholder={text.title} />
+        <Input label="Beskrivelse" value={description} onChangeText={setDescription} multiline maxLength={4000} placeholder={text.description} />
+        <View style={styles.field}>
+          <Text variant="label">Genrer (valgfrit)</Text>
           <ChipRow>
-            {subs.map((s) => (
-              <Chip key={s} label={s} selected={subcategory === s} onPress={() => setSubcategory(s)} color={dept.color} />
+            {allGenres.map((g) => (
+              <Chip key={g} label={g} selected={genres.includes(g)} onPress={() => setGenres((cur) => (cur.includes(g) ? cur.filter((x) => x !== g) : [...cur, g]))} />
             ))}
-            <Chip label={showAllSubs ? 'Færre' : `+ ${dept.moreSubs.length} flere`} onPress={() => setShowAllSubs((v) => !v)} color={colors.muted} />
+          </ChipRow>
+        </View>
+      </Step>
+
+      <Step n={4} title="Billeder" color={color}>
+        <ImagePickerField userId={session.user.id} value={images} onChange={setImages} />
+      </Step>
+
+      <Step n={5} title={type === 'offer' ? 'Pris' : 'Budget'} color={color}>
+        {units.length > 1 ? (
+          <ChipRow>
+            {units.map((u) => (
+              <Chip key={u} label={u === 'none' ? 'Ulønnet' : priceUnitLabel[u]} selected={effectiveUnit === u} onPress={() => setPriceUnit(u)} />
+            ))}
           </ChipRow>
         ) : null}
+        {unpaid ? (
+          <Text variant="small">Ingen betaling – fx et bandmedlem eller et fællesprojekt.</Text>
+        ) : (
+          <>
+            {!negotiable ? (
+              <View style={styles.priceRow}>
+                <View style={styles.flex}>
+                  <Input
+                    label={priceLabel}
+                    value={price}
+                    onChangeText={(t) => setPrice(t.replace(/[^0-9]/g, ''))}
+                    keyboardType="number-pad"
+                    placeholder="Fx 450"
+                    hint={effectiveUnit && effectiveUnit !== 'fixed' ? priceUnitLabel[effectiveUnit] : 'Samlet pris'}
+                  />
+                </View>
+              </View>
+            ) : null}
+            <ChipRow>
+              <Chip label={type === 'offer' ? 'Pris aftales' : 'Budget aftales'} selected={negotiable} onPress={() => setNegotiable((v) => !v)} />
+              {type === 'offer' && !negotiable ? <Chip label="Vis som “fra”-pris" selected={priceFrom} onPress={() => setPriceFrom((v) => !v)} /> : null}
+            </ChipRow>
+            <Text variant="small">I aftaler selv antal timer og betaling med hinanden.</Text>
+          </>
+        )}
       </Step>
 
-      {dept ? (
-        <>
-          <Step n={3} title="Fortæl om det">
-            <Input
-              label="Titel"
-              value={title}
-              onChangeText={setTitle}
-              maxLength={90}
-              placeholder={type === 'offer' ? 'Fx “Sangtimer for begyndere og øvede”' : 'Fx “Bassist til indie-band i Aarhus”'}
-            />
-            <Input
-              label="Beskrivelse"
-              value={description}
-              onChangeText={setDescription}
-              multiline
-              maxLength={4000}
-              placeholder={
-                type === 'offer'
-                  ? 'Hvad tilbyder du, hvem passer det til, og hvad har du lavet før?'
-                  : 'Hvad skal der ske, hvornår, og hvad forventer du af den, du finder?'
-              }
-            />
-            <View style={styles.field}>
-              <Text variant="label">Genrer (valgfrit)</Text>
-              <ChipRow>
-                {allGenres.map((g) => (
-                  <Chip key={g} label={g} selected={genres.includes(g)} onPress={() => setGenres((cur) => (cur.includes(g) ? cur.filter((x) => x !== g) : [...cur, g]))} />
-                ))}
-              </ChipRow>
-            </View>
-          </Step>
-
-          <Step n={4} title="Billeder">
-            <ImagePickerField userId={session.user.id} value={images} onChange={setImages} />
-          </Step>
-
-          <Step n={5} title={type === 'offer' ? 'Pris' : 'Budget'}>
-            {units.length > 1 ? (
-              <ChipRow>
-                {units.map((u) => (
-                  <Chip key={u} label={u === 'none' ? 'Ulønnet' : priceUnitLabel[u]} selected={effectiveUnit === u} onPress={() => setPriceUnit(u)} />
-                ))}
-              </ChipRow>
-            ) : null}
-            {unpaid ? (
-              <Text variant="small">Ingen betaling – fx et bandmedlem eller et fællesprojekt.</Text>
-            ) : (
-              <>
-                {!negotiable ? (
-                  <View style={styles.priceRow}>
-                    <View style={styles.flex}>
-                      <Input
-                        label={priceLabel}
-                        value={price}
-                        onChangeText={(t) => setPrice(t.replace(/[^0-9]/g, ''))}
-                        keyboardType="number-pad"
-                        placeholder="Fx 450"
-                        hint={effectiveUnit && effectiveUnit !== 'fixed' ? priceUnitLabel[effectiveUnit] : 'Samlet pris'}
-                      />
-                    </View>
-                  </View>
-                ) : null}
-                <ChipRow>
-                  <Chip label={type === 'offer' ? 'Pris aftales' : 'Budget aftales'} selected={negotiable} onPress={() => setNegotiable((v) => !v)} />
-                  {type === 'offer' && !negotiable ? <Chip label="Vis som “fra”-pris" selected={priceFrom} onPress={() => setPriceFrom((v) => !v)} /> : null}
-                </ChipRow>
-                <Text variant="small">I aftaler selv antal timer og betaling med hinanden.</Text>
-              </>
-            )}
-          </Step>
-
-          <Step n={6} title="Hvor og hvornår">
-            <Input
-              label="Postnummer"
-              value={postal}
-              onChangeText={onPostalChange}
-              keyboardType="number-pad"
-              maxLength={4}
-              placeholder="Fx 8000"
-              hint={place ? `${place.city} · ${place.region}` : 'Tomt = hele landet.'}
-            />
-            <ChipRow>
-              <Chip label="Kan foregå online" selected={online} onPress={() => setOnline((v) => !v)} />
-            </ChipRow>
-            {showDate ? <DateField value={eventDate} onChange={setEventDate} optional={type === 'offer'} /> : null}
-            {type === 'request' ? (
-              <Text variant="small">Opslaget lukker af sig selv dagen efter datoen – eller efter 60 dage, hvis der ikke er nogen dato.</Text>
-            ) : null}
-          </Step>
-        </>
-      ) : null}
+      <Step n={6} title="Hvor og hvornår" color={color}>
+        <Input
+          label="Postnummer"
+          value={postal}
+          onChangeText={onPostalChange}
+          keyboardType="number-pad"
+          maxLength={4}
+          placeholder="Fx 8000"
+          hint={place ? `${place.city} · ${place.region}` : 'Tomt = hele landet.'}
+        />
+        <ChipRow>
+          <Chip label="Kan foregå online" selected={online} onPress={() => setOnline((v) => !v)} />
+        </ChipRow>
+        {showDate ? <DateField value={eventDate} onChange={setEventDate} optional={type === 'offer'} /> : null}
+        {type === 'request' ? (
+          <Text variant="small">Opslaget lukker af sig selv dagen efter datoen – eller efter 60 dage, hvis der ikke er nogen dato.</Text>
+        ) : null}
+      </Step>
 
       {error ? (
         <Text variant="mono" color={colors.danger}>
@@ -295,11 +262,11 @@ export function ListingForm({ existing, initialType, initialDepartment }: Props)
   );
 }
 
-function Step({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
+function Step({ n, title, color, children }: { n: number; title: string; color: string; children: React.ReactNode }) {
   return (
     <View style={styles.step}>
       <View style={styles.stepHead}>
-        <View style={styles.stepNo}>
+        <View style={[styles.stepNo, { backgroundColor: color }]}>
           <Text variant="label" color={colors.paper}>
             {n}
           </Text>

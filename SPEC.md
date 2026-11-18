@@ -62,8 +62,10 @@ Elektronisk, Klassisk, Folk, Metal, Country, Soul/Funk, Latin, Gospel, Børnemus
 4. **Profil** – avatar, navn, rolle (fx "Guitarist, Odense"), bio, genrer, links, samlet
    bedømmelse, faner: *Opslag* · *Portefølje* · *Anmeldelser*. Livemusik: *Kalender* med
    optagede datoer (alle dage er ledige, medmindre de er markeret optaget).
-5. **Opret/redigér opslag** – vælg type (Tilbyder/Søger) → afdeling → underkategori → felter
-   afhænger af valget (pris-enhed, dato, budget, online).
+5. **Opret/redigér opslag** – hver afdeling har sin egen opret-side (`/profil/opslag/ny/[dept]`) i afdelingens farve.
+   Fra "Mine opslag" vælger man først afdeling (`/profil/opslag/ny`). På siden: type med afdelingens egne ord
+   (fx "Jeg underviser" / "Jeg søger en underviser") → kun afdelingens underkategorier → felter med afdelingens
+   eksempler. Afdelingen kan ikke skiftes i formularen – heller ikke ved redigering.
 6. **Samtaler** – liste med ulæst-tæller. Samtale: beskeder i realtid, evt. knyttet til et
    opslag (vises øverst). Herfra: *Send aftale*.
 7. **Aftale/job** – kort i samtalen: hvad, pris, dato. Den anden part *Accepterer* eller
@@ -152,7 +154,7 @@ proposed ──accept──▶ accepted ──begge trykker Udført──▶ com
 
 ## 8. Moderation og konto
 
-- "Anmeld"-link på opslag, profiler og anmeldelser → `reports` (spam, svindel, stødende, falsk, andet).
+- "Rapportér"-link på opslag, profiler og anmeldelser → `reports` (spam, svindel, stødende, falsk, andet).
 - Admin-side `/admin` for `is_admin`: åbne/lukkede indberetninger, skjul/vis indhold, luk sag (RPC
   `admin_set_hidden`, `admin_resolve_report`). Admins ser skjulte profiler og opslag. Admin sættes kun via SQL.
 - Indstillinger: e-mails til/fra, skift adgangskode, log ud, slet profil.

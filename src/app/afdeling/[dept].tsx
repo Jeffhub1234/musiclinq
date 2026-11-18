@@ -44,11 +44,11 @@ export default function DepartmentScreen() {
             {d.title}
           </Text>
           <Button
-            title={`+ Nyt opslag i ${d.name.toLowerCase()}`}
+            title={`+ Opret opslag i ${d.name.toLowerCase()}`}
             variant="ghostLight"
             size="sm"
             style={styles.newBtn}
-            onPress={() => (session ? router.push({ pathname: '/profil/opslag/ny', params: { department: d.key } }) : router.push('/login'))}
+            onPress={() => (session ? router.push({ pathname: '/profil/opslag/ny/[dept]', params: { dept: d.key } }) : router.push('/login'))}
           />
         </Container>
       </View>

@@ -128,7 +128,7 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: 12,
   },
-  webLinks: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
+  webLinks: { flexDirection: 'row', gap: 8, flexWrap: 'wrap', flexShrink: 1 },
   pill: {
     borderWidth: border,
     borderColor: colors.paper,

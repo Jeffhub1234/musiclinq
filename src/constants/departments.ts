@@ -36,6 +36,21 @@ export type Department = {
   subs: string[];
   moreSubs: string[];
   priceUnits: PriceUnit[];
+  /** Tekster til afdelingens egen opret-side */
+  form: Record<'offer' | 'request', FormText>;
+};
+
+export type FormText = {
+  /** Valget øverst: hvad vil du? */
+  label: string;
+  /** Kort forklaring under valget */
+  intro: string;
+  /** Spørgsmål over kategorierne */
+  category: string;
+  /** Eksempel i titel-feltet */
+  title: string;
+  /** Eksempel i beskrivelses-feltet */
+  description: string;
 };
 
 export const departments: Department[] = [
@@ -67,6 +82,22 @@ export const departments: Department[] = [
       'Kor & ensemble',
     ],
     priceUnits: ['lesson', 'hour'],
+    form: {
+      offer: {
+        label: 'Jeg underviser',
+        intro: 'Du giver timer i det, du er god til – til begyndere, øvede eller begge dele.',
+        category: 'Hvad underviser du i?',
+        title: 'Fx “Sangtimer for begyndere og øvede”',
+        description: 'Hvem passer timerne til, hvordan foregår de, og hvad er din baggrund?',
+      },
+      request: {
+        label: 'Jeg søger en underviser',
+        intro: 'Du vil gerne lære noget og leder efter den rette lærer.',
+        category: 'Hvad vil du lære?',
+        title: 'Fx “Guitartimer til nybegynder i Odense”',
+        description: 'Hvad er dit niveau, hvad vil du gerne kunne, og hvornår passer det dig?',
+      },
+    },
   },
   {
     key: 'livemusik',
@@ -93,6 +124,22 @@ export const departments: Department[] = [
       'Lys & scene',
     ],
     priceUnits: ['show', 'hour'],
+    form: {
+      offer: {
+        label: 'Jeg spiller til arrangementer',
+        intro: 'Du kan bookes til fester, bryllupper, firmaarrangementer eller koncerter.',
+        category: 'Hvad kan man booke dig som?',
+        title: 'Fx “Akustisk duo til bryllup og reception”',
+        description: 'Hvad spiller I, hvor længe, hvad er med i prisen, og hvor har I spillet før?',
+      },
+      request: {
+        label: 'Jeg søger musik til et arrangement',
+        intro: 'Du står for et arrangement og mangler musik eller lyd.',
+        category: 'Hvad mangler du?',
+        title: 'Fx “Band til bryllup i Vejle den 14. juni”',
+        description: 'Hvad er det for et arrangement, hvor mange gæster kommer der, hvor længe skal der spilles, og hvilken stemning ønsker du?',
+      },
+    },
   },
   {
     key: 'produktion',
@@ -119,6 +166,22 @@ export const departments: Department[] = [
       'Promovering & PR',
     ],
     priceUnits: ['song', 'beat', 'hour', 'fixed'],
+    form: {
+      offer: {
+        label: 'Jeg producerer',
+        intro: 'Du hjælper andre med at gøre deres musik færdig – fx mix, beats eller sangskrivning.',
+        category: 'Hvad hjælper du med?',
+        title: 'Fx “Mix og master af singler og EP’er”',
+        description: 'Hvad laver du, hvilke genrer, hvad er med i prisen, og hvor lang tid tager det?',
+      },
+      request: {
+        label: 'Jeg søger hjælp til min musik',
+        intro: 'Du har et nummer eller en idé og mangler nogen til at gøre det færdigt.',
+        category: 'Hvad skal du have hjælp til?',
+        title: 'Fx “Mix og master af min første single”',
+        description: 'Hvad har du allerede, hvad skal laves, hvilken lyd går du efter, og hvornår skal det være færdigt?',
+      },
+    },
   },
   {
     key: 'band',
@@ -148,6 +211,22 @@ export const departments: Department[] = [
       'Producer i bandet',
     ],
     priceUnits: ['none', 'rehearsal'],
+    form: {
+      offer: {
+        label: 'Jeg vil gerne med i et band',
+        intro: 'Du spiller et instrument eller synger og leder efter et band eller projekt.',
+        category: 'Hvad spiller du?',
+        title: 'Fx “Trommeslager søger rockband i Aarhus”',
+        description: 'Hvad spiller du, hvilken genre, hvor meget erfaring har du, og hvor ofte kan du øve?',
+      },
+      request: {
+        label: 'Vi søger en musiker til bandet',
+        intro: 'Dit band eller projekt mangler et medlem – fast, til en koncert eller til en indspilning.',
+        category: 'Hvem mangler I?',
+        title: 'Fx “Bassist til indie-band i Aarhus”',
+        description: 'Hvad spiller I, hvor ofte øver I, hvad er planen, og hvad søger I hos den nye?',
+      },
+    },
   },
 ];
 

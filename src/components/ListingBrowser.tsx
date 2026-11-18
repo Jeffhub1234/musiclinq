@@ -107,7 +107,8 @@ export function ListingBrowser({ department, placeholder }: Props) {
 
   function newListing() {
     if (!session) return router.push('/login');
-    router.push({ pathname: '/profil/opslag/ny', params: { type, ...(activeDept ? { department: activeDept } : {}) } });
+    if (activeDept) router.push({ pathname: '/profil/opslag/ny/[dept]', params: { dept: activeDept, type } });
+    else router.push({ pathname: '/profil/opslag/ny', params: { type } });
   }
 
   return (

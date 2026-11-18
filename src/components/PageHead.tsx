@@ -6,7 +6,7 @@ import { border, colors } from '@/constants/theme';
 import { Text } from './Text';
 
 // Overskrift med tilbage-link, til undersider
-export function PageHead({ title, back = '/mig', backLabel = 'Mig', right }: { title: string; back?: string; backLabel?: string; right?: React.ReactNode }) {
+export function PageHead({ title, back = '/mig', backLabel = 'Min profil', right }: { title: string; back?: string; backLabel?: string; right?: React.ReactNode }) {
   const router = useRouter();
   return (
     <View style={styles.wrap}>
