@@ -8,11 +8,12 @@ import { Card } from '@/components/Card';
 import { Chip, ChipRow } from '@/components/Chip';
 import { ImageGallery } from '@/components/ImageGallery';
 import { OfferForm, OffersList } from '@/components/Offers';
+import { OwnerCard } from '@/components/OwnerCard';
 import { ReportButton } from '@/components/ReportButton';
 import { Container, Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { departmentByKey } from '@/constants/departments';
-import { border, colors, fonts } from '@/constants/theme';
+import { colors, fonts } from '@/constants/theme';
 import { useSession } from '@/lib/auth';
 import { formatDateDa } from '@/lib/dates';
 import { useFavorites } from '@/lib/favorites';
@@ -136,6 +137,22 @@ export default function ListingScreen() {
             {formatPlace(listing)}
             {listing.event_date ? ` · ${formatDateDa(listing.event_date)}` : ''} · {timeAgo(listing.created_at)}
           </Text>
+          <Pressable
+            disabled={!listing.owner_username}
+            onPress={() => router.push({ pathname: '/p/[username]', params: { username: listing.owner_username! } })}
+            style={styles.heroOwner}
+            accessibilityRole="link">
+            <Avatar name={listing.owner_name} url={listing.owner_avatar_url} size={40} />
+            <View>
+              <Text variant="label" color={colors.paper} style={styles.heroOwnerLabel}>
+                {listing.type === 'offer' ? 'Tilbydes af' : 'Slået op af'}
+              </Text>
+              <Text style={styles.heroOwnerName}>
+                {listing.owner_name}
+                {listing.owner_rating_count > 0 ? `  ★ ${listing.owner_rating_avg?.toFixed(1).replace('.', ',')}` : ''}
+              </Text>
+            </View>
+          </Pressable>
           {inactive ? (
             <View style={styles.inactive}>
               <Text variant="label" color={colors.ink}>
@@ -149,6 +166,7 @@ export default function ListingScreen() {
       <Container style={[styles.body, wide && styles.bodyWide]}>
         <View style={[styles.main, wide && styles.mainWide]}>
           {!wide ? action : null}
+          {!wide ? <OwnerCard listing={listing} color={dept.color} /> : null}
 
           {listing.images?.length ? <ImageGallery images={listing.images} /> : null}
 
@@ -174,26 +192,15 @@ export default function ListingScreen() {
             </View>
           ) : null}
 
-          <Pressable
-            disabled={!listing.owner_username}
-            onPress={() => router.push({ pathname: '/p/[username]', params: { username: listing.owner_username! } })}
-            style={({ hovered }: { hovered?: boolean }) => [styles.owner, hovered && styles.ownerHover]}>
-            <Avatar name={listing.owner_name} url={listing.owner_avatar_url} size={56} />
-            <View style={styles.flex}>
-              <Text variant="label">{listing.type === 'offer' ? 'Tilbydes af' : 'Slået op af'}</Text>
-              <Text style={styles.ownerName}>{listing.owner_name}</Text>
-              <Text variant="small">
-                {listing.owner_rating_count > 0
-                  ? `★ ${listing.owner_rating_avg?.toFixed(1).replace('.', ',')} · ${listing.owner_rating_count} anmeldelser`
-                  : 'Ingen anmeldelser endnu'}
-              </Text>
-            </View>
-            <Text style={styles.arrow}>→</Text>
-          </Pressable>
           {!own ? <ReportButton targetType="listing" targetId={listing.id} /> : null}
         </View>
 
-        {wide ? <View style={styles.side}>{action}</View> : null}
+        {wide ? (
+          <View style={styles.side}>
+            {action}
+            <OwnerCard listing={listing} color={dept.color} />
+          </View>
+        ) : null}
       </Container>
     </Screen>
   );
@@ -210,15 +217,14 @@ const styles = StyleSheet.create({
   bodyWide: { flexDirection: 'row', alignItems: 'flex-start' },
   main: { gap: 24 },
   mainWide: { flex: 1 },
-  side: { width: 340 },
+  side: { width: 340, gap: 20 },
+  heroOwner: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 20, alignSelf: 'flex-start' },
+  heroOwnerLabel: { opacity: 0.85 },
+  heroOwnerName: { fontFamily: fonts.condensed, fontSize: 22, lineHeight: 24, color: colors.paper },
   section: { gap: 8, maxWidth: 720 },
   sectionLabel: {},
   bigPrice: { fontFamily: fonts.condensed, fontSize: 32, lineHeight: 34, marginTop: 4 },
   priceNote: { marginTop: 8 },
   actions: { gap: 10, marginTop: 18 },
   note: { marginTop: 12 },
-  owner: { flexDirection: 'row', alignItems: 'center', gap: 14, borderWidth: border, borderColor: colors.ink, backgroundColor: colors.card, padding: 14, maxWidth: 720 },
-  ownerHover: { backgroundColor: colors.paper },
-  ownerName: { fontFamily: fonts.condensed, fontSize: 22, lineHeight: 24 },
-  arrow: { fontSize: 20, lineHeight: 24 },
 });
