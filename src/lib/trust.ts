@@ -26,7 +26,9 @@ export type TrustCheck = {
   title: string;
   detail: string;
   /** Hvor ejeren kan rette det, hvis det mangler */
-  fix?: '/profil/portefolje' | '/profil/rediger' | '/profil/aftaler';
+  fix?: '/profil/portefolje' | '/profil/rediger';
+  /** Teksten på linket til at rette det */
+  fixLabel?: string;
 };
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -38,7 +40,6 @@ export function trustChecks(t: Trust): TrustCheck[] {
       ok: t.completed_jobs > 0,
       title: t.completed_jobs > 0 ? plural(t.completed_jobs, 'gennemført aftale', 'gennemførte aftaler') : 'Ingen gennemførte aftaler endnu',
       detail: 'Aftaler, som begge parter har markeret som udført her på Musiclinq.',
-      fix: '/profil/aftaler',
     },
     {
       key: 'reviews',
@@ -64,6 +65,7 @@ export function trustChecks(t: Trust): TrustCheck[] {
           : 'Ingen portefølje endnu',
       detail: 'Hør og se, hvad personen har lavet, før I skriver sammen.',
       fix: '/profil/portefolje',
+      fixLabel: 'Tilføj lydklip, billeder eller links',
     },
     {
       key: 'links',
@@ -71,13 +73,22 @@ export function trustChecks(t: Trust): TrustCheck[] {
       title: t.link_count > 0 ? 'Links til Spotify, YouTube m.m.' : 'Ingen links til andre profiler',
       detail: 'Musik og profiler andre steder, man kan tjekke.',
       fix: '/profil/rediger',
+      fixLabel: 'Tilføj links på din profil',
     },
     {
       key: 'profile',
       ok: t.has_avatar && t.has_bio,
-      title: t.has_avatar && t.has_bio ? 'Profilbillede og beskrivelse' : 'Mangler profilbillede eller beskrivelse',
+      title:
+        t.has_avatar && t.has_bio
+          ? 'Profilbillede og beskrivelse'
+          : !t.has_avatar && !t.has_bio
+            ? 'Mangler profilbillede og beskrivelse'
+            : !t.has_avatar
+              ? 'Mangler profilbillede'
+              : 'Mangler beskrivelse',
       detail: 'Et rigtigt billede og et par linjer om sig selv.',
       fix: '/profil/rediger',
+      fixLabel: !t.has_avatar && !t.has_bio ? 'Tilføj billede og beskrivelse' : !t.has_avatar ? 'Tilføj et profilbillede' : 'Skriv en beskrivelse',
     },
   ];
 }

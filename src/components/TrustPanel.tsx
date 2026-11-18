@@ -19,7 +19,8 @@ type Props = {
 // Det, der gør profilen troværdig – i fokus på profil og opslag
 export function TrustPanel({ trust, name, own, compact }: Props) {
   const router = useRouter();
-  const checks = trustChecks(trust);
+  // Opfyldte punkter først, så fluebenene står samlet øverst
+  const checks = [...trustChecks(trust)].sort((a, b) => Number(b.ok) - Number(a.ok));
   const { score, max, label } = trustLevel(trust);
 
   return (
@@ -34,8 +35,9 @@ export function TrustPanel({ trust, name, own, compact }: Props) {
         </Text>
       </View>
       <View style={styles.bar}>
-        {checks.map((c) => (
-          <View key={c.key} style={[styles.seg, c.ok && styles.segOn]} />
+        {/* Bjælken fyldes op fra venstre */}
+        {checks.map((c, i) => (
+          <View key={c.key} style={[styles.seg, i < score && styles.segOn]} />
         ))}
       </View>
 
@@ -51,7 +53,7 @@ export function TrustPanel({ trust, name, own, compact }: Props) {
               {own && !c.ok && c.fix ? (
                 <Pressable onPress={() => router.push(c.fix!)}>
                   <Text variant="mono" style={styles.fix}>
-                    Ret det →
+                    {c.fixLabel ?? 'Ret det'} →
                   </Text>
                 </Pressable>
               ) : null}
