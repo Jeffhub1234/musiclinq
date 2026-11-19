@@ -195,3 +195,13 @@ på profilen (stor boks øverst + mærke i toppen) og på opslag (i profilkortet
 gennemførte aftaler, anmeldelser (kun fra gennemførte aftaler), bekræftet e-mail, portefølje, links og
 profilbillede + beskrivelse. 0–2 = "Ny profil", 3–4 = "God profil", 5–6 = "Stærk profil". Ejeren ser "Ret det"
 ved det, der mangler. Data fra RPC `profile_trust(p)` (migration 0013), der kun afslører tal og ja/nej.
+
+## 13. Ændringer efter første testrunde (19. nov 2026)
+
+- Uden login viser menuen kun Forside, Log ind og Opret profil.
+- Afdelinger viser Alle/Tilbyder/Søger – på computeren i to kolonner. Landsdel filtrerer hårdt. Søgning tåler stavefejl (`search_listing_ids`).
+- Opslag: fast pris eller efter aftale, lektionslængde (undervisning kun pr. lektion), prisbeskrivelse, videolinks (YouTube/Vimeo),
+  udstyr og kørsel i livemusik. Online kun i undervisning og produktion. Dato kun på søger-opslag i livemusik.
+- Aftaler: rollen følger af opslaget, opslagets pris foreslås, flere lektioner (`lesson_count`, samme tid hver uge).
+- Anmeldelser: kun køberen anmelder den, der har udført arbejdet. Vises med det samme.
+- Mails: link til at slå mails fra, kvittering ved annullering, påmindelse dagen før (pg_cron `send-reminders`, kl. 15 UTC).
