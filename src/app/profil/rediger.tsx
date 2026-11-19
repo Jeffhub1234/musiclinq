@@ -5,12 +5,11 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
-import { Chip, ChipRow } from '@/components/Chip';
+import { GenrePicker } from '@/components/GenrePicker';
 import { Input } from '@/components/Input';
 import { PageHead } from '@/components/PageHead';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
-import { genres as allGenres } from '@/constants/departments';
 import { colors } from '@/constants/theme';
 import { useSession } from '@/lib/auth';
 import { normalizeUrl, profileLinkFields } from '@/lib/links';
@@ -77,10 +76,6 @@ export default function EditProfileScreen() {
     });
   }
 
-  function toggleGenre(g: string) {
-    setGenres((cur) => (cur.includes(g) ? cur.filter((x) => x !== g) : [...cur, g]));
-  }
-
   async function pickAvatar() {
     const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.85 });
     if (result.canceled || !result.assets[0]) return;
@@ -108,7 +103,7 @@ export default function EditProfileScreen() {
     const problem = usernameProblem(username);
     if (problem) return setError(`Brugernavn: ${problem}`);
     if (usernameNote && !usernameNote.ok) return setError(`Brugernavn: ${usernameNote.text}`);
-    if (postal.trim() && !place) return setError('Vi kender ikke det postnummer.');
+    if (postal.trim() && !place) return setError('Det postnummer findes ikke.');
 
     const cleanLinks: ProfileLinks = {};
     for (const f of profileLinkFields) {
@@ -169,7 +164,7 @@ export default function EditProfileScreen() {
         hint={usernameNote?.ok ? usernameNote.text : `Din profil får adressen musiclinq.me/p/${username || '…'}`}
         error={usernameNote && !usernameNote.ok ? usernameNote.text : undefined}
       />
-      <Input label="Hvad laver du?" value={headline} onChangeText={setHeadline} placeholder="Fx guitarist, sangunderviser, producer" />
+      <Input label="Hvad laver du? (valgfrit)" value={headline} onChangeText={setHeadline} placeholder="Fx guitarist, sangunderviser, producer" />
       <Input label="Om dig" value={bio} onChangeText={setBio} placeholder="Hvem er du, hvad har du lavet, og hvad kan folk forvente?" multiline />
       <Input
         label="Postnummer"
@@ -179,17 +174,14 @@ export default function EditProfileScreen() {
         keyboardType="number-pad"
         maxLength={4}
         hint={place ? `${place.city} · ${place.region}` : 'Valgfrit.'}
+        error={/^d{4}$/.test(postal.trim()) && !place ? 'Det postnummer findes ikke.' : undefined}
       />
 
       <View>
         <Text variant="label" style={styles.label}>
           Genrer
         </Text>
-        <ChipRow>
-          {allGenres.map((g) => (
-            <Chip key={g} label={g} selected={genres.includes(g)} onPress={() => toggleGenre(g)} />
-          ))}
-        </ChipRow>
+        <GenrePicker value={genres} onChange={setGenres} />
       </View>
 
       <View style={styles.linksBlock}>

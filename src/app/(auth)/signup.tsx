@@ -15,6 +15,7 @@ export default function SignupScreen() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [password2, setPassword2] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [checkMail, setCheckMail] = useState(false);
@@ -23,6 +24,7 @@ export default function SignupScreen() {
     if (!name.trim()) return setError('Skriv dit navn.');
     if (!email.trim()) return setError('Skriv din e-mail.');
     if (password.length < 6) return setError('Adgangskoden skal være mindst 6 tegn.');
+    if (password !== password2) return setError('De to adgangskoder er ikke ens.');
 
     setBusy(true);
     setError('');
@@ -68,10 +70,20 @@ export default function SignupScreen() {
         value={password}
         onChangeText={setPassword}
         placeholder="Mindst 6 tegn"
-        secureTextEntry
+        password
+        autoComplete="new-password"
+        textContentType="newPassword"
+      />
+      <Input
+        label="Gentag adgangskode"
+        value={password2}
+        onChangeText={setPassword2}
+        placeholder="Skriv den igen"
+        password
         autoComplete="new-password"
         textContentType="newPassword"
         onSubmitEditing={submit}
+        error={password2 && password !== password2 ? 'Adgangskoderne er ikke ens.' : undefined}
       />
       {error ? (
         <Text variant="mono" color={colors.danger}>

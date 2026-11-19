@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
+import { Pressable, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 
 import { border, colors, fonts } from '@/constants/theme';
 
@@ -11,11 +11,14 @@ type Props = TextInputProps & {
   error?: string;
   /** Lys tekst/streg til mørke flader */
   onDark?: boolean;
+  /** Adgangskodefelt med en "Vis"-knap */
+  password?: boolean;
 };
 
 // Som landingssidens felter: kun en streg under, boks når det er flere linjer
-export function Input({ label, hint, error, onDark, multiline, style, ...rest }: Props) {
+export function Input({ label, hint, error, onDark, multiline, style, password, ...rest }: Props) {
   const [focused, setFocused] = useState(false);
+  const [visible, setVisible] = useState(false);
   const ink = onDark ? colors.paper : colors.ink;
   const lineColor = error ? colors.danger : focused ? colors.accent : ink;
 
@@ -26,9 +29,11 @@ export function Input({ label, hint, error, onDark, multiline, style, ...rest }:
           {label}
         </Text>
       ) : null}
+      <View style={styles.row}>
       <TextInput
         placeholderTextColor={colors.placeholder}
         {...rest}
+        secureTextEntry={password ? !visible : rest.secureTextEntry}
         multiline={multiline}
         onFocus={(e) => {
           setFocused(true);
@@ -44,9 +49,18 @@ export function Input({ label, hint, error, onDark, multiline, style, ...rest }:
           multiline ? styles.multiline : styles.single,
           // Fjerner browserens blå ramme på web
           { outlineStyle: 'none' } as object,
+          styles.flex,
           style,
         ]}
       />
+      {password ? (
+        <Pressable onPress={() => setVisible((v) => !v)} style={[styles.eye, { borderColor: lineColor }]} accessibilityRole="button" accessibilityLabel={visible ? 'Skjul adgangskode' : 'Vis adgangskode'}>
+          <Text variant="label" color={ink}>
+            {visible ? 'Skjul' : 'Vis'}
+          </Text>
+        </Pressable>
+      ) : null}
+      </View>
       {error ? (
         <Text variant="small" color={colors.danger} style={styles.hint}>
           {error}
@@ -62,6 +76,9 @@ export function Input({ label, hint, error, onDark, multiline, style, ...rest }:
 
 const styles = StyleSheet.create({
   wrap: { gap: 6 },
+  row: { flexDirection: 'row', alignItems: 'stretch' },
+  flex: { flex: 1 },
+  eye: { borderBottomWidth: border, justifyContent: 'center', paddingHorizontal: 8 },
   label: {},
   input: {
     fontFamily: fonts.regular,

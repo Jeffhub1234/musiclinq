@@ -34,7 +34,7 @@ export default function MessagesScreen() {
   useEffect(() => {
     if (!userId) return;
     const channel = supabase
-      .channel(`inbox-${userId}`)
+      .channel(`inbox-${userId}-${Math.random().toString(36).slice(2)}`)
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'conversations' }, load)
       .subscribe();
     return () => {

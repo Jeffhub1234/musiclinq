@@ -29,7 +29,7 @@ export function UnreadProvider({ children }: { children: React.ReactNode }) {
     }
     refresh();
     const channel = supabase
-      .channel(`unread-${userId}`)
+      .channel(`unread-${userId}-${Math.random().toString(36).slice(2)}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'conversations' }, () => refresh())
       .subscribe();
     return () => {

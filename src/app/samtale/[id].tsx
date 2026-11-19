@@ -66,7 +66,7 @@ export default function ConversationScreen() {
 
     // Nye beskeder i realtid
     const channel = supabase
-      .channel(`conv-${id}`)
+      .channel(`conv-${id}-${Math.random().toString(36).slice(2)}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `conversation_id=eq.${id}` }, (payload) => {
         const msg = payload.new as Message;
         setMessages((cur) => (cur.some((x) => x.id === msg.id) ? cur : [...cur, msg]));

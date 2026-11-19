@@ -37,7 +37,7 @@ export default function ResetScreen() {
 
   return (
     <AuthCard title="Vælg ny adgangskode">
-      <Input label="Ny adgangskode" value={pw} onChangeText={setPw} secureTextEntry autoComplete="new-password" placeholder="Mindst 6 tegn" onSubmitEditing={submit} />
+      <Input label="Ny adgangskode" value={pw} onChangeText={setPw} password autoComplete="new-password" placeholder="Mindst 6 tegn" onSubmitEditing={submit} />
       {error ? (
         <Text variant="mono" color={colors.danger}>
           → {error}

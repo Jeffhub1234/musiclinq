@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
-import { departmentByKey, genres as allGenres, priceUnitLabel, type DepartmentKey, type PriceUnit } from '@/constants/departments';
+import { departmentByKey, priceUnitLabel, type DepartmentKey, type PriceUnit } from '@/constants/departments';
 import { border, colors, fonts } from '@/constants/theme';
 import { useSession } from '@/lib/auth';
 import { formatDateDa, todayIso } from '@/lib/dates';
@@ -12,6 +12,7 @@ import type { Listing, ListingStatus, ListingType, PostalCode } from '@/lib/type
 import { Button } from './Button';
 import { Chip, ChipRow } from './Chip';
 import { ImagePickerField } from './ImagePickerField';
+import { GenrePicker } from '@/components/GenrePicker';
 import { Input } from './Input';
 import { SegmentedTabs } from './SegmentedTabs';
 import { Text } from './Text';
@@ -166,11 +167,7 @@ export function ListingForm({ existing, initialType, department: departmentProp 
         <Input label="Beskrivelse" value={description} onChangeText={setDescription} multiline maxLength={4000} placeholder={text.description} />
         <View style={styles.field}>
           <Text variant="label">Genrer (valgfrit)</Text>
-          <ChipRow>
-            {allGenres.map((g) => (
-              <Chip key={g} label={g} selected={genres.includes(g)} onPress={() => setGenres((cur) => (cur.includes(g) ? cur.filter((x) => x !== g) : [...cur, g]))} />
-            ))}
-          </ChipRow>
+          <GenrePicker value={genres} onChange={setGenres} />
         </View>
       </Step>
 

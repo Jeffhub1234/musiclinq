@@ -15,13 +15,16 @@ import { suggestUsername, usernameAvailable, usernameProblem } from '@/lib/usern
 export default function OnboardingScreen() {
   const router = useRouter();
   const { session, profile, refreshProfile } = useSession();
-  const [name, setName] = useState(profile?.name ?? '');
-  const [username, setUsername] = useState(profile?.username ?? suggestUsername(profile?.name ?? ''));
+  // Navnet fra "Opret profil" er allerede gemt – brug det, så man ikke skal skrive det igen
+  const startName = profile?.name || (session?.user.user_metadata?.name as string | undefined) || '';
+  const [name, setName] = useState(startName);
+  const [username, setUsername] = useState(profile?.username ?? suggestUsername(startName));
   const [usernameNote, setUsernameNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [usernameTouched, setUsernameTouched] = useState(!!profile?.username);
   const [headline, setHeadline] = useState(profile?.headline ?? '');
   const [postal, setPostal] = useState(profile?.postal_code ?? '');
   const [place, setPlace] = useState<PostalCode | null>(null);
+  const [postalUnknown, setPostalUnknown] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -64,6 +67,7 @@ export default function OnboardingScreen() {
     setPostal(text);
     const code = text.trim();
     const id = ++lookup.current;
+    setPostalUnknown(false);
     if (!/^\d{4}$/.test(code)) {
       setPlace(null);
       return;
@@ -75,7 +79,9 @@ export default function OnboardingScreen() {
       .maybeSingle()
       .then(({ data }) => {
         // Ignorér svar på en ældre indtastning
-        if (id === lookup.current) setPlace((data as PostalCode | null) ?? null);
+        if (id !== lookup.current) return;
+        setPlace((data as PostalCode | null) ?? null);
+        setPostalUnknown(!data);
       });
   }
 
@@ -85,7 +91,7 @@ export default function OnboardingScreen() {
     const problem = usernameProblem(username);
     if (problem) return setError(`Brugernavn: ${problem}`);
     if (!(await usernameAvailable(username, session.user.id))) return setError('Det brugernavn er optaget.');
-    if (postal.trim() && !place) return setError('Vi kender ikke det postnummer.');
+    if (postal.trim() && !place) return setError('Det postnummer findes ikke.');
 
     setBusy(true);
     setError('');
@@ -109,23 +115,23 @@ export default function OnboardingScreen() {
 
   return (
     <AuthCard title="Fortæl lidt om dig" sub="Det her står på din profil. Du kan altid ændre det.">
-      <Input label="Navn" value={name} onChangeText={onNameChange} placeholder="Dit navn" />
+      <Input label="Navn" value={name} onChangeText={onNameChange} placeholder="Dit navn" hint="Fra da du oprettede profilen. Ret det, hvis du vil." />
       <Input
-        label="Brugernavn"
+        label="Vælg dit brugernavn"
         value={username}
         onChangeText={onUsernameChange}
         placeholder="fx majalindholm"
         autoCapitalize="none"
         autoCorrect={false}
-        hint={usernameNote?.ok ? usernameNote.text : `Din profil får adressen musiclinq.me/p/${username || '…'}`}
+        hint={`${usernameNote?.ok ? 'Ledigt ✓ · ' : ''}Vi har lavet et forslag ud fra dit navn – skriv dit eget, hvis du vil. Din profil får adressen musiclinq.me/p/${username || '…'}`}
         error={usernameNote && !usernameNote.ok ? usernameNote.text : undefined}
       />
       <Input
-        label="Hvad laver du?"
+        label="Hvad laver du? (valgfrit)"
         value={headline}
         onChangeText={setHeadline}
         placeholder="Fx guitarist, sangunderviser, producer"
-        hint="Kort – det står under dit navn."
+        hint="Kort – det står under dit navn. Du kan springe det over."
       />
       <Input
         label="Postnummer"
@@ -135,6 +141,7 @@ export default function OnboardingScreen() {
         keyboardType="number-pad"
         maxLength={4}
         hint={place ? `${place.city} · ${place.region}` : 'Valgfrit. Bruges til at vise, hvor du er.'}
+        error={postalUnknown ? 'Det postnummer findes ikke.' : undefined}
       />
       {error ? (
         <Text variant="mono" color={colors.danger}>

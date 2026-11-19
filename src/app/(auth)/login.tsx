@@ -50,7 +50,7 @@ export default function LoginScreen() {
         value={password}
         onChangeText={setPassword}
         placeholder="••••••••"
-        secureTextEntry
+        password
         autoComplete="current-password"
         textContentType="password"
         onSubmitEditing={submit}

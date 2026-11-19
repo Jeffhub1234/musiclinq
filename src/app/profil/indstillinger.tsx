@@ -84,8 +84,8 @@ export default function SettingsScreen() {
       </Section>
 
       <Section title="Skift adgangskode">
-        <Input label="Ny adgangskode" value={pw} onChangeText={setPw} secureTextEntry autoComplete="new-password" placeholder="Mindst 6 tegn" />
-        <Input label="Gentag" value={pw2} onChangeText={setPw2} secureTextEntry autoComplete="new-password" />
+        <Input label="Ny adgangskode" value={pw} onChangeText={setPw} password autoComplete="new-password" placeholder="Mindst 6 tegn" />
+        <Input label="Gentag" value={pw2} onChangeText={setPw2} password autoComplete="new-password" />
         {pwMsg ? (
           <Text variant="mono" color={pwMsg.ok ? colors.green : colors.danger}>
             → {pwMsg.text}
