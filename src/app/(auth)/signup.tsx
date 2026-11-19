@@ -1,12 +1,13 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AuthCard, AuthLink } from '@/components/AuthCard';
 import { Button } from '@/components/Button';
 import { Input } from '@/components/Input';
 import { Text } from '@/components/Text';
-import { colors } from '@/constants/theme';
+import { PRIVACY_VERSION } from '@/constants/privacy';
+import { border, colors, fonts } from '@/constants/theme';
 import { authErrorMessage } from '@/lib/auth';
 import { logEvent } from '@/lib/events';
 import { supabase } from '@/lib/supabase';
@@ -20,19 +21,22 @@ export default function SignupScreen() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [checkMail, setCheckMail] = useState(false);
+  const [accepted, setAccepted] = useState(false);
 
   async function submit() {
     if (!name.trim()) return setError('Skriv dit navn.');
     if (!email.trim()) return setError('Skriv din e-mail.');
     if (password.length < 6) return setError('Adgangskoden skal være mindst 6 tegn.');
     if (password !== password2) return setError('De to adgangskoder er ikke ens.');
+    if (!accepted) return setError('Sæt flueben ved privatlivspolitikken for at oprette en profil.');
 
     setBusy(true);
     setError('');
     const { data, error } = await supabase.auth.signUp({
       email: email.trim(),
       password,
-      options: { data: { name: name.trim() } },
+      // Hvornår og hvilken version af privatlivspolitikken der er accepteret, gemmes på brugeren
+      options: { data: { name: name.trim(), privacy_version: PRIVACY_VERSION, privacy_accepted_at: new Date().toISOString() } },
     });
     setBusy(false);
     if (error) return setError(authErrorMessage(error));
@@ -92,13 +96,17 @@ export default function SignupScreen() {
           → {error}
         </Text>
       ) : null}
-      <Button title="Opret profil" onPress={submit} loading={busy} full />
-      <Text variant="small">
-        Ved at oprette en profil accepterer du, at vi gemmer dine oplysninger, så længe du har en profil.{' '}
-        <Text variant="small" style={styles.link} onPress={() => router.push('/privatliv')}>
-          Læs privatlivspolitikken
+      <Pressable onPress={() => setAccepted((v) => !v)} style={styles.check} accessibilityRole="checkbox" accessibilityState={{ checked: accepted }}>
+        <View style={[styles.box, accepted && styles.boxOn]}>{accepted ? <Text style={styles.boxMark}>✓</Text> : null}</View>
+        <Text variant="small" style={styles.flex}>
+          Jeg har læst{' '}
+          <Text variant="small" style={styles.link} onPress={() => router.push('/privatliv')}>
+            privatlivspolitikken
+          </Text>{' '}
+          og accepterer, at Musiclinq gemmer mine oplysninger, så længe jeg har en profil. Jeg er mindst 15 år.
         </Text>
-      </Text>
+      </Pressable>
+      <Button title="Opret profil" onPress={submit} loading={busy} full />
       <View style={styles.links}>
         <AuthLink href="/login">Har du allerede en profil? Log ind</AuthLink>
       </View>
@@ -108,5 +116,10 @@ export default function SignupScreen() {
 
 const styles = StyleSheet.create({
   link: { textDecorationLine: 'underline' },
+  flex: { flex: 1 },
+  check: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  box: { width: 22, height: 22, borderWidth: border, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
+  boxOn: { backgroundColor: colors.ink },
+  boxMark: { color: colors.paper, fontFamily: fonts.bold, fontSize: 13, lineHeight: 15 },
   links: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 },
 });
