@@ -116,7 +116,7 @@ begin
   select * into l from public.listings where id = c.listing_id;
   if l.id is null or l.profile_id <> me then raise exception 'Kun ejeren af opslaget kan acceptere tilbuddet'; end if;
   if m.sender_id is null then raise exception 'Den anden part har slettet sin profil'; end if;
-  if exists (select 1 from public.agreements x where x.conversation_id = c.id and x.status = 'accepted' and x.price = coalesce(price, m.offer_price)
+  if exists (select 1 from public.agreements x where x.conversation_id = c.id and x.status = 'accepted' and x.price = coalesce(accept_offer.price, m.offer_price)
              and x.created_at > m.created_at) then
     raise exception 'Tilbuddet er allerede accepteret';
   end if;
@@ -126,8 +126,8 @@ begin
   if from_time is not null and to_time is not null and to_time <= from_time then raise exception 'Sluttidspunktet skal være efter starttidspunktet'; end if;
 
   insert into public.agreements (conversation_id, listing_id, buyer_id, seller_id, proposed_by, title, description, price, date, start_time, end_time, status)
-  values (c.id, l.id, me, m.sender_id, m.sender_id, coalesce(nullif(btrim(title), ''), l.title), coalesce(btrim(description), ''),
-          coalesce(price, m.offer_price), on_date, from_time, to_time, 'accepted')
+  values (c.id, l.id, me, m.sender_id, m.sender_id, coalesce(nullif(btrim(accept_offer.title), ''), l.title), coalesce(btrim(accept_offer.description), ''),
+          coalesce(accept_offer.price, m.offer_price), on_date, from_time, to_time, 'accepted')
   returning * into a;
 
   perform public.agreement_message(a, me, 'Tilbud accepteret: ' || a.title);
