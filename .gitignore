@@ -41,3 +41,6 @@ example
 # generated native folders
 /ios
 /android
+
+# testbrugere til npm run test:db
+.env.test
