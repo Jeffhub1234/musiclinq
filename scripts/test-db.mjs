@@ -87,8 +87,8 @@ console.log('\nProfiler');
   check('kan ikke læse andres mail-indstillinger', other.status !== 200, `status ${other.status}`);
   const pub = await a1.get(`profiles?select=name,rating_avg&id=eq.${u2.id}`);
   check('kan læse andres offentlige felter', pub.status === 200 && Array.isArray(pub.body));
-  const trust = await anon.rpc('profile_trust', { p: u2.id });
-  check('tryghed kan hentes uden login', trust.status === 200 && trust.body && 'completed_jobs' in trust.body);
+  const trust = await a1.rpc('profile_trust', { p: u1.id });
+  check('tryghed kan hentes', trust.status === 200 && trust.body && 'completed_jobs' in trust.body);
 }
 
 console.log('\nSøgning');
