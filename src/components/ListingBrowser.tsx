@@ -5,6 +5,7 @@ import { ActivityIndicator, Pressable, StyleSheet, TextInput, useWindowDimension
 import { departments, regions, type DepartmentKey } from '@/constants/departments';
 import { border, colors, fonts } from '@/constants/theme';
 import { useSession } from '@/lib/auth';
+import { logEvent } from '@/lib/events';
 import { supabase } from '@/lib/supabase';
 import type { FeedListing, ListingType } from '@/lib/types';
 
@@ -56,6 +57,7 @@ export function ListingBrowser({ department, placeholder }: Props) {
   const [hasMore, setHasMore] = useState(false);
   const [error, setError] = useState('');
   const request = useRef(0);
+  const logTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Vent lidt med at søge, mens man skriver
   useEffect(() => {
@@ -105,6 +107,14 @@ export function ListingBrowser({ department, placeholder }: Props) {
     }
     const list = (data as FeedListing[]) ?? [];
     setRows((cur) => (offset === 0 ? list : [...cur, ...list]));
+    // Anonym statistik over søgninger – især dem uden resultat viser, hvad folk mangler
+    // Logges først, når man har stoppet med at skrive i 1,5 sekund, så delord ikke tæller med
+    if (logTimer.current) clearTimeout(logTimer.current);
+    if (offset === 0 && debounced.length >= 2) {
+      const q = debounced;
+      const count = list.length;
+      logTimer.current = setTimeout(() => logEvent('search', { department: activeDept, query: q, results: count }), 1500);
+    }
     setHasMore(list.length === PAGE);
   }
 

@@ -20,6 +20,7 @@ import { formatDateDa } from '@/lib/dates';
 import { useFavorites } from '@/lib/favorites';
 import { formatPlace, formatPrice, isExpired, statusLabel, timeAgo, typeLabel } from '@/lib/listings';
 import { startConversation } from '@/lib/messages';
+import { logEvent } from '@/lib/events';
 import { supabase } from '@/lib/supabase';
 import { fetchTrust, trustLevel, type Trust } from '@/lib/trust';
 import type { FeedListing } from '@/lib/types';
@@ -49,6 +50,7 @@ export default function ListingScreen() {
       .then(async ({ data }) => {
         if (!active) return;
         setListing((data as FeedListing | null) ?? null);
+        if (data) logEvent('listing_view', { department: (data as FeedListing).department, listingId: (data as FeedListing).id });
         if (data) {
           const ownerId = (data as FeedListing).profile_id;
           const [extra, t] = await Promise.all([fetchOwnerExtra(ownerId), fetchTrust(ownerId)]);
@@ -87,6 +89,7 @@ export default function ListingScreen() {
   const firstName = listing.owner_name.split(' ')[0] ?? listing.owner_name;
 
   async function contact() {
+    logEvent('contact_click', { department: listing!.department, listingId: listing!.id });
     if (!session) return router.push('/login');
     if (listing!.type === 'request') {
       setShowOffer(true);

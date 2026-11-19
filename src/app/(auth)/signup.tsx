@@ -8,6 +8,7 @@ import { Input } from '@/components/Input';
 import { Text } from '@/components/Text';
 import { colors } from '@/constants/theme';
 import { authErrorMessage } from '@/lib/auth';
+import { logEvent } from '@/lib/events';
 import { supabase } from '@/lib/supabase';
 
 export default function SignupScreen() {
@@ -35,6 +36,7 @@ export default function SignupScreen() {
     });
     setBusy(false);
     if (error) return setError(authErrorMessage(error));
+    logEvent('signup');
 
     // Uden session skal e-mailen bekræftes først
     if (!data.session) {
@@ -91,7 +93,12 @@ export default function SignupScreen() {
         </Text>
       ) : null}
       <Button title="Opret profil" onPress={submit} loading={busy} full />
-      <Text variant="small">Ved at oprette en profil accepterer du, at vi gemmer dine oplysninger, så længe du har en profil.</Text>
+      <Text variant="small">
+        Ved at oprette en profil accepterer du, at vi gemmer dine oplysninger, så længe du har en profil.{' '}
+        <Text variant="small" style={styles.link} onPress={() => router.push('/privatliv')}>
+          Læs privatlivspolitikken
+        </Text>
+      </Text>
       <View style={styles.links}>
         <AuthLink href="/login">Har du allerede en profil? Log ind</AuthLink>
       </View>
@@ -100,5 +107,6 @@ export default function SignupScreen() {
 }
 
 const styles = StyleSheet.create({
+  link: { textDecorationLine: 'underline' },
   links: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 },
 });

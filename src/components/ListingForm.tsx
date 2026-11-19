@@ -13,6 +13,7 @@ import { Button } from './Button';
 import { Chip, ChipRow } from './Chip';
 import { ImagePickerField } from './ImagePickerField';
 import { confirmAsync } from '@/lib/confirm';
+import { logEvent } from '@/lib/events';
 import { pathFromPublicUrl, removeFile } from '@/lib/upload';
 import { isVideoUrl } from '@/lib/video';
 
@@ -150,6 +151,7 @@ export function ListingForm({ existing, initialType, department: departmentProp 
     if (res.error || !res.data) return setError(res.error?.message?.startsWith('Du ') ? res.error.message : 'Kunne ikke gemme opslaget. Prøv igen.');
     // Billeder, der er fjernet under redigering, slettes nu, hvor ændringen er gemt
     if (existing) removeListingImages((existing.images ?? []).filter((u) => !images.includes(u)));
+    if (!existing) logEvent('listing_created', { department: dept.key, listingId: res.data.id });
     router.replace({ pathname: '/o/[id]', params: { id: res.data.id } });
   }
 

@@ -91,6 +91,14 @@ console.log('\nProfiler');
   check('tryghed kan hentes', trust.status === 200 && trust.body && 'completed_jobs' in trust.body);
 }
 
+console.log('\nStatistik');
+{
+  const ev = await anon.rpc('log_event', { p_event: 'search', p_department: 'band', p_query: 'automatisk test', p_results: 0 });
+  check('anonym hændelse kan logges uden login', ev.status === 204 || ev.status === 200, `status ${ev.status}`);
+  const read = await anon.get('events?select=id&limit=1');
+  check('hændelsesloggen kan ikke læses af klienter', read.status !== 200 || (Array.isArray(read.body) && read.body.length === 0));
+}
+
 console.log('\nSøgning');
 {
   const s = await anon.rpc('search_listing_ids', { q: 'zzzqqqxxx' });
