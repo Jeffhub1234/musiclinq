@@ -99,6 +99,18 @@ console.log('\nStatistik');
   check('hændelsesloggen kan ikke læses af klienter', read.status !== 200 || (Array.isArray(read.body) && read.body.length === 0));
 }
 
+console.log('\nFejlrapporter');
+{
+  const r = await fetch(`${URL_}/rest/v1/feedback`, {
+    method: 'POST',
+    headers: { apikey: KEY, Authorization: `Bearer ${u1.token}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+    body: JSON.stringify({ kind: 'andet', message: 'Automatisk test – kan slettes', page: '/test', platform: 'test' }),
+  });
+  check('en bruger kan sende en fejlrapport', r.status === 201, `status ${r.status}`);
+  const read = await a2.get('feedback?select=id&limit=1');
+  check('almindelige brugere kan ikke læse fejlrapporter', read.status !== 200 || (Array.isArray(read.body) && read.body.length === 0));
+}
+
 console.log('\nSøgning');
 {
   const s = await anon.rpc('search_listing_ids', { q: 'zzzqqqxxx' });

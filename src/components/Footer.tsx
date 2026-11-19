@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { usePathname, useRouter } from 'expo-router';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { colors, fonts, maxWidth, pagePadding } from '@/constants/theme';
@@ -8,6 +8,7 @@ import { Text } from './Text';
 // Stort MUSICLINQ-logo på tværs af bunden + copyright
 export function Footer() {
   const router = useRouter();
+  const pathname = usePathname();
   const { width } = useWindowDimensions();
   const inner = Math.min(width, maxWidth + pagePadding * 2) - pagePadding * 2;
   // Ordet fylder ca. 4,15 gange skriftstørrelsen (målt i browseren) – lidt luft til forskelle mellem platforme
@@ -24,6 +25,10 @@ export function Footer() {
             © 2026 Musiclinq ·{' '}
             <Text variant="label" color={colors.soft} style={styles.link} onPress={() => router.push('/privatliv')}>
               Privatlivspolitik
+            </Text>
+            {' · '}
+            <Text variant="label" color={colors.soft} style={styles.link} onPress={() => router.push({ pathname: '/feedback', params: { fra: pathname } })}>
+              Rapportér en fejl
             </Text>
           </Text>
           <Text variant="label" color={colors.yellow}>

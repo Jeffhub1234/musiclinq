@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
+import { FeedbackAdmin } from '@/components/FeedbackAdmin';
 import { PageHead } from '@/components/PageHead';
 import { Screen } from '@/components/Screen';
 import { SegmentedTabs } from '@/components/SegmentedTabs';
@@ -36,6 +37,7 @@ export default function AdminScreen() {
   const [filter, setFilter] = useState<'open' | 'resolved'>('open');
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState('');
+  const [section, setSection] = useState<'reports' | 'feedback'>('reports');
 
   const load = useCallback(() => {
     supabase
@@ -74,6 +76,17 @@ export default function AdminScreen() {
   return (
     <Screen contentStyle={styles.content}>
       <PageHead title="Admin" />
+      <SegmentedTabs
+        segments={[
+          { key: 'reports', label: 'Rapporteret indhold' },
+          { key: 'feedback', label: 'Fejl og forslag' },
+        ]}
+        value={section}
+        onChange={setSection}
+      />
+      {section === 'feedback' ? <FeedbackAdmin /> : null}
+      {section === 'reports' ? (
+      <>
       <Text variant="small">
         Her står det, brugerne har rapporteret. Se indholdet, skjul det, hvis det bryder reglerne, og markér sagen som færdig, når du har taget stilling.
       </Text>
@@ -129,6 +142,8 @@ export default function AdminScreen() {
           </View>
         </View>
       ))}
+      </>
+      ) : null}
     </Screen>
   );
 }
