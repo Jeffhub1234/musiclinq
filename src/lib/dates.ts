@@ -31,3 +31,9 @@ export function formatDateDa(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number);
   return `${d}. ${monthNames[(m ?? 1) - 1]} ${y}`;
 }
+
+/** Læg et antal dage til en YYYY-MM-DD-dato */
+export function addDaysIso(iso: string, days: number): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  return isoDate(new Date(y!, (m ?? 1) - 1, (d ?? 1) + days));
+}

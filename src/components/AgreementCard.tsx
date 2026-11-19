@@ -39,6 +39,7 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
   const [reason, setReason] = useState('');
   const [rating, setRating] = useState(0);
   const [reviewText, setReviewText] = useState('');
+  const [notice, setNotice] = useState('');
 
   const role = myRole(a, me);
   const proposedByMe = a.proposed_by === me;
@@ -46,11 +47,13 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
   const theirDone = role === 'buyer' ? a.seller_done_at : a.buyer_done_at;
   const first = otherName.split(' ')[0] ?? otherName;
 
-  async function run(fn: () => Promise<unknown>) {
+  async function run(fn: () => Promise<unknown>, done?: string) {
     setBusy(true);
     setError('');
     try {
       await fn();
+      setCancelling(false);
+      if (done) setNotice(done);
       onChanged();
     } catch (e) {
       setError(agreementError(e));
@@ -78,8 +81,17 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
         <Text style={styles.title}>{a.title}</Text>
         <View style={styles.facts}>
           <Fact label="Pris" value={a.price != null ? `${kr.format(a.price)} kr.` : 'Aftales'} />
-          <Fact label="Dato" value={a.date ? formatDateDa(a.date) + (a.start_time ? ' · ' + formatTimeRange(a.start_time, a.end_time) : '') : 'Ikke sat'} />
+          <Fact
+            label={a.lesson_count > 1 ? 'Første lektion' : 'Dato'}
+            value={a.date ? formatDateDa(a.date) + (a.start_time ? ' · ' + formatTimeRange(a.start_time, a.end_time) : '') : 'Ikke sat'}
+          />
+          {a.lesson_count > 1 ? <Fact label="Lektioner" value={`${a.lesson_count} · hver uge`} /> : null}
         </View>
+        {notice ? (
+          <View style={styles.notice}>
+            <Text style={styles.noticeText}>✓ {notice}</Text>
+          </View>
+        ) : null}
         {a.description ? <Text style={styles.desc}>{a.description}</Text> : null}
         <Text variant="small">Betaling aftaler I selv – Musiclinq holder ikke på pengene.</Text>
 
@@ -100,7 +112,7 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
             <Text variant="small">
               {myDone && !theirDone ? `Du har markeret den som udført. Venter på ${first}.` : null}
               {!myDone && theirDone ? `${first} har markeret den som udført.` : null}
-              {!myDone && !theirDone ? 'Tryk “Markér som udført”, når arbejdet er lavet. Når I begge har gjort det, kan I anmelde hinanden.' : null}
+              {!myDone && !theirDone ? 'Tryk “Markér som udført”, når arbejdet er lavet. Når I begge har gjort det, kan køberen skrive en anmeldelse.' : null}
             </Text>
             {!myDone ? (
               <View style={styles.actions}>
@@ -122,7 +134,13 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
           <View style={styles.sub}>
             <Input label="Begrundelse (valgfri)" value={reason} onChangeText={setReason} placeholder="Fx “datoen passer ikke alligevel”" />
             <View style={styles.actions}>
-              <Button title="Annullér aftalen" size="sm" variant="ghost" onPress={() => run(() => cancelAgreement(a.id, reason))} loading={busy} />
+              <Button
+                title="Annullér aftalen"
+                size="sm"
+                variant="ghost"
+                onPress={() => run(() => cancelAgreement(a.id, reason), `Aftalen er annulleret. ${first} har fået besked her i samtalen og på mail.`)}
+                loading={busy}
+              />
               <Pressable onPress={() => setCancelling(false)}>
                 <Text variant="mono" style={styles.link}>
                   Fortryd
@@ -133,12 +151,14 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
         ) : null}
 
         {/* Gennemført: anmeld */}
-        {a.status === 'completed' && !reviewed ? (
+        {/* Kun køberen anmelder den, der har udført arbejdet */}
+        {a.status === 'completed' && role === 'seller' ? <Text variant="small">Aftalen er gennemført. {first} kan nu skrive en anmeldelse af dig.</Text> : null}
+        {a.status === 'completed' && role === 'buyer' && !reviewed ? (
           <View style={styles.sub}>
             <Text style={styles.subTitle}>Anmeld {first}</Text>
             <Stars value={rating} onChange={setRating} size={30} />
             <Input label="Hvordan gik det?" value={reviewText} onChangeText={setReviewText} multiline placeholder="Skriv et par linjer, andre kan bruge." />
-            <Text variant="small">Din anmeldelse vises, når {first} også har anmeldt – eller efter 14 dage.</Text>
+            <Text variant="small">Din anmeldelse vises på {first}s profil med det samme.</Text>
             <Button
               title="Send anmeldelse"
               size="sm"
@@ -147,7 +167,7 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
             />
           </View>
         ) : null}
-        {a.status === 'completed' && reviewed ? <Text variant="small">Tak for din anmeldelse ✓</Text> : null}
+        {a.status === 'completed' && role === 'buyer' && reviewed ? <Text variant="small">Tak for din anmeldelse ✓</Text> : null}
 
         {error ? (
           <Text variant="mono" color={colors.danger}>
@@ -181,4 +201,6 @@ const styles = StyleSheet.create({
   link: { textDecorationLine: 'underline', color: colors.muted },
   sub: { gap: 10, borderTopWidth: 1, borderTopColor: colors.soft, paddingTop: 12 },
   subTitle: { fontFamily: fonts.bold },
+  notice: { backgroundColor: colors.green, padding: 10 },
+  noticeText: { color: colors.paper, fontFamily: fonts.bold },
 });

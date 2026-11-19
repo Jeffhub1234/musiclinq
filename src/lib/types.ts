@@ -169,6 +169,8 @@ export type Agreement = {
   date: string | null;
   start_time: string | null;
   end_time: string | null;
+  /** Antal lektioner (samme tid hver uge fra date) */
+  lesson_count: number;
   status: AgreementStatus;
   buyer_done_at: string | null;
   seller_done_at: string | null;
@@ -205,6 +207,8 @@ export type ScheduleRow = {
   start_time: string | null;
   end_time: string | null;
   status: AgreementStatus;
+  lesson_no: number;
+  lesson_count: number;
   my_role: 'buyer' | 'seller';
   other_name: string;
   department: import('@/constants/departments').DepartmentKey | null;

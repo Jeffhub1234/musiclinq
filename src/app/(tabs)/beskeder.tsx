@@ -1,6 +1,6 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
 import { LoginPrompt } from '@/components/LoginPrompt';
@@ -17,6 +17,7 @@ export default function MessagesScreen() {
   const { session } = useSession();
   const userId = session?.user.id;
   const [rows, setRows] = useState<ConversationRow[] | null>(null);
+  const [query, setQuery] = useState('');
 
   const load = useCallback(() => {
     if (!userId) return;
@@ -42,6 +43,9 @@ export default function MessagesScreen() {
     };
   }, [userId, load]);
 
+  const q = query.trim().toLowerCase();
+  const shown = (rows ?? []).filter((c) => !q || c.other_name.toLowerCase().includes(q) || (c.listing_title ?? '').toLowerCase().includes(q));
+
   if (!session) {
     return (
       <Screen>
@@ -58,15 +62,25 @@ export default function MessagesScreen() {
       <Text variant="h1" style={styles.title}>
         Beskeder
       </Text>
+      {rows?.length ? (
+        <TextInput
+          value={query}
+          onChangeText={setQuery}
+          placeholder="Søg efter en person eller et opslag"
+          placeholderTextColor={colors.placeholder}
+          style={[styles.search, { outlineStyle: 'none' } as object]}
+        />
+      ) : null}
       {rows === null ? <ActivityIndicator color={colors.ink} /> : null}
       {rows?.length === 0 ? (
         <View style={styles.empty}>
           <Text variant="small">Ingen samtaler endnu. Skriv til nogen fra et opslag eller en profil, så dukker samtalen op her.</Text>
         </View>
       ) : null}
-      {rows?.length ? (
+      {rows?.length && shown.length === 0 ? <Text variant="small">Ingen samtaler passer på “{query}”.</Text> : null}
+      {shown.length ? (
         <View style={styles.list}>
-          {rows.map((c) => (
+          {shown.map((c) => (
             <Pressable
               key={c.id}
               onPress={() => router.push({ pathname: '/samtale/[id]', params: { id: c.id } })}
@@ -104,6 +118,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1, gap: 2 },
   content: { maxWidth: 720 },
   title: { marginBottom: 16 },
+  search: { borderWidth: border, borderColor: colors.ink, backgroundColor: colors.card, paddingHorizontal: 12, minHeight: 46, fontFamily: fonts.regular, fontSize: 17, color: colors.ink, marginBottom: 12 },
   empty: { borderWidth: border, borderStyle: 'dashed', borderColor: colors.muted, padding: 16 },
   list: { borderWidth: border, borderColor: colors.ink, backgroundColor: colors.card },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderBottomWidth: 1, borderBottomColor: colors.soft },

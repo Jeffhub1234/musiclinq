@@ -7,7 +7,7 @@ import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Chip, ChipRow } from '@/components/Chip';
 import { ImageGallery } from '@/components/ImageGallery';
-import { OfferForm, OffersList } from '@/components/Offers';
+import { InquiriesList, OfferForm } from '@/components/Offers';
 import { fetchOwnerExtra, OwnerCard, type OwnerExtra } from '@/components/OwnerCard';
 import { ReportButton } from '@/components/ReportButton';
 import { Container, Screen } from '@/components/Screen';
@@ -191,7 +191,7 @@ export default function ListingScreen() {
         <View style={[styles.main, wide && styles.mainWide]}>
           {!wide ? action : null}
 
-          {own && listing.type === 'request' ? <OffersList listingId={listing.id} /> : null}
+          {own ? <InquiriesList listingId={listing.id} isRequest={listing.type === 'request'} /> : null}
 
           {/* Det vigtigste først: hvad man får (eller hvad der søges) */}
           <View style={styles.facts}>

@@ -24,6 +24,7 @@ export function proposeAgreement(input: {
   date: string | null;
   startTime?: string | null;
   endTime?: string | null;
+  lessons?: number;
 }) {
   return rpc('propose_agreement', {
     conv: input.conversationId,
@@ -34,6 +35,7 @@ export function proposeAgreement(input: {
     on_date: input.date,
     from_time: input.startTime ?? null,
     to_time: input.endTime ?? null,
+    lessons: input.lessons ?? 1,
   }) as Promise<string>;
 }
 

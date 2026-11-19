@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { border, colors, fonts } from '@/constants/theme';
 import { formatClock, sendOffer, startConversation } from '@/lib/messages';
 import { supabase } from '@/lib/supabase';
-import type { OfferRow } from '@/lib/types';
+import type { ConversationRow, OfferRow } from '@/lib/types';
 
 import { Avatar } from './Avatar';
 import { Button } from './Button';
@@ -139,3 +139,69 @@ const styles = StyleSheet.create({
   body: { marginTop: 6 },
   reply: { marginTop: 8 },
 });
+
+type Inquiry = ConversationRow & { offer_price: number | null };
+
+// Alle, der har skrevet om et opslag – med deres tilbud, hvis de har sendt et. Kun for ejeren.
+export function InquiriesList({ listingId, isRequest }: { listingId: string; isRequest: boolean }) {
+  const router = useRouter();
+  const [rows, setRows] = useState<Inquiry[] | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      supabase.from('my_conversations').select('*').eq('listing_id', listingId).not('last_message_at', 'is', null).order('last_message_at', { ascending: false }),
+      supabase.from('listing_offers').select('conversation_id, offer_price, created_at').eq('listing_id', listingId).order('created_at', { ascending: false }),
+    ]).then(([{ data: convs }, { data: offers }]) => {
+      if (!active) return;
+      const latest = new Map<string, number>();
+      for (const o of (offers as { conversation_id: string; offer_price: number }[]) ?? []) if (!latest.has(o.conversation_id)) latest.set(o.conversation_id, o.offer_price);
+      setRows(((convs as ConversationRow[]) ?? []).map((c) => ({ ...c, offer_price: latest.get(c.id) ?? null })));
+    });
+    return () => {
+      active = false;
+    };
+  }, [listingId]);
+
+  if (rows === null) return null;
+
+  return (
+    <View style={styles.list}>
+      <Text variant="h3">
+        {isRequest ? 'Tilbud og henvendelser' : 'Henvendelser'} · {rows.length}
+      </Text>
+      {rows.length === 0 ? (
+        <View style={styles.empty}>
+          <Text variant="small">
+            {isRequest ? 'Ingen har sendt tilbud endnu.' : 'Ingen har skrevet endnu.'} Når nogen gør, dukker de op her og i Beskeder.
+          </Text>
+        </View>
+      ) : (
+        rows.map((c) => (
+          <Pressable
+            key={c.id}
+            onPress={() => router.push({ pathname: '/samtale/[id]', params: { id: c.id } })}
+            style={({ hovered }: { hovered?: boolean }) => [styles.offer, hovered && styles.offerHover]}>
+            <Avatar name={c.other_name} url={c.other_avatar_url} size={44} />
+            <View style={styles.flex}>
+              <View style={styles.offerTop}>
+                <Text style={styles.name} numberOfLines={1}>
+                  {c.other_name}
+                  {c.unread ? '  ●' : ''}
+                </Text>
+                {c.offer_price != null ? <Text style={styles.price}>Tilbud: {kr.format(c.offer_price)} kr.</Text> : null}
+              </View>
+              <Text variant="small">{c.last_message_at ? formatClock(c.last_message_at) : ''}</Text>
+              <Text numberOfLines={2} style={styles.body}>
+                {c.last_message_preview}
+              </Text>
+              <Text variant="label" color={colors.accent} style={styles.reply}>
+                Åbn samtalen →
+              </Text>
+            </View>
+          </Pressable>
+        ))
+      )}
+    </View>
+  );
+}

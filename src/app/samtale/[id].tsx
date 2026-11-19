@@ -1,21 +1,36 @@
+import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AgreementCard } from '@/components/AgreementCard';
-import { AgreementForm, type AgreementDefaults } from '@/components/AgreementForm';
+import { AgreementForm, type AgreementDefaults, type ListingContext } from '@/components/AgreementForm';
 import { Avatar } from '@/components/Avatar';
 import { Text } from '@/components/Text';
-import { border, colors, fonts, maxWidth, pagePadding } from '@/constants/theme';
+import { departmentByKey } from '@/constants/departments';
+import { border, colors, fonts, pagePadding } from '@/constants/theme';
 import { useSession } from '@/lib/auth';
-import { typeLabel } from '@/lib/listings';
-import { formatClock, markRead, sendText } from '@/lib/messages';
+import { formatPrice, typeLabel } from '@/lib/listings';
+import { markRead, sendText } from '@/lib/messages';
 import { supabase } from '@/lib/supabase';
-import type { Agreement, ConversationRow, Message } from '@/lib/types';
+import type { Agreement, ConversationRow, FeedListing, Message } from '@/lib/types';
 import { useUnread } from '@/lib/unread';
 
 const kr = new Intl.NumberFormat('da-DK', { maximumFractionDigits: 0 });
+const CHAT_WIDTH = 760;
+
+function dayLabel(iso: string): string {
+  const d = new Date(iso);
+  const today = new Date();
+  const yesterday = new Date();
+  yesterday.setDate(today.getDate() - 1);
+  if (d.toDateString() === today.toDateString()) return 'I dag';
+  if (d.toDateString() === yesterday.toDateString()) return 'I går';
+  return d.toLocaleDateString('da-DK', { weekday: 'long', day: 'numeric', month: 'long' });
+}
+
+const clock = (iso: string) => new Date(iso).toLocaleTimeString('da-DK', { hour: '2-digit', minute: '2-digit' });
 
 export default function ConversationScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -26,6 +41,7 @@ export default function ConversationScreen() {
   const me = session?.user.id;
 
   const [conv, setConv] = useState<ConversationRow | null | undefined>(undefined);
+  const [listing, setListing] = useState<FeedListing | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
@@ -45,6 +61,11 @@ export default function ConversationScreen() {
     }
   }, [id, me]);
 
+  const reloadMessages = useCallback(async () => {
+    const { data } = await supabase.from('messages').select('*').eq('conversation_id', id).order('created_at');
+    if (data) setMessages(data as Message[]);
+  }, [id]);
+
   useEffect(() => {
     if (!me) return;
     let active = true;
@@ -55,10 +76,15 @@ export default function ConversationScreen() {
         supabase.from('messages').select('*').eq('conversation_id', id).order('created_at'),
       ]);
       if (!active) return;
-      setConv((c as ConversationRow | null) ?? null);
+      const row = (c as ConversationRow | null) ?? null;
+      setConv(row);
       setMessages((m as Message[]) ?? []);
+      if (row?.listing_id) {
+        const { data: l } = await supabase.from('listings_feed').select('*').eq('id', row.listing_id).maybeSingle();
+        if (active) setListing((l as FeedListing | null) ?? null);
+      }
       await loadAgreements();
-      if (c) {
+      if (row) {
         await markRead(id);
         refreshUnread();
       }
@@ -90,9 +116,7 @@ export default function ConversationScreen() {
     try {
       await sendText(id, me, body);
       setText('');
-      // Realtid tilføjer beskeden; hent for en sikkerheds skyld, hvis den ikke kommer
-      const { data } = await supabase.from('messages').select('*').eq('conversation_id', id).order('created_at');
-      if (data) setMessages(data as Message[]);
+      await reloadMessages();
     } catch {
       setError('Beskeden blev ikke sendt. Prøv igen.');
     } finally {
@@ -125,60 +149,100 @@ export default function ConversationScreen() {
     );
   }
 
+  const first = conv.other_name.split(' ')[0] ?? conv.other_name;
+  const dept = listing ? departmentByKey[listing.department] : null;
+  // Rolle og pris i aftaleformularen følger opslaget
+  const listingContext: ListingContext | null = listing
+    ? {
+        priceText: formatPrice(listing).replace(/^Budget: /, ''),
+        unitPrice: listing.price,
+        lessons: listing.department === 'undervisning',
+        myRole: (listing.profile_id === me) === (listing.type === 'offer') ? 'seller' : 'buyer',
+      }
+    : null;
+
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      {/* Top: tilbage, den anden person, evt. opslaget */}
+      {/* Top: tilbage og den anden person */}
       <View style={[styles.header, { paddingTop: Platform.OS === 'web' ? 14 : insets.top + 10 }]}>
         <View style={styles.headerInner}>
-          <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/beskeder'))} hitSlop={10}>
+          <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/beskeder'))} hitSlop={10} accessibilityLabel="Tilbage">
             <Text variant="label" color={colors.paper}>
-              ←
+              ← Beskeder
             </Text>
           </Pressable>
           <Pressable
             style={styles.who}
             disabled={!conv.other_username}
             onPress={() => router.push({ pathname: '/p/[username]', params: { username: conv.other_username! } })}>
-            <Avatar name={conv.other_name} url={conv.other_avatar_url} size={36} />
-            <Text style={styles.whoName} numberOfLines={1}>
-              {conv.other_name}
-            </Text>
+            <Avatar name={conv.other_name} url={conv.other_avatar_url} size={38} />
+            <View style={styles.flexShrink}>
+              <Text style={styles.whoName} numberOfLines={1}>
+                {conv.other_name}
+              </Text>
+              {conv.other_username ? (
+                <Text variant="label" color={colors.soft}>
+                  Se profil →
+                </Text>
+              ) : null}
+            </View>
           </Pressable>
         </View>
-        {conv.listing_id && conv.listing_title ? (
-          <Pressable onPress={() => router.push({ pathname: '/o/[id]', params: { id: conv.listing_id! } })} style={styles.listingBar}>
-            <Text variant="label" color={colors.ink} numberOfLines={1} style={styles.flex}>
-              {conv.listing_type ? `${typeLabel[conv.listing_type]} · ` : ''}
-              {conv.listing_title}
-            </Text>
-            <Text variant="label" color={colors.ink}>
+      </View>
+
+      {/* Hvilket opslag samtalen handler om */}
+      {conv.listing_id ? (
+        <Pressable onPress={() => router.push({ pathname: '/o/[id]', params: { id: conv.listing_id! } })} style={styles.listingCard}>
+          <View style={styles.listingInner}>
+            <View style={[styles.thumb, { backgroundColor: dept?.color ?? colors.soft }]}>
+              {listing?.images?.[0] ? <Image source={{ uri: listing.images[0] }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
+            </View>
+            <View style={styles.flexShrink}>
+              <Text variant="label">
+                Samtalen handler om{conv.listing_type ? ` · ${typeLabel[conv.listing_type]}` : ''}
+                {dept ? ` · ${dept.name}` : ''}
+              </Text>
+              <Text style={styles.listingTitle} numberOfLines={1}>
+                {conv.listing_title ?? 'Opslaget er slettet'}
+              </Text>
+              {listing ? <Text variant="small">{formatPrice(listing)}</Text> : null}
+            </View>
+            <Text variant="label" style={styles.seeListing}>
               Se opslag →
             </Text>
-          </Pressable>
-        ) : null}
-      </View>
+          </View>
+        </Pressable>
+      ) : null}
 
       <ScrollView
         ref={scroll}
-        style={styles.flex}
+        style={[styles.flex, styles.bg]}
         contentContainerStyle={styles.messages}
         onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: false })}
         keyboardShouldPersistTaps="handled">
         {messages.length === 0 ? (
-          <Text variant="small" center style={styles.emptyText}>
-            Skriv den første besked til {conv.other_name.split(' ')[0]}.
-          </Text>
+          <View style={styles.emptyBox}>
+            <Text style={styles.emptyTitle}>Sig hej til {first}</Text>
+            <Text variant="small">Fortæl kort, hvad du leder efter, eller stil et spørgsmål til opslaget. Når I er enige, trykker du “+ Lav aftale”.</Text>
+          </View>
         ) : null}
         {messages.map((m, i) => {
           const mine = m.sender_id === me;
           const prev = messages[i - 1];
-          const showTime = !prev || new Date(m.created_at).getTime() - new Date(prev.created_at).getTime() > 30 * 60 * 1000;
+          const next = messages[i + 1];
+          const newDay = !prev || new Date(prev.created_at).toDateString() !== new Date(m.created_at).toDateString();
+          const groupStart = newDay || !prev || prev.sender_id !== m.sender_id || prev.kind !== 'text';
+          const groupEnd = !next || next.sender_id !== m.sender_id || next.kind !== 'text' || new Date(next.created_at).getTime() - new Date(m.created_at).getTime() > 5 * 60 * 1000;
           return (
             <View key={m.id}>
-              {showTime ? (
-                <Text variant="label" center style={styles.timeSep}>
-                  {formatClock(m.created_at)}
-                </Text>
+              {newDay ? (
+                <View style={styles.daySep}>
+                  <View style={styles.dayLine} />
+                  <Text variant="label" style={styles.dayText}>
+                    {dayLabel(m.created_at)}
+                  </Text>
+                  <View style={styles.dayLine} />
+                </View>
               ) : null}
               {m.kind === 'agreement' ? (
                 firstMessageFor[m.agreement_id ?? ''] === m.id && agreements[m.agreement_id ?? ''] ? (
@@ -188,25 +252,26 @@ export default function ConversationScreen() {
                       me={me!}
                       otherName={conv.other_name}
                       reviewed={reviewed.has(m.agreement_id!)}
-                      onChanged={loadAgreements}
+                      onChanged={() => {
+                        loadAgreements();
+                        reloadMessages();
+                      }}
                     />
                   </View>
                 ) : (
                   <Text variant="label" center style={styles.systemLine}>
-                    {mine ? 'Du' : conv.other_name.split(' ')[0]} · {m.body}
+                    {mine ? 'Du' : first} · {m.body} · {clock(m.created_at)}
                   </Text>
                 )
               ) : m.kind === 'offer' ? (
                 <View style={[styles.offer, mine ? styles.right : styles.left]}>
                   <Text variant="label" color={colors.ink}>
-                    {mine ? 'Dit tilbud' : 'Tilbud'}
+                    {mine ? 'Dit tilbud' : `Tilbud fra ${first}`} · {clock(m.created_at)}
                   </Text>
                   <Text style={styles.offerPrice}>{kr.format(m.offer_price ?? 0)} kr.</Text>
                   {m.body ? <Text style={styles.offerBody}>{m.body}</Text> : null}
                   {!mine && conv.listing_owner_id === me ? (
-                    <Pressable
-                      onPress={() => setAgreementForm({ role: 'buyer', title: conv.listing_title ?? '', price: m.offer_price })}
-                      style={styles.offerAction}>
+                    <Pressable onPress={() => setAgreementForm({ title: conv.listing_title ?? '', price: m.offer_price })} style={styles.offerAction}>
                       <Text variant="label" color={colors.ink}>
                         Lav aftale ud fra tilbuddet →
                       </Text>
@@ -214,8 +279,22 @@ export default function ConversationScreen() {
                   ) : null}
                 </View>
               ) : (
-                <View style={[styles.bubble, mine ? [styles.right, styles.mine] : [styles.left, styles.theirs]]}>
-                  <Text color={mine ? colors.paper : colors.ink}>{m.body}</Text>
+                <View style={[styles.msgRow, mine ? styles.rowMine : styles.rowTheirs, groupStart && styles.groupStart]}>
+                  {!mine ? (
+                    <View style={styles.avatarSlot}>{groupEnd ? <Avatar name={conv.other_name} url={conv.other_avatar_url} size={28} /> : null}</View>
+                  ) : null}
+                  <View style={styles.bubbleCol}>
+                    <View style={[styles.bubble, mine ? styles.mine : styles.theirs]}>
+                      <Text color={mine ? colors.paper : colors.ink} style={styles.bubbleText}>
+                        {m.body}
+                      </Text>
+                    </View>
+                    {groupEnd ? (
+                      <Text variant="mono" style={[styles.time, mine && styles.timeMine]}>
+                        {clock(m.created_at)}
+                      </Text>
+                    ) : null}
+                  </View>
                 </View>
               )}
             </View>
@@ -226,16 +305,12 @@ export default function ConversationScreen() {
             <AgreementForm
               conversationId={id}
               defaults={agreementForm}
+              listing={listingContext}
               onCancel={() => setAgreementForm(null)}
               onDone={() => {
                 setAgreementForm(null);
                 loadAgreements();
-                supabase
-                  .from('messages')
-                  .select('*')
-                  .eq('conversation_id', id)
-                  .order('created_at')
-                  .then(({ data }) => data && setMessages(data as Message[]));
+                reloadMessages();
               }}
             />
           </View>
@@ -250,89 +325,100 @@ export default function ConversationScreen() {
 
       {!conv.other_id ? (
         <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, 12) }]}>
-          <Text variant="small" center>Brugeren har slettet sin profil. Du kan ikke svare.</Text>
+          <Text variant="small" center>
+            Brugeren har slettet sin profil. Du kan ikke svare.
+          </Text>
         </View>
       ) : (
-      <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, 12) }]}>
-        <View style={styles.composerInner}>
-          <Pressable
-            onPress={() =>
-              setAgreementForm(
-                agreementForm
-                  ? null
-                  : {
-                      // Ejeren af et tilbyder-opslag udfører typisk; ejeren af et søger-opslag køber
-                      role: conv.listing_owner_id ? (conv.listing_owner_id === me) === (conv.listing_type === 'offer') ? 'seller' : 'buyer' : 'seller',
-                      title: conv.listing_title ?? '',
-                    },
-              )
-            }
-            style={styles.agreeBtn}
-            accessibilityLabel="Foreslå en aftale">
-            <Text variant="label" color={colors.ink}>
-              + Lav aftale
-            </Text>
-          </Pressable>
-          <TextInput
-            value={text}
-            onChangeText={setText}
-            placeholder="Skriv en besked"
-            placeholderTextColor={colors.placeholder}
-            multiline
-            style={[styles.input, { outlineStyle: 'none' } as object]}
-            onKeyPress={(e) => {
-              // Enter sender på web; Shift+Enter giver ny linje
-              const ev = e.nativeEvent as { key: string; shiftKey?: boolean };
-              if (Platform.OS === 'web' && ev.key === 'Enter' && !ev.shiftKey) {
-                (e as unknown as { preventDefault: () => void }).preventDefault();
-                send();
-              }
-            }}
-          />
-          <Pressable onPress={send} disabled={sending || !text.trim()} style={[styles.send, (sending || !text.trim()) && styles.sendOff]} accessibilityLabel="Send">
-            <Text style={styles.sendText}>Send</Text>
-          </Pressable>
+        <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+          <View style={styles.composerInner}>
+            <Pressable
+              onPress={() => setAgreementForm(agreementForm ? null : { title: conv.listing_title ?? '' })}
+              style={[styles.agreeBtn, agreementForm && styles.agreeBtnOn]}
+              accessibilityLabel="Foreslå en aftale">
+              <Text variant="label" color={colors.ink}>
+                {agreementForm ? 'Luk aftale' : '+ Lav aftale'}
+              </Text>
+            </Pressable>
+            <TextInput
+              value={text}
+              onChangeText={setText}
+              placeholder={`Skriv til ${first}`}
+              placeholderTextColor={colors.placeholder}
+              multiline
+              style={[styles.input, { outlineStyle: 'none' } as object]}
+              onKeyPress={(e) => {
+                // Enter sender på web; Shift+Enter giver ny linje
+                const ev = e.nativeEvent as { key: string; shiftKey?: boolean };
+                if (Platform.OS === 'web' && ev.key === 'Enter' && !ev.shiftKey) {
+                  (e as unknown as { preventDefault: () => void }).preventDefault();
+                  send();
+                }
+              }}
+            />
+            <Pressable onPress={send} disabled={sending || !text.trim()} style={[styles.send, (sending || !text.trim()) && styles.sendOff]} accessibilityLabel="Send">
+              <Text style={styles.sendText}>Send</Text>
+            </Pressable>
+          </View>
         </View>
-      </View>
       )}
     </KeyboardAvoidingView>
   );
 }
 
-const col = { width: '100%', maxWidth: maxWidth + pagePadding * 2, alignSelf: 'center', paddingHorizontal: pagePadding } as const;
+const col = { width: '100%', maxWidth: CHAT_WIDTH + pagePadding * 2, alignSelf: 'center', paddingHorizontal: pagePadding } as const;
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  flexShrink: { flexShrink: 1, flex: 1 },
   center: { alignItems: 'center', justifyContent: 'center', gap: 12, backgroundColor: colors.paper },
+  bg: { backgroundColor: colors.paper },
   link: { textDecorationLine: 'underline' },
   header: { backgroundColor: colors.ink },
-  headerInner: { ...col, flexDirection: 'row', alignItems: 'center', gap: 14, paddingBottom: 12 },
+  headerInner: { ...col, flexDirection: 'row', alignItems: 'center', gap: 16, paddingBottom: 12 },
   who: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 },
-  whoName: { fontFamily: fonts.condensed, fontSize: 22, lineHeight: 24, color: colors.paper, flexShrink: 1 },
-  listingBar: { backgroundColor: colors.yellow, flexDirection: 'row', gap: 10, paddingVertical: 8, paddingHorizontal: pagePadding, borderTopWidth: border, borderTopColor: colors.ink },
-  messages: { ...col, paddingVertical: 16, gap: 6, backgroundColor: colors.paper, flexGrow: 1 },
-  emptyText: { marginTop: 24 },
-  timeSep: { marginVertical: 10 },
-  bubble: { maxWidth: '80%', paddingVertical: 9, paddingHorizontal: 12, borderWidth: border },
+  whoName: { fontFamily: fonts.condensed, fontSize: 22, lineHeight: 24, color: colors.paper },
+  listingCard: { backgroundColor: colors.card, borderBottomWidth: border, borderBottomColor: colors.ink },
+  listingInner: { ...col, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
+  thumb: { width: 52, height: 52, borderWidth: border, borderColor: colors.ink, overflow: 'hidden' },
+  listingTitle: { fontFamily: fonts.condensed, fontSize: 19, lineHeight: 22 },
+  seeListing: { color: colors.accent },
+  messages: { ...col, paddingVertical: 16, flexGrow: 1 },
+  emptyBox: { borderWidth: border, borderStyle: 'dashed', borderColor: colors.muted, padding: 16, gap: 6, marginTop: 16 },
+  emptyTitle: { fontFamily: fonts.condensed, fontSize: 22, lineHeight: 24 },
+  daySep: { flexDirection: 'row', alignItems: 'center', gap: 10, marginVertical: 14 },
+  dayLine: { flex: 1, height: 1, backgroundColor: colors.soft },
+  dayText: { color: colors.muted },
+  msgRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, marginTop: 3 },
+  groupStart: { marginTop: 12 },
+  rowMine: { justifyContent: 'flex-end' },
+  rowTheirs: { justifyContent: 'flex-start' },
+  avatarSlot: { width: 28 },
+  bubbleCol: { maxWidth: '78%', gap: 3 },
+  bubble: { paddingVertical: 10, paddingHorizontal: 14, borderWidth: border },
+  bubbleText: { fontSize: 16, lineHeight: 22 },
   mine: { backgroundColor: colors.ink, borderColor: colors.ink },
   theirs: { backgroundColor: colors.card, borderColor: colors.ink },
+  time: { color: colors.muted, fontSize: 11 },
+  timeMine: { textAlign: 'right' },
   left: { alignSelf: 'flex-start' },
   right: { alignSelf: 'flex-end' },
-  offer: { maxWidth: '85%', minWidth: 220, backgroundColor: colors.yellow, borderWidth: border, borderColor: colors.ink, padding: 12, gap: 4 },
+  offer: { maxWidth: '85%', minWidth: 220, backgroundColor: colors.yellow, borderWidth: border, borderColor: colors.ink, padding: 12, gap: 4, marginTop: 12 },
   offerPrice: { fontFamily: fonts.condensed, fontSize: 28, lineHeight: 30 },
   offerBody: { marginTop: 4 },
   offerAction: { borderTopWidth: 1, borderTopColor: colors.ink, marginTop: 8, paddingTop: 8 },
-  agreementWrap: { marginVertical: 8 },
-  systemLine: { marginVertical: 6, color: colors.muted },
+  agreementWrap: { marginVertical: 12 },
+  systemLine: { marginVertical: 10, color: colors.muted },
   agreeBtn: { borderWidth: border, borderColor: colors.ink, backgroundColor: colors.yellow, paddingHorizontal: 12, justifyContent: 'center', minHeight: 46 },
+  agreeBtnOn: { backgroundColor: colors.card },
   error: { ...col, paddingBottom: 6 },
-  composer: { backgroundColor: colors.paper, borderTopWidth: border, borderTopColor: colors.ink, paddingTop: 10 },
+  composer: { backgroundColor: colors.card, borderTopWidth: border, borderTopColor: colors.ink, paddingTop: 10 },
   composerInner: { ...col, flexDirection: 'row', gap: 8, alignItems: 'flex-end' },
   input: {
     flex: 1,
     borderWidth: border,
     borderColor: colors.ink,
-    backgroundColor: colors.card,
+    backgroundColor: colors.paper,
     paddingHorizontal: 12,
     paddingVertical: 10,
     minHeight: 46,
