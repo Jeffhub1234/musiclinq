@@ -2,6 +2,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
+import { Button } from '@/components/Button';
 import { ListingGrid } from '@/components/ListingGrid';
 import { PageHead } from '@/components/PageHead';
 import { Screen } from '@/components/Screen';
@@ -12,7 +13,7 @@ import { supabase } from '@/lib/supabase';
 import type { FeedListing } from '@/lib/types';
 
 export default function SavedScreen() {
-  const { ids } = useFavorites();
+  const { ids, toggle } = useFavorites();
   const [rows, setRows] = useState<FeedListing[] | null>(null);
   const key = [...ids].sort().join(',');
 
@@ -38,6 +39,8 @@ export default function SavedScreen() {
     }, [key]),
   );
 
+  const gone = rows ? [...ids].filter((g) => !rows.some((x) => x.id === g)) : [];
+
   return (
     <Screen>
       <PageHead title="Gemte opslag" />
@@ -47,11 +50,21 @@ export default function SavedScreen() {
           <Text variant="small">Tryk på ♡ på et opslag for at gemme det her.</Text>
         </View>
       ) : null}
+      {/* Gemte opslag, der er sat på pause, udløbet eller slettet, forsvinder ikke bare uden forklaring */}
+      {gone.length ? (
+        <View style={styles.gone}>
+          <Text variant="small">
+            {gone.length === 1 ? '1 gemt opslag er' : `${gone.length} gemte opslag er`} ikke længere aktive – de er sat på pause, udløbet eller slettet af ejeren.
+          </Text>
+          <Button title="Fjern dem fra gemte" size="sm" variant="ghost" onPress={() => gone.forEach((g) => toggle(g))} />
+        </View>
+      ) : null}
       {rows?.length ? <ListingGrid listings={rows} /> : null}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  gone: { borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.card, padding: 14, gap: 10, maxWidth: 600, marginBottom: 16 },
   empty: { borderWidth: 2, borderStyle: 'dashed', borderColor: colors.muted, padding: 16, maxWidth: 600 },
 });

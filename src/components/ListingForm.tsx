@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { departmentByKey, priceUnitLabel, type DepartmentKey, type PriceUnit } from '@/constants/departments';
 import { border, colors, fonts } from '@/constants/theme';
 import { useSession } from '@/lib/auth';
-import { todayIso } from '@/lib/dates';
+import { formatDateDa, todayIso } from '@/lib/dates';
 import { supabase } from '@/lib/supabase';
 import type { Listing, ListingStatus, ListingType, PostalCode } from '@/lib/types';
 
@@ -63,6 +63,7 @@ export function ListingForm({ existing, initialType, department: departmentProp 
   });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [extended, setExtended] = useState<string | null>(null);
   const lookup = useRef(0);
 
   const dept = department ? departmentByKey[department] : null;
@@ -153,6 +154,17 @@ export function ListingForm({ existing, initialType, department: departmentProp 
     if (existing) removeListingImages((existing.images ?? []).filter((u) => !images.includes(u)));
     if (!existing) logEvent('listing_created', { department: dept.key, listingId: res.data.id });
     router.replace({ pathname: '/o/[id]', params: { id: res.data.id } });
+  }
+
+  // Forlæng opslaget med 60 dage (søger) eller 6 måneder (tilbyder) – migration 0021
+  async function extend() {
+    if (!existing) return;
+    setBusy(true);
+    setError('');
+    const { data, error: err } = await supabase.rpc('extend_listing', { listing: existing.id });
+    setBusy(false);
+    if (err) return setError(err.message?.includes('lukket') ? err.message : 'Kunne ikke forlænge. Prøv igen.');
+    setExtended(typeof data === 'string' ? data.slice(0, 10) : '');
   }
 
   async function remove() {
@@ -375,10 +387,20 @@ export function ListingForm({ existing, initialType, department: departmentProp 
           <Text variant="small">
             {showDate
               ? 'Opslaget lukker af sig selv dagen efter datoen – eller efter 60 dage, hvis der ikke er nogen dato.'
-              : 'Opslaget lukker af sig selv efter 60 dage. Du kan altid forlænge det ved at gøre det aktivt igen.'}
+              : 'Opslaget lukker af sig selv efter 60 dage. Du får en mail, før det sker, og kan forlænge det.'}
           </Text>
         ) : null}
       </Step>
+
+      {existing?.expires_at || extended ? (
+        <Text variant="small">
+          {extended
+            ? `✓ Forlænget – opslaget ligger nu til ${formatDateDa(extended)}.`
+            : `Opslaget udløber ${formatDateDa(existing!.expires_at!.slice(0, 10))}. Du får en mail 3 dage før.`}
+        </Text>
+      ) : (
+        <Text variant="small">{type === 'offer' ? 'Opslaget ligger i 6 måneder ad gangen. Du får en mail, før det udløber, og kan forlænge det.' : ''}</Text>
+      )}
 
       {error ? (
         <Text variant="mono" color={colors.danger}>
@@ -391,7 +413,10 @@ export function ListingForm({ existing, initialType, department: departmentProp 
         {existing ? (
           <>
             {existing.status === 'active' ? (
-              <Button title="Sæt på pause" variant="ghost" onPress={() => save('paused')} disabled={busy} />
+              <>
+                <Button title="Forlæng opslaget" variant="ghost" onPress={extend} disabled={busy} />
+                <Button title="Sæt på pause" variant="ghost" onPress={() => save('paused')} disabled={busy} />
+              </>
             ) : (
               <Button title="Gør aktiv igen" variant="ghost" onPress={() => save('active')} disabled={busy} />
             )}

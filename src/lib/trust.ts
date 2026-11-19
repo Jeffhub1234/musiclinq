@@ -38,8 +38,8 @@ export function trustChecks(t: Trust): TrustCheck[] {
     {
       key: 'jobs',
       ok: t.completed_jobs > 0,
-      title: t.completed_jobs > 0 ? plural(t.completed_jobs, 'gennemført aftale', 'gennemførte aftaler') : 'Ingen gennemførte aftaler endnu',
-      detail: 'Aftaler, som begge parter har markeret som udført her på Musiclinq.',
+      title: t.completed_jobs > 0 ? plural(t.completed_jobs, 'udført opgave', 'udførte opgaver') : 'Ingen udførte opgaver endnu',
+      detail: 'Opgaver, personen har udført for andre her på Musiclinq – bekræftet af begge parter.',
     },
     {
       key: 'reviews',

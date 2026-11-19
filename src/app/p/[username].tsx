@@ -118,7 +118,7 @@ export default function PublicProfileScreen() {
               ) : null}
               <View style={styles.statsRow}>
                 <Stat value={profile.rating_count > 0 ? `★ ${profile.rating_avg?.toFixed(1).replace('.', ',')}` : '★ –'} label={profile.rating_count === 1 ? '1 anmeldelse' : `${profile.rating_count} anmeldelser`} />
-                {trust ? <Stat value={`✓ ${trust.completed_jobs}`} label={trust.completed_jobs === 1 ? 'gennemført aftale' : 'gennemførte aftaler'} /> : null}
+                {trust ? <Stat value={`✓ ${trust.completed_jobs}`} label={trust.completed_jobs === 1 ? 'udført opgave' : 'udførte opgaver'} /> : null}
                 <Stat value={String(items.length)} label="i porteføljen" />
                 <Stat value={String(listings.length)} label={listings.length === 1 ? 'aktivt opslag' : 'aktive opslag'} />
               </View>

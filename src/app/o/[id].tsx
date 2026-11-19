@@ -37,6 +37,7 @@ export default function ListingScreen() {
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [showOffer, setShowOffer] = useState(false);
+  const myId = session?.user.id;
   const [ownerExtra, setOwnerExtra] = useState<OwnerExtra | null>(null);
   const [trust, setTrust] = useState<Trust | null>(null);
 
@@ -50,7 +51,8 @@ export default function ListingScreen() {
       .then(async ({ data }) => {
         if (!active) return;
         setListing((data as FeedListing | null) ?? null);
-        if (data) logEvent('listing_view', { department: (data as FeedListing).department, listingId: (data as FeedListing).id });
+        // Ejerens egne visninger tæller ikke med i statistikken
+        if (data && (data as FeedListing).profile_id !== myId) logEvent('listing_view', { department: (data as FeedListing).department, listingId: (data as FeedListing).id });
         if (data) {
           const ownerId = (data as FeedListing).profile_id;
           const [extra, t] = await Promise.all([fetchOwnerExtra(ownerId), fetchTrust(ownerId)]);
@@ -62,7 +64,7 @@ export default function ListingScreen() {
     return () => {
       active = false;
     };
-  }, [id]);
+  }, [id, myId]);
 
   if (listing === undefined) {
     return (
@@ -87,11 +89,13 @@ export default function ListingScreen() {
   const inactive = listing.status !== 'active' || isExpired(listing);
   const fav = isFavorite(listing.id);
   const firstName = listing.owner_name.split(' ')[0] ?? listing.owner_name;
+  const unpaid = listing.price_unit === 'none';
 
   async function contact() {
     logEvent('contact_click', { department: listing!.department, listingId: listing!.id });
     if (!session) return router.push('/login');
-    if (listing!.type === 'request') {
+    // Ulønnede opslag (fx bandmedlem): skriv direkte – et tilbud med pris giver ikke mening
+    if (listing!.type === 'request' && !unpaid) {
       setShowOffer(true);
       return;
     }
@@ -113,8 +117,10 @@ export default function ListingScreen() {
       <Text style={styles.bigPrice}>{formatPrice(listing).replace(/^Budget: /, '')}</Text>
       <Text variant="small" style={styles.priceNote}>
         {listing.type === 'offer'
-          ? 'Lav aftalen her i beskederne. Så kan I anmelde hinanden bagefter, og andre kan se det.'
-          : 'Send et tilbud med din pris, og fortæl kort, hvorfor du er den rette.'}
+          ? 'Lav aftalen her i beskederne. Så kan køberen anmelde bagefter, og andre kan se det.'
+          : unpaid
+            ? `Skriv til ${firstName}, fortæl kort om dig selv, og send gerne et lydklip.`
+            : 'Send et tilbud med din pris, og fortæl kort, hvorfor du er den rette.'}
       </Text>
       {own ? (
         <View style={styles.actions}>
@@ -124,7 +130,7 @@ export default function ListingScreen() {
         <OfferForm listingId={listing.id} ownerId={listing.profile_id} me={session.user.id} budget={formatPrice(listing)} onCancel={() => setShowOffer(false)} />
       ) : (
         <View style={styles.actions}>
-          <Button title={listing.type === 'offer' ? `Skriv til ${firstName}` : 'Send tilbud'} full onPress={contact} disabled={inactive} loading={busy} />
+          <Button title={listing.type === 'offer' || unpaid ? `Skriv til ${firstName}` : 'Send tilbud'} full onPress={contact} disabled={inactive} loading={busy} />
           <Button title={fav ? '♥ Gemt' : '♡ Gem'} variant="ghost" full onPress={() => toggle(listing.id)} />
         </View>
       )}
@@ -168,7 +174,7 @@ export default function ListingScreen() {
               </Text>
               {trust ? (
                 <Text variant="label" color={colors.paper} style={styles.heroOwnerLabel}>
-                  ✓ {trustLevel(trust).label} · {trust.completed_jobs} {trust.completed_jobs === 1 ? 'gennemført aftale' : 'gennemførte aftaler'}
+                  ✓ {trustLevel(trust).label} · {trust.completed_jobs} {trust.completed_jobs === 1 ? 'udført opgave' : 'udførte opgaver'}
                 </Text>
               ) : null}
             </View>
