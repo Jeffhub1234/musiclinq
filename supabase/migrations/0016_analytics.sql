@@ -220,7 +220,7 @@ declare
   zero_hits text[] := array['harpe','sækkepibe','tuba lærer','gospelkor'];
   u record; l record; c record; a record;
   i int; n int; k int;
-  dept text; typ text; sub text; unit text; pr int; created timestamptz; st text; lessons int; rating int;
+  dept text; typ text; sub text; unit text; pr int; created timestamptz; st text; lessons int; v_rating int;
   t0 timestamptz := now() - interval '180 days';
 begin
   truncate analytics.demo_profiles, analytics.demo_listings, analytics.demo_conversations,
@@ -311,8 +311,8 @@ begin
   for a in select * from analytics.demo_agreements where status = 'completed' and completed_at < now() loop
     if random() < 0.72 then
       n := n + 1;
-      rating := case when random() < 0.56 then 5 when random() < 0.7 then 4 when random() < 0.65 then 3 when random() < 0.5 then 2 else 1 end;
-      insert into analytics.demo_reviews values ('dr' || lpad(n::text, 6, '0'), a.agreement_key, a.seller_key, rating,
+      v_rating := case when random() < 0.56 then 5 when random() < 0.7 then 4 when random() < 0.65 then 3 when random() < 0.5 then 2 else 1 end;
+      insert into analytics.demo_reviews values ('dr' || lpad(n::text, 6, '0'), a.agreement_key, a.seller_key, v_rating,
                                                  a.completed_at + interval '1 hour' * random() * 96);
     end if;
   end loop;
@@ -327,8 +327,8 @@ begin
   insert into analytics.demo_events (event, department, query, result_count, created_at)
   select 'listing_created', department, null, null, created_at from analytics.demo_listings;
   insert into analytics.demo_events (event, department, query, result_count, created_at)
-  select 'listing_view', l.department, null, null, l.created_at + (now() - l.created_at) * random()
-  from analytics.demo_listings l cross join lateral generate_series(1, 4 + floor(power(random(), 2) * 120)::int);
+  select 'listing_view', x.department, null, null, x.created_at + (now() - x.created_at) * random()
+  from analytics.demo_listings x cross join lateral generate_series(1, 4 + floor(power(random(), 2) * 120)::int);
   insert into analytics.demo_events (event, department, query, result_count, created_at)
   select 'contact_click', department, null, null, started_at - interval '1 minute' * random() * 5 from analytics.demo_conversations
   union all
