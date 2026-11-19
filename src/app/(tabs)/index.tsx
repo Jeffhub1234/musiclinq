@@ -49,7 +49,7 @@ export default function HomeScreen() {
   const showStats = totalListings >= 10;
 
   return (
-    <Screen fullBleed flushFooter>
+    <Screen fullBleed>
       {/* Hero */}
       <View style={styles.hero}>
         <Container>
@@ -61,9 +61,6 @@ export default function HomeScreen() {
             <Text variant="display" color={colors.yellow} style={width >= 760 && styles.displayBig}>
               Eller bliv fundet.
             </Text>
-          </Text>
-          <Text variant="lead" color={colors.soft} style={styles.heroLead}>
-            Ét sted til timer, livemusik, produktion og bandmedlemmer – med anmeldelser fra rigtige aftaler i stedet for opslag i en Facebook-gruppe.
           </Text>
           <View style={styles.heroActions}>
             {session ? (
@@ -101,70 +98,12 @@ export default function HomeScreen() {
         ))}
       </View>
 
-      {/* Sådan virker det */}
-      <Container style={styles.section}>
-        <Text variant="label">Sådan virker det</Text>
-        <Text variant="h1" style={styles.sectionTitle}>
-          Fra opslag til aftale på tre trin
-        </Text>
-        <View style={[styles.steps, wide && styles.row]}>
-          <Step n={1} title="Lav en profil" text="Vis hvem du er, hvad du spiller, og læg lydklip, videoer og links i din portefølje." />
-          <Step n={2} title="Find eller bliv fundet" text="Lav et opslag, når du tilbyder noget eller mangler nogen – eller skriv direkte til folk, du kan lide." />
-          <Step n={3} title="Lav aftalen her" text="Aftal pris og tidspunkt i beskederne. Når jobbet er gjort, anmelder køberen – så andre kan se, du er til at stole på." />
-        </View>
+      {/* Tre korte løfter – ikke mere */}
+      <Container style={styles.promises}>
+        <Pledge icon="star" text="Anmeldelser fra rigtige aftaler" />
+        <Pledge icon="message-circle" text="Beskeder, tilbud og aftaler ét sted" />
+        <Pledge icon="heart" text="Gratis at bruge" />
       </Container>
-
-      {/* Tryghed */}
-      <View style={styles.trustBand}>
-        <Container style={styles.trustInner}>
-          <View style={[wide && styles.row, styles.trustHead]}>
-            <View style={styles.flex}>
-              <Text variant="label" color={colors.yellow}>
-                Tryghed først
-              </Text>
-              <Text variant="h1" color={colors.paper} style={styles.sectionTitle}>
-                Tryggere end en Facebook-gruppe
-              </Text>
-            </View>
-            <Text color={colors.soft} style={[styles.trustLead, wide && styles.trustLeadWide]}>
-              I en gruppe kan alle skrive hvad som helst. På Musiclinq kan du se, hvem der har leveret før – og hvordan det gik.
-            </Text>
-          </View>
-          <View style={[styles.points, wide && styles.row]}>
-            <Point icon="star" title="Ægte anmeldelser" text="Kun den, der har købt, kan anmelde – og kun efter en aftale, som begge har markeret som udført." />
-            <Point icon="shield" title="Tryghedsmærke" text="Hver profil viser gennemførte aftaler, bedømmelser, portefølje og bekræftet e-mail." />
-            <Point icon="message-circle" title="Alt samlet ét sted" text="Beskeder, tilbud, aftaler og kalender – så intet forsvinder i en tråd." />
-            <Point icon="flag" title="Rapportér med ét tryk" text="Spam og falske profiler kan rapporteres og bliver fjernet." />
-          </View>
-        </Container>
-      </View>
-
-      {/* Ofte stillede spørgsmål */}
-      <Container style={styles.section}>
-        <Text variant="label">Spørgsmål og svar</Text>
-        <Text variant="h1" style={styles.sectionTitle}>
-          Godt at vide
-        </Text>
-        <View style={styles.faq}>
-          <Faq q="Koster det noget?" a="Nej. Det er gratis at oprette en profil, lave opslag og skrive med andre." />
-          <Faq q="Hvordan betaler man?" a="Det aftaler I selv – fx MobilePay eller kontant. Musiclinq holder ikke på pengene." />
-          <Faq q="Skal jeg vælge, om jeg tilbyder eller søger?" a="Nej. Din profil er bare dig. Du kan både lave opslag, hvor du tilbyder noget, og opslag, hvor du søger nogen." />
-          <Faq q="Hvem står bag?" a="Musiclinq er lavet af tre studerende på HA(it.) ved CBS som et projekt i Innovation og ny teknologi." />
-        </View>
-      </Container>
-
-      {/* Afslutning */}
-      <View style={styles.cta}>
-        <Container style={styles.ctaInner}>
-          <Text variant="h1" style={styles.ctaTitle}>
-            {session ? 'Har du noget at tilbyde – eller mangler du nogen?' : 'Klar? Det tager et minut.'}
-          </Text>
-          <Button
-            title={session ? '+ Opret et opslag' : 'Opret profil'}
-            onPress={() => router.push(session ? '/profil/opslag/ny' : '/signup')}
-          />
-        </Container>
-      </View>
     </Screen>
   );
 }
@@ -201,52 +140,19 @@ function DepartmentCell({ dept, wide, first, count, nameSize }: { dept: Departme
   );
 }
 
-function Step({ n, title, text }: { n: number; title: string; text: string }) {
+function Pledge({ icon, text }: { icon: React.ComponentProps<typeof Feather>['name']; text: string }) {
   return (
-    <View style={styles.step}>
-      <Text style={styles.stepNo}>{n}</Text>
-      <Text variant="h3">{title}</Text>
-      <Text variant="small" style={styles.stepText}>
-        {text}
-      </Text>
+    <View style={styles.promise}>
+      <Feather name={icon} size={18} color={colors.ink} />
+      <Text style={styles.promiseText}>{text}</Text>
     </View>
-  );
-}
-
-function Point({ icon, title, text }: { icon: React.ComponentProps<typeof Feather>['name']; title: string; text: string }) {
-  return (
-    <View style={styles.point}>
-      <View style={styles.pointIcon}>
-        <Feather name={icon} size={22} color={colors.ink} />
-      </View>
-      <Text style={styles.pointTitle}>{title}</Text>
-      <Text color={colors.soft} style={styles.pointText}>
-        {text}
-      </Text>
-    </View>
-  );
-}
-
-function Faq({ q, a }: { q: string; a: string }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <Pressable onPress={() => setOpen((o) => !o)} style={styles.faqItem} accessibilityRole="button" accessibilityState={{ expanded: open }}>
-      <View style={styles.faqHead}>
-        <Text style={styles.faqQ}>{q}</Text>
-        <Text style={styles.faqToggle}>{open ? '−' : '+'}</Text>
-      </View>
-      {open ? <Text style={styles.faqA}>{a}</Text> : null}
-    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  row: { flexDirection: 'row' },
   hero: { backgroundColor: colors.ink, paddingTop: 36, paddingBottom: 40 },
   eyebrow: { marginBottom: 14 },
   displayBig: { fontSize: 88, lineHeight: 76 },
-  heroLead: { marginTop: 18, maxWidth: 640 },
   heroActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 24 },
   stats: { marginTop: 18 },
 
@@ -265,32 +171,7 @@ const styles = StyleSheet.create({
   arrow: { fontFamily: fonts.display, color: colors.paper, fontSize: 36, lineHeight: 40, marginTop: 6 },
   arrowHover: { transform: [{ translateX: 6 }] },
 
-  section: { paddingTop: 56, paddingBottom: 8 },
-  sectionTitle: { marginTop: 6, marginBottom: 24 },
-  steps: { gap: 16 },
-  step: { flex: 1, borderWidth: border, borderColor: colors.ink, backgroundColor: colors.card, padding: 20, gap: 8 },
-  stepNo: { fontFamily: fonts.display, fontSize: 56, lineHeight: 52, color: colors.accent },
-  stepText: { color: colors.ink, fontSize: 15, lineHeight: 22 },
-
-  trustBand: { backgroundColor: colors.ink, marginTop: 56 },
-  trustInner: { paddingTop: 48, paddingBottom: 48 },
-  trustHead: { gap: 24, alignItems: 'flex-end', marginBottom: 8 },
-  trustLead: { fontSize: 17, lineHeight: 25, marginBottom: 24 },
-  trustLeadWide: { maxWidth: 420 },
-  points: { gap: 16, flexWrap: 'wrap' },
-  point: { flex: 1, minWidth: 220, borderTopWidth: border, borderTopColor: colors.yellow, paddingTop: 16, gap: 8 },
-  pointIcon: { width: 44, height: 44, backgroundColor: colors.yellow, alignItems: 'center', justifyContent: 'center' },
-  pointTitle: { fontFamily: fonts.condensed, fontSize: 24, lineHeight: 26, color: colors.paper },
-  pointText: { fontSize: 15, lineHeight: 22 },
-
-  faq: { borderTopWidth: border, borderTopColor: colors.ink, maxWidth: 820 },
-  faqItem: { borderBottomWidth: border, borderBottomColor: colors.ink, paddingVertical: 16, gap: 8 },
-  faqHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  faqQ: { flex: 1, fontFamily: fonts.condensed, fontSize: 22, lineHeight: 26 },
-  faqToggle: { fontFamily: fonts.display, fontSize: 28, lineHeight: 30 },
-  faqA: { fontSize: 16, lineHeight: 24, maxWidth: 680 },
-
-  cta: { backgroundColor: colors.yellow, borderTopWidth: border, borderBottomWidth: border, borderColor: colors.ink, marginTop: 56 },
-  ctaInner: { paddingTop: 40, paddingBottom: 40, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 16 },
-  ctaTitle: { flexShrink: 1 },
+  promises: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 32, rowGap: 12, paddingTop: 28 },
+  promise: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  promiseText: { fontFamily: fonts.semibold, fontSize: 15 },
 });
