@@ -1,6 +1,6 @@
 import { supabase } from './supabase';
 
-export const usernameRegex = /^[a-z0-9_]{3,30}$/;
+const usernameRegex = /^[a-z0-9_]{3,30}$/;
 
 const reserved = new Set([
   'admin',

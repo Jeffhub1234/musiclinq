@@ -2,7 +2,7 @@ import { StyleSheet, Text as RNText, type TextProps, type TextStyle } from 'reac
 
 import { colors, fonts } from '@/constants/theme';
 
-export type TextVariant =
+type TextVariant =
   | 'display' // kæmpe overskrift som på forsiden
   | 'h1'
   | 'h2'

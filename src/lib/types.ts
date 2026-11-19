@@ -38,7 +38,7 @@ export type PostalCode = {
   region: string;
 };
 
-export type PortfolioKind = 'audio' | 'image' | 'link';
+type PortfolioKind = 'audio' | 'image' | 'link';
 export type LinkProvider = 'spotify' | 'soundcloud' | 'youtube' | 'other';
 
 export type PortfolioItem = {
@@ -51,11 +51,6 @@ export type PortfolioItem = {
   storage_path: string | null;
   sort: number;
   created_at: string;
-};
-
-export type AvailabilityBlock = {
-  profile_id: string;
-  date: string; // YYYY-MM-DD
 };
 
 export type ListingType = 'offer' | 'request';
@@ -109,7 +104,7 @@ export type FeedListing = Listing & {
   owner_rating_count: number;
 };
 
-export type MessageKind = 'text' | 'offer' | 'system' | 'agreement';
+type MessageKind = 'text' | 'offer' | 'system' | 'agreement';
 
 export type Message = {
   id: string;
@@ -138,22 +133,6 @@ export type ConversationRow = {
   listing_type: ListingType | null;
   listing_owner_id: string | null;
   unread: boolean;
-};
-
-/** Række fra listing_offers */
-export type OfferRow = {
-  id: string;
-  conversation_id: string;
-  listing_id: string;
-  sender_id: string;
-  sender_name: string;
-  sender_username: string | null;
-  sender_avatar_url: string | null;
-  sender_rating_avg: number | null;
-  sender_rating_count: number;
-  offer_price: number;
-  body: string;
-  created_at: string;
 };
 
 export type AgreementStatus = 'proposed' | 'accepted' | 'declined' | 'cancelled' | 'completed';

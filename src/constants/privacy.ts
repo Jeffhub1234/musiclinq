@@ -5,7 +5,7 @@
 export const PRIVACY_VERSION = '2026-11-20';
 export const PRIVACY_UPDATED = '20. november 2026';
 
-export type PrivacyBlock = { p: string } | { list: string[] };
+type PrivacyBlock = { p: string } | { list: string[] };
 export type PrivacySection = { title: string; blocks: PrivacyBlock[] };
 
 export const privacyIntro =

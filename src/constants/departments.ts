@@ -40,7 +40,7 @@ export type Department = {
   form: Record<'offer' | 'request', FormText>;
 };
 
-export type FormText = {
+type FormText = {
   /** Valget øverst: hvad vil du? */
   label: string;
   /** Kort forklaring under valget */

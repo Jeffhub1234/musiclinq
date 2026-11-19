@@ -7,7 +7,7 @@ import { Text } from './Text';
 
 const palette = [colors.green, colors.purple, colors.accent, colors.brown, '#1f6f8a', '#8a1f3b'];
 
-export function initials(name: string) {
+function initials(name: string) {
   return name
     .split(/\s+/)
     .filter(Boolean)
@@ -17,7 +17,7 @@ export function initials(name: string) {
 }
 
 /** Farve der følger navnet, så samme person altid får samme farve */
-export function colorFor(name: string) {
+function colorFor(name: string) {
   let h = 0;
   for (const c of name) h = (h * 31 + c.charCodeAt(0)) % 9973;
   return palette[h % palette.length]!;
