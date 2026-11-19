@@ -82,6 +82,18 @@ export type Listing = {
   hidden: boolean;
   /** Offentlige URL'er; det første er forsidebilledet */
   images: string[];
+  /** Undervisning: lektionens længde i minutter */
+  lesson_minutes: number | null;
+  /** Fri tekst om prisen, fx "1.500 kr. for mix og master af en EP" */
+  price_note: string | null;
+  /** Livemusik: medbringer eget lydanlæg (tilbud) / musikerne skal medbringe (søger) */
+  own_gear: boolean;
+  /** Livemusik: hvad man har brug for på stedet / hvad der er på stedet */
+  gear_needs: string | null;
+  /** Livemusik: hvor langt man vil køre (km) */
+  travel_km: number | null;
+  /** Links til YouTube/Vimeo */
+  videos: string[];
   created_at: string;
   updated_at: string;
 };

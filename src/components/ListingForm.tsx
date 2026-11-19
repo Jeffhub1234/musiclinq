@@ -12,7 +12,9 @@ import type { Listing, ListingStatus, ListingType, PostalCode } from '@/lib/type
 import { Button } from './Button';
 import { Chip, ChipRow } from './Chip';
 import { ImagePickerField } from './ImagePickerField';
-import { GenrePicker } from '@/components/GenrePicker';
+import { isVideoUrl } from '@/lib/video';
+
+import { GenrePicker } from './GenrePicker';
 import { Input } from './Input';
 import { SegmentedTabs } from './SegmentedTabs';
 import { Text } from './Text';
@@ -41,8 +43,14 @@ export function ListingForm({ existing, initialType, department: departmentProp 
   const [price, setPrice] = useState(existing?.price != null ? String(existing.price) : '');
   const [negotiable, setNegotiable] = useState(existing ? existing.price === null && existing.price_unit !== 'none' : false);
   const [priceFrom, setPriceFrom] = useState(existing?.price_from ?? false);
+  const [priceNote, setPriceNote] = useState(existing?.price_note ?? '');
+  const [lessonMinutes, setLessonMinutes] = useState<number | null>(existing?.lesson_minutes ?? 60);
   const [eventDate, setEventDate] = useState(existing?.event_date ?? '');
   const [online, setOnline] = useState(existing?.online ?? false);
+  const [ownGear, setOwnGear] = useState(existing?.own_gear ?? false);
+  const [gearNeeds, setGearNeeds] = useState(existing?.gear_needs ?? '');
+  const [travelKm, setTravelKm] = useState(existing?.travel_km != null ? String(existing.travel_km) : '');
+  const [videos, setVideos] = useState<string[]>(existing?.videos?.length ? existing.videos : ['']);
   // Sted: brug profilens postnummer som udgangspunkt
   const [postal, setPostal] = useState(existing?.postal_code ?? profile?.postal_code ?? '');
   const [place, setPlace] = useState<PostalCode | null>(() => {
@@ -60,7 +68,13 @@ export function ListingForm({ existing, initialType, department: departmentProp 
   const units = dept?.priceUnits ?? [];
   const effectiveUnit: PriceUnit | null = priceUnit && units.includes(priceUnit) ? priceUnit : (units[0] ?? null);
   const unpaid = effectiveUnit === 'none';
-  const showDate = type === 'request' || department === 'livemusik';
+  // En bestemt dato giver kun mening, når man søger musik til et arrangement
+  const showDate = type === 'request' && department === 'livemusik';
+  // Online giver kun mening for undervisning og produktion
+  const showOnline = department === 'undervisning' || department === 'produktion';
+  const isLive = department === 'livemusik';
+  const isTeaching = department === 'undervisning';
+  const noteSuggestions = priceNoteSuggestions[dept.key];
 
   function onPostalChange(text: string) {
     setPostal(text);
@@ -87,13 +101,17 @@ export function ListingForm({ existing, initialType, department: departmentProp 
     let priceValue: number | null = null;
     if (!unpaid && !negotiable) {
       const n = Number(price.replace(/[.\s]/g, '').replace(',', '.'));
-      if (!price.trim()) return setError(type === 'offer' ? 'Skriv en pris, eller vælg “Pris aftales”.' : 'Skriv et budget, eller vælg “Budget aftales”.');
+      if (!price.trim()) return setError(type === 'offer' ? 'Skriv en pris, eller vælg “Efter aftale”.' : 'Skriv et budget, eller vælg “Efter aftale”.');
       if (!Number.isFinite(n) || n < 0) return setError('Prisen skal være et tal.');
       priceValue = Math.round(n);
     }
     if (showDate && eventDate && !/^\d{4}-\d{2}-\d{2}$/.test(eventDate)) return setError('Datoen skal skrives som ÅÅÅÅ-MM-DD.');
     if (showDate && eventDate && eventDate < todayIso()) return setError('Datoen er allerede passeret.');
-    if (postal.trim() && !place) return setError('Vi kender ikke det postnummer.');
+    if (postal.trim() && !place) return setError('Det postnummer findes ikke.');
+    const cleanVideos = videos.map((v) => v.trim()).filter(Boolean);
+    if (cleanVideos.some((v) => !isVideoUrl(v))) return setError('Videolinks skal være fra YouTube eller Vimeo.');
+    const km = travelKm.trim() ? Number(travelKm) : null;
+    if (km !== null && (!Number.isFinite(km) || km < 0 || km > 1000)) return setError('Skriv antal kilometer som et tal.');
 
     const row = {
       type,
@@ -107,7 +125,13 @@ export function ListingForm({ existing, initialType, department: departmentProp 
       price_unit: effectiveUnit ?? 'none',
       price_from: type === 'offer' && !unpaid && !negotiable ? priceFrom : false,
       event_date: showDate && eventDate ? eventDate : null,
-      online,
+      online: showOnline ? online : false,
+      price_note: !unpaid && priceNote.trim() ? priceNote.trim() : null,
+      lesson_minutes: isTeaching ? lessonMinutes : null,
+      own_gear: isLive ? ownGear : false,
+      gear_needs: isLive && gearNeeds.trim() ? gearNeeds.trim() : null,
+      travel_km: isLive && type === 'offer' ? km : null,
+      videos: type === 'offer' ? cleanVideos : [],
       postal_code: place?.code ?? null,
       city: place?.city ?? null,
       region: place?.region ?? null,
@@ -175,8 +199,40 @@ export function ListingForm({ existing, initialType, department: departmentProp 
         <ImagePickerField userId={session.user.id} value={images} onChange={setImages} />
       </Step>
 
-      <Step n={5} title={type === 'offer' ? 'Pris' : 'Budget'} color={color}>
-        {units.length > 1 ? (
+      {type === 'offer' ? (
+        <Step n={5} title="Lyd og video" color={color}>
+          <Text variant="small">
+            Folk vil høre og se, hvad de får. Opslag med video får flere henvendelser. Indsæt links fra YouTube eller Vimeo – de vises som en afspiller på opslaget.
+          </Text>
+          {videos.map((v, i) => (
+            <Input
+              key={i}
+              label={`Video ${i + 1} (valgfri)`}
+              value={v}
+              onChangeText={(t) => setVideos((cur) => cur.map((x, j) => (j === i ? t : x)))}
+              placeholder="https://youtube.com/watch?v=…"
+              autoCapitalize="none"
+              autoCorrect={false}
+              error={v.trim() && !isVideoUrl(v) ? 'Det ligner ikke et YouTube- eller Vimeo-link.' : undefined}
+            />
+          ))}
+          {videos.length < 3 ? (
+            <Pressable onPress={() => setVideos((cur) => [...cur, ''])}>
+              <Text variant="mono" style={styles.link}>
+                + Tilføj en video mere
+              </Text>
+            </Pressable>
+          ) : null}
+          <Pressable onPress={() => router.push('/profil/portefolje')}>
+            <Text variant="mono" style={styles.link}>
+              Har du lydklip? Læg dem i din portefølje – den vises på din profil →
+            </Text>
+          </Pressable>
+        </Step>
+      ) : null}
+
+      <Step n={type === 'offer' ? 6 : 5} title={type === 'offer' ? 'Pris' : 'Budget'} color={color}>
+        {unpaid || units.includes('none') ? (
           <ChipRow>
             {units.map((u) => (
               <Chip key={u} label={u === 'none' ? 'Ulønnet' : priceUnitLabel[u]} selected={effectiveUnit === u} onPress={() => setPriceUnit(u)} />
@@ -187,30 +243,110 @@ export function ListingForm({ existing, initialType, department: departmentProp 
           <Text variant="small">Ingen betaling – fx et bandmedlem eller et fællesprojekt.</Text>
         ) : (
           <>
+            {/* Et klart valg: fast pris eller efter aftale */}
+            <SegmentedTabs
+              segments={[
+                { key: 'fixed', label: type === 'offer' ? 'Fast pris' : 'Fast budget' },
+                { key: 'deal', label: 'Efter aftale' },
+              ]}
+              value={negotiable ? 'deal' : 'fixed'}
+              onChange={(k) => setNegotiable(k === 'deal')}
+              wrap
+            />
             {!negotiable ? (
-              <View style={styles.priceRow}>
-                <View style={styles.flex}>
-                  <Input
-                    label={priceLabel}
-                    value={price}
-                    onChangeText={(t) => setPrice(t.replace(/[^0-9]/g, ''))}
-                    keyboardType="number-pad"
-                    placeholder="Fx 450"
-                    hint={effectiveUnit && effectiveUnit !== 'fixed' ? priceUnitLabel[effectiveUnit] : 'Samlet pris'}
-                  />
+              <>
+                {units.length > 1 && !units.includes('none') ? (
+                  <ChipRow>
+                    {units.map((u) => (
+                      <Chip key={u} label={priceUnitLabel[u]} selected={effectiveUnit === u} onPress={() => setPriceUnit(u)} />
+                    ))}
+                  </ChipRow>
+                ) : null}
+                <View style={styles.priceRow}>
+                  <View style={styles.flex}>
+                    <Input
+                      label={priceLabel}
+                      value={price}
+                      onChangeText={(t) => setPrice(t.replace(/[^0-9]/g, ''))}
+                      keyboardType="number-pad"
+                      placeholder="Fx 450"
+                      hint={effectiveUnit && effectiveUnit !== 'fixed' ? priceUnitLabel[effectiveUnit] : 'Samlet pris'}
+                    />
+                  </View>
                 </View>
+                {isTeaching ? (
+                  <View style={styles.field}>
+                    <Text variant="label">Hvor lang er en lektion?</Text>
+                    <ChipRow>
+                      {[30, 45, 60, 90, 120].map((m) => (
+                        <Chip key={m} label={`${m} min.`} selected={lessonMinutes === m} onPress={() => setLessonMinutes(m)} color={color} />
+                      ))}
+                    </ChipRow>
+                  </View>
+                ) : null}
+                {type === 'offer' ? (
+                  <Pressable onPress={() => setPriceFrom((v) => !v)} style={styles.check}>
+                    <View style={[styles.box, priceFrom && styles.boxOn]}>{priceFrom ? <Text style={styles.boxMark}>✓</Text> : null}</View>
+                    <Text variant="small">Prisen kan variere – vis den som “fra”-pris (valgfrit)</Text>
+                  </Pressable>
+                ) : null}
+              </>
+            ) : null}
+            <Input
+              label={negotiable ? 'Hvad afhænger prisen af?' : 'Beskriv prisen (valgfrit)'}
+              value={priceNote}
+              onChangeText={setPriceNote}
+              maxLength={300}
+              multiline={dept.key === 'produktion'}
+              placeholder={noteSuggestions[0]}
+            />
+            {noteSuggestions.length > 1 ? (
+              <View style={styles.field}>
+                <Text variant="small">Forslag – tryk for at bruge:</Text>
+                <ChipRow>
+                  {noteSuggestions.map((sug) => (
+                    <Chip key={sug} label={sug} onPress={() => setPriceNote(sug)} color={colors.muted} />
+                  ))}
+                </ChipRow>
               </View>
             ) : null}
-            <ChipRow>
-              <Chip label={type === 'offer' ? 'Pris aftales' : 'Budget aftales'} selected={negotiable} onPress={() => setNegotiable((v) => !v)} />
-              {type === 'offer' && !negotiable ? <Chip label="Vis som “fra”-pris" selected={priceFrom} onPress={() => setPriceFrom((v) => !v)} /> : null}
-            </ChipRow>
-            <Text variant="small">I aftaler selv antal timer og betaling med hinanden.</Text>
+            <Text variant="small">I aftaler selv det endelige antal og betaling med hinanden.</Text>
           </>
         )}
       </Step>
 
-      <Step n={6} title="Hvor og hvornår" color={color}>
+      {isLive ? (
+        <Step n={type === 'offer' ? 7 : 6} title="Udstyr og kørsel" color={color}>
+          <Pressable onPress={() => setOwnGear((v) => !v)} style={styles.check}>
+            <View style={[styles.box, ownGear && styles.boxOn]}>{ownGear ? <Text style={styles.boxMark}>✓</Text> : null}</View>
+            <Text>{type === 'offer' ? 'Jeg medbringer eget lydanlæg' : 'Musikerne skal selv medbringe lydanlæg'}</Text>
+          </Pressable>
+          <Input
+            label={type === 'offer' ? 'Hvad har du brug for på stedet? (valgfrit)' : 'Hvad er der på stedet? (valgfrit)'}
+            value={gearNeeds}
+            onChangeText={setGearNeeds}
+            maxLength={500}
+            multiline
+            placeholder={type === 'offer' ? 'Fx 2 stik med strøm, en scene på mindst 3×2 m, lydprøve 1 time før' : 'Fx scene og strøm, men intet lydanlæg. Plads til 4 musikere.'}
+          />
+          {type === 'offer' ? (
+            <View style={styles.priceRow}>
+              <View style={styles.flex}>
+                <Input
+                  label="Hvor langt vil du køre? (valgfrit)"
+                  value={travelKm}
+                  onChangeText={(t) => setTravelKm(t.replace(/[^0-9]/g, ''))}
+                  keyboardType="number-pad"
+                  placeholder="Fx 50"
+                  hint="Kilometer fra dit postnummer"
+                />
+              </View>
+            </View>
+          ) : null}
+        </Step>
+      ) : null}
+
+      <Step n={(type === 'offer' ? 7 : 6) + (isLive ? 1 : 0)} title={showDate ? 'Hvor og hvornår' : 'Hvor'} color={color}>
         <Input
           label="Postnummer"
           value={postal}
@@ -219,13 +355,20 @@ export function ListingForm({ existing, initialType, department: departmentProp 
           maxLength={4}
           placeholder="Fx 8000"
           hint={place ? `${place.city} · ${place.region}` : 'Tomt = hele landet.'}
+          error={/^\d{4}$/.test(postal.trim()) && !place ? 'Det postnummer findes ikke.' : undefined}
         />
-        <ChipRow>
-          <Chip label="Kan foregå online" selected={online} onPress={() => setOnline((v) => !v)} />
-        </ChipRow>
-        {showDate ? <DateField value={eventDate} onChange={setEventDate} optional={type === 'offer'} /> : null}
+        {showOnline ? (
+          <ChipRow>
+            <Chip label="Kan foregå online" selected={online} onPress={() => setOnline((v) => !v)} />
+          </ChipRow>
+        ) : null}
+        {showDate ? <DateField value={eventDate} onChange={setEventDate} /> : null}
         {type === 'request' ? (
-          <Text variant="small">Opslaget lukker af sig selv dagen efter datoen – eller efter 60 dage, hvis der ikke er nogen dato.</Text>
+          <Text variant="small">
+            {showDate
+              ? 'Opslaget lukker af sig selv dagen efter datoen – eller efter 60 dage, hvis der ikke er nogen dato.'
+              : 'Opslaget lukker af sig selv efter 60 dage. Du kan altid forlænge det ved at gøre det aktivt igen.'}
+          </Text>
         ) : null}
       </Step>
 
@@ -321,4 +464,22 @@ const styles = StyleSheet.create({
   dateInput: { borderBottomWidth: border, borderColor: colors.ink, fontFamily: fonts.regular, fontSize: 17, paddingVertical: 8, color: colors.ink, maxWidth: 240 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
   delete: { textDecorationLine: 'underline', marginLeft: 8 },
+  link: { textDecorationLine: 'underline', color: colors.accent },
+  check: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  box: { width: 22, height: 22, borderWidth: border, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
+  boxOn: { backgroundColor: colors.ink },
+  boxMark: { color: colors.paper, fontFamily: fonts.bold, fontSize: 13, lineHeight: 15 },
 });
+
+// Forslag til prisbeskrivelse pr. afdeling – det første bruges som eksempel i feltet
+const priceNoteSuggestions: Record<DepartmentKey, string[]> = {
+  undervisning: ['Første lektion halv pris', 'Rabat ved 10 lektioner', 'Prisen er inkl. noder og materialer'],
+  livemusik: ['Inkl. 2 × 45 min. musik', 'Kørsel over 50 km: 3 kr. pr. km', 'Pris for solo – duo og band efter aftale'],
+  produktion: [
+    'Fx 500 kr. pr. mix, 1.500 kr. for mix og master af en EP',
+    'Beats fra 800 kr. – eksklusive rettigheder efter aftale',
+    'Prisen afhænger af antal spor og hvor meget der skal rettes',
+    'Inkl. 2 rettelser – derefter 300 kr. pr. time',
+  ],
+  band: ['Honorar pr. koncert', 'Ulønnet øv – betalte koncerter deles ligeligt'],
+};

@@ -5,11 +5,14 @@ import type { Listing, ListingStatus } from './types';
 const kr = new Intl.NumberFormat('da-DK', { maximumFractionDigits: 0 });
 
 /** "Fra 450 kr. pr. lektion", "Budget: 15.000 kr.", "Pris aftales", "Ulønnet" */
-export function formatPrice(l: Pick<Listing, 'type' | 'price' | 'price_unit' | 'price_from' | 'department'>): string {
+export function formatPrice(l: Pick<Listing, 'type' | 'price' | 'price_unit' | 'price_from' | 'department'> & { lesson_minutes?: number | null }): string {
   if (l.department === 'band' && l.price_unit === 'none') return 'Ulønnet';
   if (l.price === null) return l.type === 'request' ? 'Budget aftales' : 'Pris aftales';
   const amount = `${kr.format(l.price)} kr.`;
-  const unit = l.price_unit === 'none' || l.price_unit === 'fixed' ? '' : ` ${priceUnitLabel[l.price_unit]}`;
+  const unit =
+    l.price_unit === 'none' || l.price_unit === 'fixed'
+      ? ''
+      : ` ${priceUnitLabel[l.price_unit]}${l.price_unit === 'lesson' && l.lesson_minutes ? ` (${l.lesson_minutes} min.)` : ''}`;
   if (l.type === 'request') return `Budget: ${amount}${unit}`;
   return `${l.price_from ? 'Fra ' : ''}${amount}${unit}`;
 }

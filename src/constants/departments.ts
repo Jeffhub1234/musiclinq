@@ -81,7 +81,7 @@ export const departments: Department[] = [
       'Optagelsesprøver (MGK & konservatorie)',
       'Kor & ensemble',
     ],
-    priceUnits: ['lesson', 'hour'],
+    priceUnits: ['lesson'],
     form: {
       offer: {
         label: 'Jeg underviser',

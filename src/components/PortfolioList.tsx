@@ -4,9 +4,11 @@ import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { border, colors, fonts } from '@/constants/theme';
 import { providerLabel } from '@/lib/links';
 import type { PortfolioItem } from '@/lib/types';
+import { isVideoUrl } from '@/lib/video';
 
 import { AudioPlayer } from './AudioPlayer';
 import { Text } from './Text';
+import { VideoEmbed } from './VideoEmbed';
 
 // Viser en portefølje: lydklip med afspiller, billeder, links med udbyder-etiket
 export function PortfolioList({
@@ -49,6 +51,8 @@ function PortfolioEntry({ item }: { item: PortfolioItem }) {
       </View>
     );
   }
+
+  if (isVideoUrl(item.url)) return <VideoEmbed url={item.url} title={item.title} />;
 
   const label = providerLabel[item.provider ?? 'other'];
   return (

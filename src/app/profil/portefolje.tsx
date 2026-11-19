@@ -154,13 +154,13 @@ export default function PortfolioScreen() {
       <View style={styles.addRow}>
         <Button title={`Upload lydklip (${audioCount}/${MAX_AUDIO})`} variant="ghost" size="sm" onPress={pickAudio} loading={busy === 'audio'} disabled={busy !== null} />
         <Button title="Upload billede" variant="ghost" size="sm" onPress={pickImage} loading={busy === 'image'} disabled={busy !== null} />
-        <Button title="Tilføj link" variant="ghost" size="sm" onPress={() => setShowLink((s) => !s)} disabled={busy !== null} />
+        <Button title="Tilføj link eller video" variant="ghost" size="sm" onPress={() => setShowLink((s) => !s)} disabled={busy !== null} />
       </View>
 
       {showLink ? (
         <Card padding={16}>
           <View style={styles.linkForm}>
-            <Input label="Adresse" value={linkUrl} onChangeText={setLinkUrl} placeholder="open.spotify.com/track/…" autoCapitalize="none" autoCorrect={false} keyboardType="url" />
+            <Input label="Adresse" value={linkUrl} onChangeText={setLinkUrl} placeholder="Spotify, SoundCloud, YouTube eller Vimeo" autoCapitalize="none" autoCorrect={false} keyboardType="url" />
             <Input label="Titel (valgfri)" value={linkTitle} onChangeText={setLinkTitle} placeholder="Fx “Min single – Sommer”" />
             <Button title="Gem link" size="sm" onPress={addLink} loading={busy === 'link'} />
           </View>

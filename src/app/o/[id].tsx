@@ -12,6 +12,7 @@ import { fetchOwnerExtra, OwnerCard, type OwnerExtra } from '@/components/OwnerC
 import { ReportButton } from '@/components/ReportButton';
 import { Container, Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
+import { VideoEmbed } from '@/components/VideoEmbed';
 import { departmentByKey } from '@/constants/departments';
 import { colors, fonts } from '@/constants/theme';
 import { useSession } from '@/lib/auth';
@@ -204,7 +205,26 @@ export default function ListingScreen() {
               <Fact label={listing.type === 'offer' ? 'Pris' : 'Budget'} value={formatPrice(listing).replace(/^Budget: /, '')} />
               <Fact label="Hvor" value={formatPlace(listing)} />
               {listing.event_date ? <Fact label="Dato" value={formatDateDa(listing.event_date)} /> : null}
+              {listing.department === 'livemusik' ? (
+                <Fact
+                  label="Lydanlæg"
+                  value={listing.type === 'offer' ? (listing.own_gear ? 'Medbringer eget' : 'Medbringer ikke') : listing.own_gear ? 'Musikerne medbringer' : 'Aftales'}
+                />
+              ) : null}
+              {listing.travel_km ? <Fact label="Kører op til" value={`${listing.travel_km} km`} /> : null}
             </View>
+            {listing.price_note ? (
+              <View style={styles.factsGenres}>
+                <Text variant="label">Om prisen</Text>
+                <Text>{listing.price_note}</Text>
+              </View>
+            ) : null}
+            {listing.gear_needs ? (
+              <View style={styles.factsGenres}>
+                <Text variant="label">{listing.type === 'offer' ? 'Har brug for på stedet' : 'På stedet'}</Text>
+                <Text>{listing.gear_needs}</Text>
+              </View>
+            ) : null}
             {listing.genres.length ? (
               <View style={styles.factsGenres}>
                 <Text variant="label">Genrer</Text>
@@ -221,6 +241,15 @@ export default function ListingScreen() {
             <Text variant="h3">{listing.type === 'offer' ? 'Om tilbuddet' : 'Om opslaget'}</Text>
             <Text style={styles.description}>{listing.description || 'Ingen beskrivelse.'}</Text>
           </View>
+
+          {listing.videos?.length ? (
+            <View style={styles.section}>
+              <Text variant="label">Video</Text>
+              {listing.videos.map((v) => (
+                <VideoEmbed key={v} url={v} />
+              ))}
+            </View>
+          ) : null}
 
           {listing.images?.length ? (
             <View style={styles.section}>
