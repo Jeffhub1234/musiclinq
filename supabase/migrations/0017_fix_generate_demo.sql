@@ -122,16 +122,16 @@ begin
 
   -- Hændelser: oprettelser, opslag, visninger, klik og søgninger
   insert into analytics.demo_events (event, department, query, result_count, created_at)
-  select 'signup', null, null, null, created_at from analytics.demo_profiles;
+  select 'signup', null::text, null::text, null::int, created_at from analytics.demo_profiles;
   insert into analytics.demo_events (event, department, query, result_count, created_at)
-  select 'listing_created', department, null, null, created_at from analytics.demo_listings;
+  select 'listing_created', department, null::text, null::int, created_at from analytics.demo_listings;
   insert into analytics.demo_events (event, department, query, result_count, created_at)
-  select 'listing_view', x.department, null, null, x.created_at + (now() - x.created_at) * random()
+  select 'listing_view', x.department, null::text, null::int, x.created_at + (now() - x.created_at) * random()
   from analytics.demo_listings x cross join lateral generate_series(1, 4 + floor(power(random(), 2) * 120)::int);
   insert into analytics.demo_events (event, department, query, result_count, created_at)
-  select 'contact_click', department, null, null, started_at - interval '1 minute' * random() * 5 from analytics.demo_conversations
+  select 'contact_click', department, null::text, null::int, started_at - interval '1 minute' * random() * 5 from analytics.demo_conversations
   union all
-  select 'contact_click', department, null, null, started_at - interval '1 hour' * random() * 48 from analytics.demo_conversations where random() < 0.3;
+  select 'contact_click', department, null::text, null::int, started_at - interval '1 hour' * random() * 48 from analytics.demo_conversations where random() < 0.3;
   insert into analytics.demo_events (event, department, query, result_count, created_at)
   select 'search',
          (array['undervisning','livemusik','produktion','band'])[1 + floor(random() * 4)::int],
