@@ -5,9 +5,9 @@ import type { FeedListing } from '@/lib/types';
 import { ListingCard } from './ListingCard';
 
 // 1–3 kolonner afhængigt af bredden
-export function ListingGrid({ listings, showStatus }: { listings: FeedListing[]; showStatus?: boolean }) {
+export function ListingGrid({ listings, showStatus, columns }: { listings: FeedListing[]; showStatus?: boolean; columns?: number }) {
   const { width } = useWindowDimensions();
-  const cols = width >= 1000 ? 3 : width >= 640 ? 2 : 1;
+  const cols = columns ?? (width >= 1000 ? 3 : width >= 640 ? 2 : 1);
   const rows: FeedListing[][] = [];
   for (let i = 0; i < listings.length; i += cols) rows.push(listings.slice(i, i + cols));
 

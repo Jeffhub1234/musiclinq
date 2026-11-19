@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 
 import { departments, regions, type DepartmentKey } from '@/constants/departments';
 import { border, colors, fonts } from '@/constants/theme';
@@ -37,7 +37,9 @@ export function ListingBrowser({ department, placeholder }: Props) {
   const { session } = useSession();
   const dept = department ? departments.find((d) => d.key === department) : undefined;
 
-  const [type, setType] = useState<ListingType>('offer');
+  const { width } = useWindowDimensions();
+  // Begge slags opslag som udgangspunkt – man kan blive inspireret af noget, man ikke ledte efter
+  const [type, setType] = useState<ListingType | 'all'>('all');
   const [query, setQuery] = useState('');
   const [debounced, setDebounced] = useState('');
   const [sub, setSub] = useState<string | null>(null);
@@ -66,16 +68,25 @@ export function ListingBrowser({ department, placeholder }: Props) {
     const id = ++request.current;
     setLoading(true);
     setError('');
-    let q = supabase.from('listings_feed').select('*').eq('type', type).eq('status', 'active');
+    let q = supabase.from('listings_feed').select('*').eq('status', 'active');
+    if (type !== 'all') q = q.eq('type', type);
     if (activeDept) q = q.eq('department', activeDept);
     if (sub) q = q.eq('subcategory', sub);
-    if (region && online) q = q.or(`region.eq.${region},online.eq.true`);
-    else if (region) q = q.eq('region', region);
-    else if (online) q = q.eq('online', true);
+    // Vælger man en landsdel, vises kun opslag derfra – også når "online" er slået til
+    if (region) q = q.eq('region', region);
+    if (online) q = q.eq('online', true);
     if (debounced) {
-      // Fjern tegn, der har betydning i PostgREST-filtre
-      const term = debounced.replace(/[,()%*\\]/g, ' ');
-      q = q.or(`title.ilike.%${term}%,description.ilike.%${term}%,subcategory.ilike.%${term}%`);
+      // Søgning, der tåler stavefejl og ord i vilkårlig rækkefølge (migration 0014)
+      const { data: ids, error: searchError } = await supabase.rpc('search_listing_ids', { q: debounced });
+      if (id !== request.current) return;
+      if (!searchError) {
+        const list = (ids as string[] | null) ?? [];
+        q = q.in('id', list.length ? list : ['00000000-0000-0000-0000-000000000000']);
+      } else {
+        // Reserve: hvert ord skal stå et sted i titel, beskrivelse eller kategori
+        const words = debounced.replace(/[,()%*\\]/g, ' ').split(/\s+/).filter(Boolean);
+        for (const w of words) q = q.or(`title.ilike.%${w}%,description.ilike.%${w}%,subcategory.ilike.%${w}%`);
+      }
     }
     if (sort === 'new') q = q.order('created_at', { ascending: false });
     if (sort === 'price_asc') q = q.order('price', { ascending: true, nullsFirst: false }).order('created_at', { ascending: false });
@@ -104,11 +115,18 @@ export function ListingBrowser({ department, placeholder }: Props) {
 
   const subs = dept ? (showAllSubs ? [...dept.subs, ...dept.moreSubs] : dept.subs) : [];
   const filterCount = (region ? 1 : 0) + (online ? 1 : 0) + (sort !== 'new' ? 1 : 0) + (!department && deptFilter ? 1 : 0);
+  const showOnline = !activeDept || activeDept === 'undervisning' || activeDept === 'produktion';
+  // "Alle" på bred skærm: tilbud og søger i hver sin kolonne
+  const split = type === 'all' && width >= 900;
+  const offers = rows.filter((l) => l.type === 'offer');
+  const requests = rows.filter((l) => l.type === 'request');
+  const colCount = width >= 1100 ? 2 : 1;
 
   function newListing() {
     if (!session) return router.push('/login');
-    if (activeDept) router.push({ pathname: '/profil/opslag/ny/[dept]', params: { dept: activeDept, type } });
-    else router.push({ pathname: '/profil/opslag/ny', params: { type } });
+    const t = type === 'all' ? 'offer' : type;
+    if (activeDept) router.push({ pathname: '/profil/opslag/ny/[dept]', params: { dept: activeDept, type: t } });
+    else router.push({ pathname: '/profil/opslag/ny', params: { type: t } });
   }
 
   return (
@@ -122,23 +140,30 @@ export function ListingBrowser({ department, placeholder }: Props) {
           style={[styles.search, { outlineStyle: 'none' } as object]}
           returnKeyType="search"
         />
+      </View>
+
+      <View style={styles.toolbar}>
+        <SegmentedTabs
+          segments={[
+            { key: 'all', label: 'Alle' },
+            { key: 'offer', label: 'Tilbyder' },
+            { key: 'request', label: 'Søger' },
+          ]}
+          value={type}
+          onChange={(k) => setType(k)}
+        />
         <Pressable onPress={() => setShowFilters((s) => !s)} style={[styles.filterBtn, showFilters && styles.filterBtnOn]} accessibilityRole="button">
           <Text variant="label" color={showFilters ? colors.paper : colors.ink}>
-            Filtre{filterCount ? ` · ${filterCount}` : ''}
+            ☰ Filtre og sortering{filterCount ? ` · ${filterCount}` : ''}
           </Text>
         </Pressable>
       </View>
-
-      <SegmentedTabs
-        segments={[
-          { key: 'offer', label: 'Tilbyder' },
-          { key: 'request', label: 'Søger' },
-        ]}
-        value={type}
-        onChange={(k) => setType(k)}
-      />
       <Text variant="small">
-        {type === 'offer' ? 'Folk, der tilbyder det, du leder efter.' : 'Folk, der leder efter nogen som dig. Send et tilbud.'}
+        {type === 'all'
+          ? 'Både folk, der tilbyder noget, og folk, der søger nogen.'
+          : type === 'offer'
+            ? 'Folk, der tilbyder det, du leder efter.'
+            : 'Folk, der leder efter nogen som dig. Send et tilbud.'}
       </Text>
 
       {dept ? (
@@ -167,9 +192,11 @@ export function ListingBrowser({ department, placeholder }: Props) {
               <Chip key={r} label={r} selected={region === r} onPress={() => setRegion(region === r ? null : r)} />
             ))}
           </FilterGroup>
-          <FilterGroup label="Online">
-            <Chip label="Kan foregå online" selected={online} onPress={() => setOnline((v) => !v)} />
-          </FilterGroup>
+          {showOnline ? (
+            <FilterGroup label="Online">
+              <Chip label="Kun opslag, der kan foregå online" selected={online} onPress={() => setOnline((v) => !v)} />
+            </FilterGroup>
+          ) : null}
           <FilterGroup label="Sortér">
             {sorts.map((s) => (
               <Chip key={s.key} label={s.label} selected={sort === s.key} onPress={() => setSort(s.key)} />
@@ -184,21 +211,43 @@ export function ListingBrowser({ department, placeholder }: Props) {
         </Text>
       ) : null}
 
-      {rows.length > 0 ? <ListingGrid listings={rows} /> : null}
+      {rows.length > 0 && split ? (
+        <View style={styles.split}>
+          <View style={styles.col}>
+            <ColumnHead title="Tilbyder" count={offers.length} />
+            {offers.length ? <ListingGrid listings={offers} columns={colCount} /> : <Text variant="small">Ingen tilbud her.</Text>}
+          </View>
+          <View style={styles.col}>
+            <ColumnHead title="Søger" count={requests.length} />
+            {requests.length ? <ListingGrid listings={requests} columns={colCount} /> : <Text variant="small">Ingen søger her.</Text>}
+          </View>
+        </View>
+      ) : rows.length > 0 ? (
+        <ListingGrid listings={rows} />
+      ) : null}
 
       {loading ? <ActivityIndicator color={colors.ink} style={styles.spinner} /> : null}
 
       {!loading && rows.length === 0 && !error ? (
         <View style={styles.empty}>
-          <Text style={styles.emptyTitle}>{type === 'offer' ? 'Ingen tilbud her endnu' : 'Ingen søger her endnu'}</Text>
+          <Text style={styles.emptyTitle}>{type === 'request' ? 'Ingen søger her endnu' : type === 'offer' ? 'Ingen tilbud her endnu' : 'Ingen opslag her endnu'}</Text>
           <Text variant="small">
-            {type === 'offer' ? 'Er du god til det her? Bliv den første, der tilbyder det.' : 'Mangler du nogen? Lav et opslag, så de kan finde dig.'}
+            {type === 'request' ? 'Mangler du nogen? Lav et opslag, så de kan finde dig.' : 'Er du god til det her? Bliv den første, der laver et opslag.'}
           </Text>
-          <Button title={type === 'offer' ? '+ Opret et tilbyder-opslag' : '+ Opret et søger-opslag'} size="sm" onPress={newListing} style={styles.emptyBtn} />
+          <Button title={type === 'request' ? '+ Opret et søger-opslag' : '+ Opret et opslag'} size="sm" onPress={newListing} style={styles.emptyBtn} />
         </View>
       ) : null}
 
       {!loading && hasMore ? <Button title="Vis flere opslag" variant="ghost" onPress={() => load(rows.length)} /> : null}
+    </View>
+  );
+}
+
+function ColumnHead({ title, count }: { title: string; count: number }) {
+  return (
+    <View style={styles.colHead}>
+      <Text variant="h3">{title}</Text>
+      <Text variant="label">{count}</Text>
     </View>
   );
 }
@@ -226,7 +275,11 @@ const styles = StyleSheet.create({
     fontSize: 17,
     color: colors.ink,
   },
-  filterBtn: { borderWidth: border, borderColor: colors.ink, paddingHorizontal: 14, justifyContent: 'center' },
+  toolbar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 },
+  filterBtn: { borderWidth: border, borderColor: colors.ink, paddingHorizontal: 14, paddingVertical: 8, justifyContent: 'center' },
+  split: { flexDirection: 'row', gap: 24, alignItems: 'flex-start' },
+  col: { flex: 1, gap: 12 },
+  colHead: { flexDirection: 'row', alignItems: 'baseline', gap: 8, borderBottomWidth: border, borderBottomColor: colors.ink, paddingBottom: 6 },
   filterBtnOn: { backgroundColor: colors.ink },
   filters: { borderWidth: border, borderColor: colors.ink, backgroundColor: colors.card, padding: 14, gap: 14 },
   group: { gap: 8 },
