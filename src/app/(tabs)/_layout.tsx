@@ -1,4 +1,5 @@
 import { TabList, TabSlot, TabTrigger, Tabs, type TabListProps, type TabTriggerSlotProps } from 'expo-router/ui';
+import { useRouter } from 'expo-router';
 import { Platform, Pressable, StyleSheet, View, type PressableStateCallbackType } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -21,15 +22,19 @@ export default function TabsLayout() {
         <TabTrigger name="index" href="/" asChild>
           <Tab>Forside</Tab>
         </TabTrigger>
+        {/* Beskeder og kalender giver kun mening, når man er logget ind */}
         <TabTrigger name="beskeder" href="/beskeder" asChild>
-          <Tab badge={unread}>Beskeder</Tab>
+          <Tab badge={unread} hidden={!session}>
+            Beskeder
+          </Tab>
         </TabTrigger>
         <TabTrigger name="kalender" href="/kalender" asChild>
-          <Tab>Min kalender</Tab>
+          <Tab hidden={!session}>Min kalender</Tab>
         </TabTrigger>
         <TabTrigger name="mig" href="/mig" asChild>
-          <Tab highlight={!session}>{session ? 'Min profil' : 'Log ind'}</Tab>
+          <Tab>{session ? 'Min profil' : 'Log ind'}</Tab>
         </TabTrigger>
+        {!session ? <SignupTab /> : null}
       </Bar>
     </TabList>
   );
@@ -65,14 +70,38 @@ function Bar({ children, ref, ...rest }: TabListProps & { ref?: ViewRef }) {
   );
 }
 
+// Tydelig gul knap til nye brugere
+function SignupTab() {
+  const router = useRouter();
+  if (isWeb) {
+    return (
+      <Pressable onPress={() => router.push('/signup')} style={[styles.pill, styles.signup]} accessibilityRole="link">
+        <Text variant="label" color={colors.ink}>
+          Opret profil
+        </Text>
+      </Pressable>
+    );
+  }
+  return (
+    <Pressable onPress={() => router.push('/signup')} style={styles.nativeTab} accessibilityRole="link">
+      <Text variant="label" color={colors.yellow} style={styles.nativeTabText} numberOfLines={1}>
+        Opret profil
+      </Text>
+      <View style={styles.dot} />
+    </Pressable>
+  );
+}
+
 function Tab({
   children,
   isFocused,
   highlight,
   badge,
+  hidden,
   ref,
   ...props
-}: TabTriggerSlotProps & { children: string; highlight?: boolean; badge?: number }) {
+}: TabTriggerSlotProps & { children: string; highlight?: boolean; badge?: number; hidden?: boolean }) {
+  if (hidden) return null;
   const label = badge ? `${children} · ${badge > 9 ? "9+" : badge}` : children;
   if (isWeb) {
     const active = isFocused || highlight;
@@ -136,6 +165,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   pillHighlight: { borderColor: colors.yellow },
+  signup: { backgroundColor: colors.yellow, borderColor: colors.yellow },
   pillActive: { borderColor: colors.yellow },
   pillText: { color: colors.paper },
 

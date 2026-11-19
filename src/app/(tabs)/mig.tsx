@@ -2,6 +2,8 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import Feather from '@expo/vector-icons/Feather';
+
 import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
@@ -73,6 +75,12 @@ export default function MeScreen() {
         </View>
       </Card>
 
+      {/* De to vigtigste genveje */}
+      <View style={styles.quick}>
+        <Button title="Mine opslag" size="sm" onPress={() => router.push('/profil/opslag')} style={styles.quickBtn} />
+        <Button title="+ Opret nyt opslag" size="sm" variant="yellow" onPress={() => router.push('/profil/opslag/ny')} style={styles.quickBtn} />
+      </View>
+
       {/* Anmeldelser og portefølje – det andre ser først */}
       <View style={styles.stats}>
         <StatBox
@@ -92,13 +100,13 @@ export default function MeScreen() {
       </View>
 
       <View style={styles.menu}>
-        <MenuRow title="Mine aftaler" sub="Aftaler du har lavet med andre – aktive og afsluttede" onPress={() => router.push('/profil/aftaler')} />
-        <MenuRow title="Mine opslag" sub="Opret nye, redigér eller sæt dine opslag på pause" onPress={() => router.push('/profil/opslag')} />
-        <MenuRow title="Min portefølje" sub="Lydklip, billeder og links, der vises på din profil" onPress={() => router.push('/profil/portefolje')} />
-        <MenuRow title="Mine optagede dage" sub="Markér de dage, du ikke kan tage opgaver" onPress={() => router.push('/profil/kalender')} />
-        <MenuRow title="Gemte opslag" sub="Opslag du har gemt med ♡" onPress={() => router.push('/profil/gemte')} />
-        <MenuRow title="Indstillinger og konto" sub="E-mails, adgangskode og slet profil" onPress={() => router.push('/profil/indstillinger')} />
-        {profile?.is_admin ? <MenuRow title="Admin" sub="Rapporter og moderation" onPress={() => router.push('/admin')} /> : null}
+        <MenuRow icon="users" title="Mine aftaler" sub="Aftaler du har lavet med andre – aktive og afsluttede" onPress={() => router.push('/profil/aftaler')} />
+        <MenuRow icon="file-text" title="Mine opslag" sub="Opret nye, redigér eller sæt dine opslag på pause" onPress={() => router.push('/profil/opslag')} />
+        <MenuRow icon="music" title="Min portefølje" sub="Lydklip, billeder og links, der vises på din profil" onPress={() => router.push('/profil/portefolje')} />
+        <MenuRow icon="calendar" title="Mine optagede dage" sub="Markér de dage, du ikke kan tage opgaver" onPress={() => router.push('/profil/kalender')} />
+        <MenuRow icon="heart" title="Gemte opslag" sub="Opslag du har gemt med ♡" onPress={() => router.push('/profil/gemte')} />
+        <MenuRow icon="settings" title="Indstillinger og konto" sub="E-mails, adgangskode og slet profil" onPress={() => router.push('/profil/indstillinger')} />
+        {profile?.is_admin ? <MenuRow icon="shield" title="Admin" sub="Rapporter og moderation" onPress={() => router.push('/admin')} /> : null}
       </View>
 
       <View style={styles.footer}>
@@ -122,9 +130,12 @@ function StatBox({ color, value, label, hint, onPress }: { color: string; value:
   );
 }
 
-function MenuRow({ title, sub, onPress }: { title: string; sub: string; onPress?: () => void }) {
+function MenuRow({ icon, title, sub, onPress }: { icon: React.ComponentProps<typeof Feather>['name']; title: string; sub: string; onPress?: () => void }) {
   return (
     <Pressable onPress={onPress} disabled={!onPress} accessibilityRole="button" style={({ pressed }) => [styles.row, !onPress && styles.rowOff, pressed && styles.rowPressed]}>
+      <View style={styles.icon}>
+        <Feather name={icon} size={20} color={colors.paper} />
+      </View>
       <View style={styles.flex}>
         <Text style={styles.rowTitle}>{title}</Text>
         <Text variant="small">{sub}</Text>
@@ -141,6 +152,9 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   handle: { color: colors.muted, marginTop: 4 },
   actions: { flexDirection: 'row', gap: 10, marginTop: 16, flexWrap: 'wrap' },
+  quick: { flexDirection: 'row', gap: 10, flexWrap: 'wrap' },
+  quickBtn: { flexGrow: 1 },
+  icon: { width: 40, height: 40, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
   stats: { flexDirection: 'row', gap: 12, flexWrap: 'wrap' },
   statBox: { flex: 1, minWidth: 200, borderWidth: border, borderColor: colors.ink, backgroundColor: colors.card, flexDirection: 'row' },
   statBand: { width: 10, borderRightWidth: border, borderRightColor: colors.ink },

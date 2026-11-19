@@ -74,10 +74,13 @@ export default function AdminScreen() {
   return (
     <Screen contentStyle={styles.content}>
       <PageHead title="Admin" />
+      <Text variant="small">
+        Her står det, brugerne har rapporteret. Se indholdet, skjul det, hvis det bryder reglerne, og markér sagen som færdig, når du har taget stilling.
+      </Text>
       <SegmentedTabs
         segments={[
-          { key: 'open', label: 'Åbne' },
-          { key: 'resolved', label: 'Lukkede' },
+          { key: 'open', label: 'Mangler svar' },
+          { key: 'resolved', label: 'Færdige' },
         ]}
         value={filter}
         onChange={setFilter}
@@ -90,7 +93,7 @@ export default function AdminScreen() {
       {rows === null ? <ActivityIndicator color={colors.ink} /> : null}
       {rows?.length === 0 ? (
         <View style={styles.empty}>
-          <Text variant="small">{filter === 'open' ? 'Ingen åbne indberetninger. 🎉' : 'Ingen lukkede endnu.'}</Text>
+          <Text variant="small">{filter === 'open' ? 'Ingen rapporter mangler svar. 🎉' : 'Ingen færdige sager endnu.'}</Text>
         </View>
       ) : null}
       {rows?.map((r) => (
@@ -102,13 +105,16 @@ export default function AdminScreen() {
           <Text style={styles.label}>{r.target_label ?? '(slettet)'}</Text>
           {r.details ? <Text>“{r.details}”</Text> : null}
           <Text variant="small">Indberettet af {r.reporter_name ?? 'slettet bruger'}</Text>
+          <Text variant="small">
+            {r.target_hidden ? 'Indholdet er skjult for alle andre end ejeren.' : 'Indholdet er synligt for alle.'} {r.status === 'open' ? 'Sagen mangler svar.' : 'Sagen er færdig.'}
+          </Text>
           <View style={styles.actions}>
             {r.target_type === 'listing' || (r.target_type === 'profile' && r.target_username) ? (
-              <Button title="Se indholdet" size="sm" variant="ghost" onPress={() => open(r)} />
+              <Button title="Åbn det rapporterede" size="sm" variant="ghost" onPress={() => open(r)} />
             ) : null}
             {r.target_type !== 'message' && r.target_hidden !== null ? (
               <Button
-                title={r.target_hidden ? 'Vis indholdet igen' : 'Skjul indholdet'}
+                title={r.target_hidden ? 'Gør synligt igen' : `Skjul ${r.target_type === 'listing' ? 'opslaget' : r.target_type === 'profile' ? 'profilen' : 'anmeldelsen'} for alle`}
                 size="sm"
                 variant="ghost"
                 loading={busy === r.id + 'h'}
@@ -118,7 +124,7 @@ export default function AdminScreen() {
               />
             ) : null}
             {r.status === 'open' ? (
-              <Button title="Luk sag" size="sm" loading={busy === r.id} onPress={() => act(r.id, () => supabase.rpc('admin_resolve_report', { report: r.id }))} />
+              <Button title="Markér sagen som færdig" size="sm" loading={busy === r.id} onPress={() => act(r.id, () => supabase.rpc('admin_resolve_report', { report: r.id }))} />
             ) : null}
           </View>
         </View>

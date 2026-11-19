@@ -13,8 +13,8 @@ export function LoginPrompt({ title, text }: { title: string; text: string }) {
       <Text variant="h2">{title}</Text>
       <Text style={styles.text}>{text}</Text>
       <View style={styles.actions}>
-        <Button title="Log ind" onPress={() => router.push('/login')} />
-        <Button title="Opret profil" variant="ghost" onPress={() => router.push('/signup')} />
+        <Button title="Opret profil – det er gratis" variant="yellow" onPress={() => router.push('/signup')} />
+        <Button title="Log ind" variant="ghost" onPress={() => router.push('/login')} />
       </View>
     </Card>
   );

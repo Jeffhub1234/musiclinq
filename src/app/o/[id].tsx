@@ -169,6 +169,13 @@ export default function ListingScreen() {
               ) : null}
             </View>
           </Pressable>
+          {own ? (
+            <View style={styles.ownBadge}>
+              <Text variant="label" color={colors.ink}>
+                ★ Dit opslag – sådan ser andre det
+              </Text>
+            </View>
+          ) : null}
           {inactive ? (
             <View style={styles.inactive}>
               <Text variant="label" color={colors.ink}>
@@ -244,6 +251,7 @@ const styles = StyleSheet.create({
   hero: { paddingVertical: 32 },
   title: { marginTop: 12 },
   meta: { marginTop: 12, opacity: 0.9 },
+  ownBadge: { alignSelf: 'flex-start', backgroundColor: colors.yellow, paddingHorizontal: 8, paddingVertical: 4, marginTop: 14 },
   inactive: { alignSelf: 'flex-start', backgroundColor: colors.yellow, paddingHorizontal: 8, paddingVertical: 4, marginTop: 14 },
   body: { paddingTop: 28, gap: 24 },
   bodyWide: { flexDirection: 'row', alignItems: 'flex-start' },

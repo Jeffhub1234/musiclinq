@@ -12,6 +12,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, fonts, maxWidth, pagePadding } from '@/constants/theme';
+import { useSession } from '@/lib/auth';
 
 import { Footer } from './Footer';
 import { Text } from './Text';
@@ -83,15 +84,22 @@ function TopBar({ inset, showBack }: { inset: number; showBack: boolean }) {
   );
 }
 
-const webLinks = [
+const linksIn = [
   { label: 'Forside', href: '/' },
   { label: 'Beskeder', href: '/beskeder' },
   { label: 'Min kalender', href: '/kalender' },
   { label: 'Min profil', href: '/mig' },
 ] as const;
 
+const linksOut = [
+  { label: 'Forside', href: '/' },
+  { label: 'Log ind', href: '/login' },
+] as const;
+
 // Samme bjælke som på fanerne, til sider udenfor (profil, redigér, portefølje …)
 function WebHeader() {
+  const { session } = useSession();
+  const webLinks = session ? linksIn : linksOut;
   return (
     <View style={styles.webBar}>
       <View style={styles.webInner}>
@@ -110,6 +118,15 @@ function WebHeader() {
               </Pressable>
             </Link>
           ))}
+          {!session ? (
+            <Link href="/signup" asChild>
+              <Pressable style={StyleSheet.flatten([styles.pill, styles.signup])}>
+                <Text variant="label" color={colors.ink}>
+                  Opret profil
+                </Text>
+              </Pressable>
+            </Link>
+          ) : null}
         </View>
       </View>
     </View>
@@ -157,6 +174,7 @@ const styles = StyleSheet.create({
   },
   webLinks: { flexDirection: 'row', gap: 8, flexWrap: 'wrap', flexShrink: 1 },
   pill: { borderWidth: 2, borderColor: colors.paper, paddingVertical: 6, paddingHorizontal: 12 },
+  signup: { backgroundColor: colors.yellow, borderColor: colors.yellow },
   logo: {
     fontFamily: fonts.display,
     fontSize: 24,

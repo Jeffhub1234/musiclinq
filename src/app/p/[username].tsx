@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
@@ -147,7 +147,13 @@ export default function PublicProfileScreen() {
         {/* Tryghed først: det, der gør profilen til at stole på */}
         {trust ? (
           <View style={styles.trust}>
-            <TrustPanel trust={trust} name={first} own={own} />
+            {own ? (
+              <TrustPanel trust={trust} name={first} own />
+            ) : (
+              <View style={styles.trustSmall}>
+                <TrustPanel trust={trust} name={first} compact />
+              </View>
+            )}
           </View>
         ) : null}
 
@@ -180,16 +186,19 @@ export default function PublicProfileScreen() {
         ) : null}
 
         {/* Portefølje */}
-        <Section title="Portefølje" count={items.length} color={colors.accent}>
+        <Section title="Portefølje" count={items.length} color={colors.accent} action={own ? { label: 'Redigér portefølje', onPress: () => router.push('/profil/portefolje') } : undefined}>
           {items.length ? (
             <PortfolioList items={items} columns={wide ? 2 : 1} />
           ) : (
-            <Empty text={own ? 'Din portefølje er tom. Tilføj lydklip, billeder eller links under Min profil → Min portefølje.' : `${first} har ikke lagt noget i porteføljen endnu.`} />
+            <Empty
+              text={own ? 'Din portefølje er tom. Lydklip, billeder og links viser andre, hvad du kan.' : `${first} har ikke lagt noget i porteføljen endnu.`}
+              action={own ? { label: '+ Tilføj til portefølje', onPress: () => router.push('/profil/portefolje') } : undefined}
+            />
           )}
         </Section>
 
         {/* Anmeldelser */}
-        <Section title="Anmeldelser" count={profile.rating_count} color={colors.yellow}>
+        <Section title="Anmeldelser" count={profile.rating_count} color={colors.yellow} action={own ? { label: 'Mine aftaler', onPress: () => router.push('/profil/aftaler') } : undefined}>
           {reviews.length ? (
             <View style={[styles.reviews, wide && styles.reviewsWide]}>
               <RatingSummary avg={profile.rating_avg ?? 0} count={profile.rating_count} reviews={reviews} />
@@ -207,16 +216,22 @@ export default function PublicProfileScreen() {
               </View>
             </View>
           ) : (
-            <Empty text={own ? 'Du har ingen anmeldelser endnu. De kommer, når du har gennemført aftaler her på Musiclinq.' : `${first} har ingen anmeldelser endnu.`} />
+            <Empty
+              text={own ? 'Du har ingen anmeldelser endnu. De kommer, når du har gennemført aftaler her på Musiclinq.' : `${first} har ingen anmeldelser endnu.`}
+              action={own ? { label: 'Se mine aftaler', onPress: () => router.push('/profil/aftaler') } : undefined}
+            />
           )}
         </Section>
 
         {/* Opslag */}
-        <Section title="Opslag" count={listings.length} color={colors.green}>
+        <Section title="Opslag" count={listings.length} color={colors.green} action={own ? { label: 'Mine opslag', onPress: () => router.push('/profil/opslag') } : undefined}>
           {listings.length ? (
             <ListingGrid listings={listings} />
           ) : (
-            <Empty text={own ? 'Du har ingen aktive opslag. Lav et under Min profil → Mine opslag.' : `${first} har ingen aktive opslag lige nu.`} />
+            <Empty
+              text={own ? 'Du har ingen aktive opslag.' : `${first} har ingen aktive opslag lige nu.`}
+              action={own ? { label: '+ Opret et opslag', onPress: () => router.push('/profil/opslag/ny') } : undefined}
+            />
           )}
         </Section>
 
@@ -253,7 +268,20 @@ function Stat({ value, label }: { value: string; label: string }) {
   );
 }
 
-function Section({ title, count, color, children }: { title: string; count?: number; color: string; children: React.ReactNode }) {
+function Section({
+  title,
+  count,
+  color,
+  action,
+  children,
+}: {
+  title: string;
+  count?: number;
+  color: string;
+  /** Link i overskriften, fx "Redigér portefølje →" (kun på ens egen profil) */
+  action?: { label: string; onPress: () => void };
+  children: React.ReactNode;
+}) {
   return (
     <View style={styles.section}>
       <View style={styles.sectionHead}>
@@ -267,6 +295,13 @@ function Section({ title, count, color, children }: { title: string; count?: num
               {count}
             </Text>
           </View>
+        ) : null}
+        {action ? (
+          <Pressable onPress={action.onPress} style={styles.sectionAction} accessibilityRole="link">
+            <Text variant="label" color={colors.accent}>
+              {action.label} →
+            </Text>
+          </Pressable>
         ) : null}
       </View>
       {children}
@@ -304,10 +339,11 @@ function RatingSummary({ avg, count, reviews }: { avg: number; count: number; re
   );
 }
 
-function Empty({ text }: { text: string }) {
+function Empty({ text, action }: { text: string; action?: { label: string; onPress: () => void } }) {
   return (
     <View style={styles.empty}>
       <Text variant="small">{text}</Text>
+      {action ? <Button title={action.label} size="sm" onPress={action.onPress} style={styles.emptyBtn} /> : null}
     </View>
   );
 }
@@ -322,6 +358,9 @@ const styles = StyleSheet.create({
   stat: { gap: 2 },
   statValue: { fontSize: 18, lineHeight: 22 },
   trust: { marginTop: 4, marginBottom: 20 },
+  trustSmall: { borderWidth: border, borderColor: colors.ink, backgroundColor: colors.card, padding: 14, maxWidth: 420 },
+  sectionAction: { marginLeft: 'auto' },
+  emptyBtn: { marginTop: 12, alignSelf: 'flex-start' },
   badge: { alignSelf: 'flex-start', backgroundColor: colors.yellow, paddingHorizontal: 8, paddingVertical: 4, marginTop: 10 },
   bio: { marginTop: 4, maxWidth: 720 },
   block: { marginTop: 20 },
