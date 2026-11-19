@@ -102,7 +102,6 @@ export default function HomeScreen() {
       <Container style={styles.promises}>
         <Pledge icon="star" text="Anmeldelser fra rigtige aftaler" />
         <Pledge icon="message-circle" text="Beskeder, tilbud og aftaler ét sted" />
-        <Pledge icon="heart" text="Gratis at bruge" />
       </Container>
     </Screen>
   );

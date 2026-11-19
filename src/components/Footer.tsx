@@ -11,8 +11,8 @@ export function Footer({ flush }: { flush?: boolean } = {}) {
   const pathname = usePathname();
   const { width } = useWindowDimensions();
   const inner = Math.min(width, maxWidth + pagePadding * 2) - pagePadding * 2;
-  // Ordet fylder ca. 4,15 gange skriftstørrelsen (målt i browseren) – lidt luft til forskelle mellem platforme
-  const size = Math.floor(inner / 4.35);
+  // Logoet i bunden: tydeligt, men ikke dominerende (ca. en tredjedel af bredden)
+  const size = Math.max(40, Math.min(110, Math.floor(inner / 12)));
 
   return (
     <View style={[styles.footer, flush && styles.flush]}>

@@ -1,4 +1,3 @@
-import { DMMono_400Regular, DMMono_500Medium } from '@expo-google-fonts/dm-mono';
 import { useFonts } from 'expo-font';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -24,8 +23,9 @@ export default function RootLayout() {
     'Archivo-Medium': require('@/assets/fonts/Archivo-Medium.ttf'),
     'Archivo-SemiBold': require('@/assets/fonts/Archivo-SemiBold.ttf'),
     'Archivo-Bold': require('@/assets/fonts/Archivo-Bold.ttf'),
-    'DMMono-Regular': DMMono_400Regular,
-    'DMMono-Medium': DMMono_500Medium,
+    // Skrifttyperne er skåret ned til latinske tegn (ca. 25 kB hver) – så siden starter hurtigt
+    'DMMono-Regular': require('@/assets/fonts/DMMono-Regular.ttf'),
+    'DMMono-Medium': require('@/assets/fonts/DMMono-Medium.ttf'),
   });
 
   if (!fontsLoaded && !fontError) return null;
