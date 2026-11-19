@@ -6,7 +6,7 @@ import { colors, fonts, maxWidth, pagePadding } from '@/constants/theme';
 import { Text } from './Text';
 
 // Stort MUSICLINQ-logo på tværs af bunden + copyright
-export function Footer() {
+export function Footer({ flush }: { flush?: boolean } = {}) {
   const router = useRouter();
   const pathname = usePathname();
   const { width } = useWindowDimensions();
@@ -15,7 +15,7 @@ export function Footer() {
   const size = Math.floor(inner / 4.35);
 
   return (
-    <View style={styles.footer}>
+    <View style={[styles.footer, flush && styles.flush]}>
       <View style={styles.inner}>
         <Text style={[styles.logo, { fontSize: size, lineHeight: Math.round(size * 0.86) }]} numberOfLines={1}>
           Musiclinq
@@ -45,5 +45,6 @@ const styles = StyleSheet.create({
   inner: { width: '100%', maxWidth: maxWidth + pagePadding * 2, alignSelf: 'center', paddingHorizontal: pagePadding },
   logo: { fontFamily: fonts.display, textTransform: 'uppercase', color: colors.paper, letterSpacing: -1 },
   link: { textDecorationLine: 'underline' },
+  flush: { marginTop: 0 },
   bottom: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginTop: 14, borderTopWidth: 1, borderTopColor: colors.inkLine, paddingTop: 12 },
 });

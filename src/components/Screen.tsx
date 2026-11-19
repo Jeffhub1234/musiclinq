@@ -28,9 +28,11 @@ type Props = {
   contentStyle?: ViewStyle;
   /** Centrér indholdet lodret (login-skærme) */
   centered?: boolean;
+  /** Footeren sidder direkte under indholdet (når siden selv slutter med en farvet sektion) */
+  flushFooter?: boolean;
 };
 
-export function Screen({ children, dark, noTopBar, fullBleed, contentStyle, centered }: Props) {
+export function Screen({ children, dark, noTopBar, fullBleed, contentStyle, centered, flushFooter }: Props) {
   const insets = useSafeAreaInsets();
   const segments = useSegments();
   const bg = dark ? colors.ink : colors.paper;
@@ -53,7 +55,7 @@ export function Screen({ children, dark, noTopBar, fullBleed, contentStyle, cent
         keyboardShouldPersistTaps="handled">
         <View style={styles.flexGrow}>{fullBleed ? children : <Container style={contentStyle}>{children}</Container>}</View>
         {/* Footer på alle almindelige sider (ikke login-skærmene) */}
-        {!noTopBar ? <Footer /> : null}
+        {!noTopBar ? <Footer flush={flushFooter} /> : null}
       </ScrollView>
     </KeyboardAvoidingView>
   );
