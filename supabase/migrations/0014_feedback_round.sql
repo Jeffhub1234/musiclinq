@@ -413,3 +413,36 @@ begin
   perform cron.unschedule('send-reminders') where exists (select 1 from cron.job where jobname = 'send-reminders');
   perform cron.schedule('send-reminders', '0 15 * * *', 'select public.send_reminders()');
 end $$;
+
+-- Ny tekst, når en aftale er gennemført (kun køberen anmelder nu)
+create or replace function public.mark_agreement_done(agreement uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  me uuid := auth.uid();
+  a public.agreements;
+begin
+  select * into a from public.agreements where id = agreement for update;
+  if a.id is null or me not in (a.buyer_id, a.seller_id) then raise exception 'Aftalen findes ikke'; end if;
+  if a.status <> 'accepted' then raise exception 'Aftalen er ikke aktiv'; end if;
+
+  update public.agreements set
+    buyer_done_at = case when me = buyer_id then coalesce(buyer_done_at, now()) else buyer_done_at end,
+    seller_done_at = case when me = seller_id then coalesce(seller_done_at, now()) else seller_done_at end
+  where id = agreement returning * into a;
+
+  if a.buyer_done_at is not null and a.seller_done_at is not null then
+    update public.agreements set status = 'completed', completed_at = now() where id = agreement returning * into a;
+    perform public.agreement_message(a, me, 'Aftalen er gennemført – køberen kan nu skrive en anmeldelse.');
+  else
+    perform public.agreement_message(a, me, 'Markeret som udført: ' || a.title);
+  end if;
+end;
+$$;
+
+-- Gamle beskeder med den forkerte tekst
+update public.messages set body = 'Aftalen er gennemført – køberen kan nu skrive en anmeldelse.'
+where kind = 'agreement' and body = 'Aftalen er gennemført – nu kan I anmelde hinanden.';
