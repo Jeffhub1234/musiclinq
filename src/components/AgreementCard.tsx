@@ -7,12 +7,17 @@ import {
   agreementError,
   agreementStatusLabel,
   cancelAgreement,
+  cancelLesson,
+  lastDate,
+  lessonDates,
   markAgreementDone,
   myRole,
   respondAgreement,
   submitReview,
 } from '@/lib/agreements';
-import { formatDateDa } from '@/lib/dates';
+import { findConflicts } from '@/lib/conflicts';
+import { formatDateDa, todayIso } from '@/lib/dates';
+import { supabase } from '@/lib/supabase';
 import type { Agreement } from '@/lib/types';
 
 import { Button } from './Button';
@@ -29,10 +34,18 @@ type Props = {
   /** true hvis jeg allerede har anmeldt denne aftale */
   reviewed: boolean;
   onChanged: () => void;
+  /** Åbn formularen til at foreslå en ændring (kun for modtageren af et forslag) */
+  onCounter?: (a: Agreement) => void;
+  /** Mit søger-opslag, der kan markeres som fundet, når aftalen er gennemført */
+  listingToClose?: { id: string } | null;
+  otherId?: string | null;
 };
 
 // Aftalen som kort i samtalen – med de knapper, der giver mening for status og min rolle
-export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged }: Props) {
+export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged, onCounter, listingToClose, otherId }: Props) {
+  const [warnAccept, setWarnAccept] = useState<string[] | null>(null);
+  const [cancelDate, setCancelDate] = useState<string | null>(null);
+  const [closed, setClosed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [cancelling, setCancelling] = useState(false);
@@ -46,8 +59,39 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
   const myDone = role === 'buyer' ? a.buyer_done_at : a.seller_done_at;
   const theirDone = role === 'buyer' ? a.seller_done_at : a.buyer_done_at;
   const first = otherName.split(' ')[0] ?? otherName;
+  const today = todayIso();
+  const last = lastDate(a);
+  // "Udført" kan først markeres på dagen – ved serier efter sidste lektion
+  const canMarkDone = !last || today >= last;
+  const upcomingLessons = a.lesson_count > 1 ? lessonDates(a).filter((d) => d >= today) : [];
 
-  async function run(fn: () => Promise<unknown>, done?: string) {
+  // Advar om optagede dage og dobbeltbooking, før man accepterer
+  async function accept() {
+    if (a.date && warnAccept === null) {
+      setBusy(true);
+      const found = await findConflicts({
+        me,
+        otherId,
+        dates: lessonDates(a),
+        start: a.start_time?.slice(0, 5) ?? null,
+        end: a.end_time?.slice(0, 5) ?? null,
+        ignoreAgreementId: a.id,
+      });
+      setBusy(false);
+      if (found.length) return setWarnAccept(found);
+    }
+    setWarnAccept(null);
+    run(() => respondAgreement(a.id, true), 'Aftalen er accepteret. Den står nu i din kalender.');
+  }
+
+  async function closeListing() {
+    if (!listingToClose) return;
+    const { error: err } = await supabase.from('listings').update({ status: 'filled' }).eq('id', listingToClose.id);
+    if (err) return setError('Kunne ikke lukke opslaget. Prøv igen.');
+    setClosed(true);
+  }
+
+  async function run(fn: () => Promise<unknown>, done?: string): Promise<void> {
     setBusy(true);
     setError('');
     try {
@@ -99,10 +143,23 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
 
         {/* Afventer svar */}
         {a.status === 'proposed' && !proposedByMe ? (
-          <View style={styles.actions}>
-            <Button title="Acceptér aftalen" size="sm" onPress={() => run(() => respondAgreement(a.id, true))} loading={busy} />
-            <Button title="Afvis aftalen" size="sm" variant="ghost" onPress={() => run(() => respondAgreement(a.id, false))} disabled={busy} />
-          </View>
+          <>
+            {warnAccept?.length ? (
+              <View style={styles.warn}>
+                <Text style={styles.subTitle}>Er du sikker?</Text>
+                {warnAccept.map((w) => (
+                  <Text key={w} variant="small" color={colors.ink}>
+                    • {w}
+                  </Text>
+                ))}
+              </View>
+            ) : null}
+            <View style={styles.actions}>
+              <Button title={warnAccept?.length ? 'Acceptér alligevel' : 'Acceptér aftalen'} size="sm" onPress={accept} loading={busy} />
+              {onCounter ? <Button title="Foreslå ændring" size="sm" variant="ghost" onPress={() => onCounter(a)} disabled={busy} /> : null}
+              <Button title="Afvis" size="sm" variant="ghost" onPress={() => run(() => respondAgreement(a.id, false))} disabled={busy} />
+            </View>
+          </>
         ) : null}
         {a.status === 'proposed' && proposedByMe ? <Text variant="small">Venter på, at {first} svarer.</Text> : null}
 
@@ -114,9 +171,45 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
               {!myDone && theirDone ? `${first} har markeret den som udført.` : null}
               {!myDone && !theirDone ? 'Tryk “Markér som udført”, når arbejdet er lavet. Når I begge har gjort det, kan køberen skrive en anmeldelse.' : null}
             </Text>
-            {!myDone ? (
+            {!myDone && canMarkDone ? (
               <View style={styles.actions}>
                 <Button title="Markér som udført" size="sm" onPress={() => run(() => markAgreementDone(a.id))} loading={busy} />
+              </View>
+            ) : null}
+            {!myDone && !canMarkDone && last ? (
+              <Text variant="small">
+                Du kan markere den som udført fra {formatDateDa(last)}
+                {a.lesson_count > 1 ? ' (efter sidste lektion)' : ''}.
+              </Text>
+            ) : null}
+            {theirDone && !myDone ? (
+              <Text variant="small">Gør du ikke indsigelse, bliver aftalen automatisk gennemført 7 dage efter.</Text>
+            ) : null}
+
+            {/* Serie: aflys en enkelt lektion */}
+            {upcomingLessons.length ? (
+              <View style={styles.sub}>
+                <Text style={styles.subTitle}>Kommende lektioner</Text>
+                {upcomingLessons.map((d) => (
+                  <View key={d} style={styles.lessonRow}>
+                    <Text style={styles.flex}>
+                      {formatDateDa(d)}
+                      {a.start_time ? ` · ${formatTimeRange(a.start_time, a.end_time)}` : ''}
+                    </Text>
+                    {cancelDate === d ? (
+                      <Button title="Bekræft aflysning" size="sm" variant="ghost" loading={busy} onPress={() => run(() => cancelLesson(a.id, d, ''), `Lektionen ${formatDateDa(d)} er aflyst.`).then(() => setCancelDate(null))} />
+                    ) : (
+                      <Pressable onPress={() => setCancelDate(d)}>
+                        <Text variant="mono" style={styles.link}>
+                          Aflys
+                        </Text>
+                      </Pressable>
+                    )}
+                  </View>
+                ))}
+                {(a.cancelled_dates ?? []).length ? (
+                  <Text variant="small">Aflyst: {(a.cancelled_dates ?? []).map(formatDateDa).join(', ')}</Text>
+                ) : null}
               </View>
             ) : null}
           </>
@@ -151,6 +244,20 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
         ) : null}
 
         {/* Gennemført: anmeld */}
+        {/* Søger-opslaget kan lukkes, når man har fundet det, man søgte */}
+        {a.status === 'completed' && listingToClose ? (
+          <View style={styles.sub}>
+            {closed ? (
+              <Text variant="small">✓ Opslaget er markeret som fundet og vises ikke længere.</Text>
+            ) : (
+              <>
+                <Text style={styles.subTitle}>Har du fundet det, du søgte?</Text>
+                <Button title="Markér mit opslag som fundet" size="sm" variant="ghost" onPress={closeListing} />
+              </>
+            )}
+          </View>
+        ) : null}
+
         {/* Kun køberen anmelder den, der har udført arbejdet */}
         {a.status === 'completed' && role === 'seller' ? <Text variant="small">Aftalen er gennemført. {first} kan nu skrive en anmeldelse af dig.</Text> : null}
         {a.status === 'completed' && role === 'buyer' && !reviewed ? (
@@ -201,6 +308,9 @@ const styles = StyleSheet.create({
   link: { textDecorationLine: 'underline', color: colors.muted },
   sub: { gap: 10, borderTopWidth: 1, borderTopColor: colors.soft, paddingTop: 12 },
   subTitle: { fontFamily: fonts.bold },
+  warn: { backgroundColor: colors.yellow, borderWidth: border, borderColor: colors.ink, padding: 10, gap: 4 },
+  lessonRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  flex: { flex: 1 },
   notice: { backgroundColor: colors.green, padding: 10 },
   noticeText: { color: colors.paper, fontFamily: fonts.bold },
 });

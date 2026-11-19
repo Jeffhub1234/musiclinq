@@ -173,6 +173,8 @@ export type Agreement = {
   end_time: string | null;
   /** Antal lektioner (samme tid hver uge fra date) */
   lesson_count: number;
+  /** Aflyste lektioner i en serie (YYYY-MM-DD) */
+  cancelled_dates: string[];
   status: AgreementStatus;
   buyer_done_at: string | null;
   seller_done_at: string | null;

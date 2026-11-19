@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { border, colors, fonts } from '@/constants/theme';
-import { agreementError, proposeAgreement } from '@/lib/agreements';
-import { addDaysIso, formatDateDa } from '@/lib/dates';
+import { acceptOffer, agreementError, counterAgreement, proposeAgreement } from '@/lib/agreements';
+import { findConflicts } from '@/lib/conflicts';
+import { addDaysIso, formatDateDa, todayIso } from '@/lib/dates';
 
 import { Button } from './Button';
 import { Chip, ChipRow } from './Chip';
@@ -18,6 +19,13 @@ export type AgreementDefaults = {
   role?: 'seller' | 'buyer';
   title?: string;
   price?: number | null;
+  date?: string | null;
+  startTime?: string | null;
+  endTime?: string | null;
+  lessons?: number;
+  description?: string;
+  /** Hvad formularen gør: nyt forslag, acceptér et tilbud eller foreslå en ændring */
+  mode?: { kind: 'new' } | { kind: 'offer'; offerId: string } | { kind: 'counter'; agreementId: string };
 };
 
 /** Det, aftalen kan udfyldes ud fra, når samtalen handler om et opslag */
@@ -37,25 +45,32 @@ export function AgreementForm({
   conversationId,
   defaults,
   listing,
+  me,
+  otherId,
   onDone,
   onCancel,
 }: {
   conversationId: string;
   defaults?: AgreementDefaults;
   listing?: ListingContext | null;
+  /** Til advarsler om optagede dage og dobbeltbooking */
+  me: string;
+  otherId?: string | null;
   onDone: () => void;
   onCancel: () => void;
 }) {
+  const mode = defaults?.mode ?? { kind: 'new' };
   const [role, setRole] = useState<'seller' | 'buyer'>(listing?.myRole ?? defaults?.role ?? 'seller');
   const [title, setTitle] = useState(defaults?.title ?? '');
   const startPrice = defaults?.price ?? listing?.unitPrice ?? null;
   const [price, setPrice] = useState(startPrice != null ? String(startPrice) : '');
   const [priceTouched, setPriceTouched] = useState(defaults?.price != null);
-  const [lessons, setLessons] = useState(1);
-  const [date, setDate] = useState('');
-  const [startTime, setStartTime] = useState('');
-  const [endTime, setEndTime] = useState('');
-  const [description, setDescription] = useState('');
+  const [lessons, setLessons] = useState(defaults?.lessons ?? 1);
+  const [date, setDate] = useState(defaults?.date ?? '');
+  const [startTime, setStartTime] = useState(defaults?.startTime?.slice(0, 5) ?? '');
+  const [endTime, setEndTime] = useState(defaults?.endTime?.slice(0, 5) ?? '');
+  const [description, setDescription] = useState(defaults?.description ?? '');
+  const [warnings, setWarnings] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -74,20 +89,34 @@ export function AgreementForm({
     if (endTime && !startTime) return setError('Angiv også et starttidspunkt.');
     if (startTime && endTime && endTime <= startTime) return setError('Sluttidspunktet skal være efter starttidspunktet.');
     if (lessons > 1 && !date) return setError('Vælg datoen for første lektion.');
+    if (date && date < todayIso()) return setError('Datoen er allerede passeret.');
     setBusy(true);
     setError('');
+
+    // Advar om optagede dage og dobbeltbooking – første tryk viser advarslen, andet tryk sender alligevel
+    if (date && !warnings.length) {
+      const dates = Array.from({ length: lessons }, (_, i) => addDaysIso(date, i * 7));
+      const found = await findConflicts({ me, otherId, dates, start: startTime || null, end: endTime || null });
+      if (found.length) {
+        setWarnings(found);
+        setBusy(false);
+        return;
+      }
+    }
+
+    const fields = {
+      title: title.trim(),
+      description: description.trim(),
+      price: price ? Number(price) : null,
+      date: date || null,
+      startTime: startTime || null,
+      endTime: endTime || null,
+      lessons,
+    };
     try {
-      await proposeAgreement({
-        conversationId,
-        role,
-        title: title.trim(),
-        description: description.trim(),
-        price: price ? Number(price) : null,
-        date: date || null,
-        startTime: startTime || null,
-        endTime: endTime || null,
-        lessons,
-      });
+      if (mode.kind === 'offer') await acceptOffer(mode.offerId, fields);
+      else if (mode.kind === 'counter') await counterAgreement(mode.agreementId, fields);
+      else await proposeAgreement({ conversationId, role, ...fields });
       onDone();
     } catch (e) {
       setError(agreementError(e));
@@ -99,8 +128,14 @@ export function AgreementForm({
 
   return (
     <View style={styles.box}>
-      <Text variant="h3">Foreslå en aftale</Text>
-      <Text variant="small">Når den anden part accepterer, er I enige. Bagefter markerer I begge aftalen som udført.</Text>
+      <Text variant="h3">{mode.kind === 'offer' ? 'Acceptér tilbuddet' : mode.kind === 'counter' ? 'Foreslå en ændring' : 'Foreslå en aftale'}</Text>
+      <Text variant="small">
+        {mode.kind === 'offer'
+          ? 'Aftalen er godkendt, så snart du trykker – den anden har allerede sagt ja til sin pris. Tilføj gerne dato og tidspunkt.'
+          : mode.kind === 'counter'
+            ? 'Ret det, der ikke passer. Det gamle forslag bliver erstattet, og den anden skal svare på det nye.'
+            : 'Når den anden part accepterer, er I enige. Bagefter markerer I begge aftalen som udført.'}
+      </Text>
 
       {/* Rollen følger af opslaget – kun i samtaler uden opslag skal man vælge */}
       {listing ? (
@@ -118,7 +153,7 @@ export function AgreementForm({
 
       <Input label="Hvad skal laves?" value={title} onChangeText={setTitle} maxLength={120} placeholder="Fx “Mix og master af 3 numre”" />
 
-      {listing?.lessons ? (
+      {listing?.lessons && mode.kind !== 'offer' ? (
         <View style={styles.field}>
           <Text variant="label">Antal lektioner</Text>
           <ChipRow>
@@ -145,21 +180,53 @@ export function AgreementForm({
         {price ? <Text variant="small">= {kr.format(Number(price))} kr.</Text> : null}
       </View>
 
-      <DateField label={lessons > 1 ? 'Første lektion' : 'Dato (valgfri)'} value={date} onChange={setDate} />
+      <DateField
+        label={lessons > 1 ? 'Første lektion' : 'Dato (valgfri)'}
+        value={date}
+        onChange={(v) => {
+          setDate(v);
+          setWarnings([]);
+        }}
+      />
       {lastLesson ? <Text variant="small">Sidste lektion: {formatDateDa(lastLesson)}</Text> : null}
 
       <View style={styles.times}>
-        <TimeField label="Fra kl." value={startTime} onChange={setStartTime} />
-        <TimeField label="Til kl." value={endTime} onChange={setEndTime} />
+        <TimeField label="Fra kl." value={startTime} onChange={(v) => { setStartTime(v); setWarnings([]); }} />
+        <TimeField label="Til kl." value={endTime} onChange={(v) => { setEndTime(v); setWarnings([]); }} />
       </View>
       <Input label="Detaljer (valgfri)" value={description} onChangeText={setDescription} multiline placeholder="Fx sted, hvad der er med, hvad I skal øve på." />
+      {warnings.length ? (
+        <View style={styles.warn}>
+          <Text style={styles.warnTitle}>Er du sikker?</Text>
+          {warnings.map((w) => (
+            <Text key={w} variant="small" color={colors.ink}>
+              • {w}
+            </Text>
+          ))}
+          <Text variant="small" color={colors.ink}>
+            Tryk igen for at sende alligevel – eller ret datoen.
+          </Text>
+        </View>
+      ) : null}
       {error ? (
         <Text variant="mono" color={colors.danger}>
           → {error}
         </Text>
       ) : null}
       <View style={styles.actions}>
-        <Button title="Send aftaleforslag" onPress={submit} loading={busy} />
+        <Button
+          title={
+            warnings.length
+              ? 'Send alligevel'
+              : mode.kind === 'offer'
+                ? 'Acceptér tilbuddet'
+                : mode.kind === 'counter'
+                  ? 'Send nyt forslag'
+                  : 'Send aftaleforslag'
+          }
+          onPress={submit}
+          loading={busy}
+        />
         <Pressable onPress={onCancel}>
           <Text variant="mono" style={styles.link}>
             Annullér
@@ -240,4 +307,6 @@ const styles = StyleSheet.create({
   dateInput: { borderBottomWidth: border, borderColor: colors.ink, fontFamily: fonts.regular, fontSize: 17, paddingVertical: 8, color: colors.ink, maxWidth: 240 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   link: { textDecorationLine: 'underline' },
+  warn: { backgroundColor: colors.yellow, borderWidth: border, borderColor: colors.ink, padding: 12, gap: 4 },
+  warnTitle: { fontFamily: fonts.bold },
 });

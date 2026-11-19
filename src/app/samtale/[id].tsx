@@ -11,6 +11,7 @@ import { Text } from '@/components/Text';
 import { departmentByKey } from '@/constants/departments';
 import { border, colors, fonts, pagePadding } from '@/constants/theme';
 import { useSession } from '@/lib/auth';
+import { confirmAsync } from '@/lib/confirm';
 import { formatPrice, typeLabel } from '@/lib/listings';
 import { markRead, sendText } from '@/lib/messages';
 import { supabase } from '@/lib/supabase';
@@ -258,6 +259,22 @@ export default function ConversationScreen() {
                         loadAgreements();
                         reloadMessages();
                       }}
+                      otherId={conv.other_id}
+                      onCounter={(ag) =>
+                        setAgreementForm({
+                          title: ag.title,
+                          price: ag.price,
+                          date: ag.date,
+                          startTime: ag.start_time,
+                          endTime: ag.end_time,
+                          lessons: ag.lesson_count,
+                          description: ag.description,
+                          mode: { kind: 'counter', agreementId: ag.id },
+                        })
+                      }
+                      listingToClose={
+                        listing && listing.type === 'request' && listing.profile_id === me && listing.status === 'active' ? { id: listing.id } : null
+                      }
                     />
                   </View>
                 ) : (
@@ -273,9 +290,11 @@ export default function ConversationScreen() {
                   <Text style={styles.offerPrice}>{kr.format(m.offer_price ?? 0)} kr.</Text>
                   {m.body ? <Text style={styles.offerBody}>{m.body}</Text> : null}
                   {!mine && conv.listing_owner_id === me ? (
-                    <Pressable onPress={() => setAgreementForm({ title: conv.listing_title ?? '', price: m.offer_price })} style={styles.offerAction}>
+                    <Pressable
+                      onPress={() => setAgreementForm({ title: conv.listing_title ?? '', price: m.offer_price, mode: { kind: 'offer', offerId: m.id } })}
+                      style={styles.offerAction}>
                       <Text variant="label" color={colors.ink}>
-                        Lav aftale ud fra tilbuddet →
+                        Acceptér tilbuddet →
                       </Text>
                     </Pressable>
                   ) : null}
@@ -308,6 +327,8 @@ export default function ConversationScreen() {
               conversationId={id}
               defaults={agreementForm}
               listing={listingContext}
+              me={me!}
+              otherId={conv.other_id}
               onCancel={() => setAgreementForm(null)}
               onDone={() => {
                 setAgreementForm(null);
@@ -335,7 +356,13 @@ export default function ConversationScreen() {
         <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, 12) }]}>
           <View style={styles.composerInner}>
             <Pressable
-              onPress={() => setAgreementForm(agreementForm ? null : { title: conv.listing_title ?? '' })}
+              onPress={async () => {
+                if (agreementForm) return setAgreementForm(null);
+                // Advar, hvis der allerede er et forslag, der venter på svar
+                const pending = Object.values(agreements).some((ag) => ag.status === 'proposed');
+                if (pending && !(await confirmAsync('Der venter allerede et forslag', 'Vil du lave et nyt forslag alligevel? Du kan også svare på det, der venter.', 'Lav nyt'))) return;
+                setAgreementForm({ title: conv.listing_title ?? '' });
+              }}
               style={[styles.agreeBtn, agreementForm && styles.agreeBtnOn]}
               accessibilityLabel="Foreslå en aftale">
               <Text variant="label" color={colors.ink}>
