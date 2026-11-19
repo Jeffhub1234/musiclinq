@@ -43,7 +43,11 @@ export default function PublicProfileScreen() {
   useEffect(() => {
     let active = true;
     (async () => {
-      const { data: p } = await supabase.from('profiles').select('*').eq('username', username).maybeSingle();
+      const { data: p } = await supabase
+        .from('profiles')
+        .select('id, username, name, avatar_url, headline, bio, postal_code, city, region, genres, links, rating_avg, rating_count, hidden, created_at')
+        .eq('username', username)
+        .maybeSingle();
       if (!active) return;
       setProfile((p as Profile | null) ?? null);
       if (!p) return;

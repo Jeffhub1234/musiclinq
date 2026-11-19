@@ -3,10 +3,11 @@ import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { border, colors, fonts } from '@/constants/theme';
 import { agreementError, proposeAgreement } from '@/lib/agreements';
-import { addDaysIso, formatDateDa, todayIso } from '@/lib/dates';
+import { addDaysIso, formatDateDa } from '@/lib/dates';
 
 import { Button } from './Button';
 import { Chip, ChipRow } from './Chip';
+import { DateField } from './DateField';
 import { Input } from './Input';
 import { SegmentedTabs } from './SegmentedTabs';
 import { Text } from './Text';
@@ -165,38 +166,6 @@ export function AgreementForm({
           </Text>
         </Pressable>
       </View>
-    </View>
-  );
-}
-
-function DateField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
-  if (Platform.OS === 'web') {
-    return (
-      <View style={styles.field}>
-        <Text variant="label">{label}</Text>
-        <input
-          type="date"
-          value={value}
-          min={todayIso()}
-          onChange={(e: { target: { value: string } }) => onChange(e.target.value)}
-          style={{ font: 'inherit', fontSize: 17, padding: 8, border: `${border}px solid ${colors.ink}`, background: 'transparent', color: colors.ink, maxWidth: 240 }}
-        />
-        {value ? <Text variant="small">{formatDateDa(value)}</Text> : null}
-      </View>
-    );
-  }
-  return (
-    <View style={styles.field}>
-      <Text variant="label">{label}</Text>
-      <TextInput
-        value={value}
-        onChangeText={(t) => onChange(t.replace(/[^0-9-]/g, '').slice(0, 10))}
-        placeholder="ÅÅÅÅ-MM-DD"
-        placeholderTextColor={colors.placeholder}
-        keyboardType="numbers-and-punctuation"
-        style={styles.dateInput}
-      />
-      {/^\d{4}-\d{2}-\d{2}$/.test(value) ? <Text variant="small">{formatDateDa(value)}</Text> : null}
     </View>
   );
 }

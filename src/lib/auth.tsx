@@ -21,8 +21,12 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   const loadProfile = useCallback(async (userId: string) => {
-    const { data } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle();
-    setProfile((data as Profile | null) ?? null);
+    // Egen profil inkl. private felter (admin, mail-indstillinger) – kun via my_profile() (migration 0015)
+    const { data, error } = await supabase.rpc('my_profile').maybeSingle();
+    if (!error) return setProfile((data as Profile | null) ?? null);
+    // Reserve, hvis migrationen ikke er kørt endnu
+    const { data: fallback } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle();
+    setProfile((fallback as Profile | null) ?? null);
   }, []);
 
   useEffect(() => {

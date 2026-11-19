@@ -15,6 +15,7 @@ import { useSession } from '@/lib/auth';
 import { normalizeUrl, profileLinkFields } from '@/lib/links';
 import { supabase } from '@/lib/supabase';
 import type { PostalCode, ProfileLinks } from '@/lib/types';
+import { shrinkImage } from '@/lib/images';
 import { pathFromPublicUrl, removeFile, uploadErrorMessage, uploadFile } from '@/lib/upload';
 import { usernameAvailable, usernameProblem } from '@/lib/username';
 
@@ -77,14 +78,14 @@ export default function EditProfileScreen() {
   }
 
   async function pickAvatar() {
-    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.85 });
+    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 1 });
     if (result.canceled || !result.assets[0]) return;
     const asset = result.assets[0];
     setAvatarBusy(true);
     setError('');
     try {
       const old = pathFromPublicUrl('avatars', avatarUrl);
-      const { url } = await uploadFile('avatars', session!.user.id, { uri: asset.uri, file: asset.file, mimeType: asset.mimeType, name: asset.fileName });
+      const { url } = await uploadFile('avatars', session!.user.id, await shrinkImage(asset, 600));
       // Gem med det samme, så billedet ikke går tabt, hvis man forlader siden
       const { error } = await supabase.from('profiles').update({ avatar_url: url }).eq('id', session!.user.id);
       if (error) throw error;

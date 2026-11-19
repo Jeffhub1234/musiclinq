@@ -15,6 +15,8 @@ import { useSession } from '@/lib/auth';
 import { detectProvider, normalizeUrl, providerLabel } from '@/lib/links';
 import { supabase } from '@/lib/supabase';
 import type { PortfolioItem } from '@/lib/types';
+import { confirmAsync } from '@/lib/confirm';
+import { shrinkImage } from '@/lib/images';
 import { removeFile, uploadErrorMessage, uploadFile, type PickedFile } from '@/lib/upload';
 
 const MAX_AUDIO = 5;
@@ -93,10 +95,9 @@ export default function PortfolioScreen() {
   }
 
   async function pickImage() {
-    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.85 });
+    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
     if (result.canceled || !result.assets[0]) return;
-    const a = result.assets[0];
-    await addUpload('image', { uri: a.uri, file: a.file, mimeType: a.mimeType, name: a.fileName }, '');
+    await addUpload('image', await shrinkImage(result.assets[0]), '');
   }
 
   async function addLink() {
@@ -118,6 +119,7 @@ export default function PortfolioScreen() {
   }
 
   async function remove(item: PortfolioItem) {
+    if (!(await confirmAsync('Slet fra porteføljen?', item.title || 'Det kan ikke fortrydes.'))) return;
     setError('');
     const { error } = await supabase.from('portfolio_items').delete().eq('id', item.id);
     if (error) return setError('Kunne ikke slette. Prøv igen.');

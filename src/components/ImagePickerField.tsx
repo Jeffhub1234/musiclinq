@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { border, colors, fonts } from '@/constants/theme';
-import { pathFromPublicUrl, removeFile, uploadErrorMessage, uploadFile } from '@/lib/upload';
+import { shrinkImage } from '@/lib/images';
+import { uploadErrorMessage, uploadFile } from '@/lib/upload';
 
 import { Text } from './Text';
 
@@ -25,7 +26,7 @@ export function ImagePickerField({ userId, value, onChange }: Props) {
     if (value.length >= MAX) return;
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
-      quality: 0.8,
+      quality: 1,
       allowsMultipleSelection: true,
       selectionLimit: MAX - value.length,
     });
@@ -35,7 +36,7 @@ export function ImagePickerField({ userId, value, onChange }: Props) {
     const next = [...value];
     try {
       for (const a of result.assets.slice(0, MAX - value.length)) {
-        const { url } = await uploadFile('listing-media', userId, { uri: a.uri, file: a.file, mimeType: a.mimeType, name: a.fileName });
+        const { url } = await uploadFile('listing-media', userId, await shrinkImage(a));
         next.push(url);
         onChange([...next]);
       }
@@ -46,10 +47,9 @@ export function ImagePickerField({ userId, value, onChange }: Props) {
     }
   }
 
+  // Filen slettes først, når opslaget gemmes (ellers peger et ikke-gemt opslag på et slettet billede)
   function remove(url: string) {
     onChange(value.filter((u) => u !== url));
-    const path = pathFromPublicUrl('listing-media', url);
-    if (path) removeFile('listing-media', path).catch(() => {});
   }
 
   function makeCover(url: string) {

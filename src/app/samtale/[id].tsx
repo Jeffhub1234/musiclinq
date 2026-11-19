@@ -117,8 +117,10 @@ export default function ConversationScreen() {
       await sendText(id, me, body);
       setText('');
       await reloadMessages();
-    } catch {
-      setError('Beskeden blev ikke sendt. Prøv igen.');
+    } catch (e) {
+      // Grænsen mod spam giver sin egen forklaring
+      const msg = (e as { message?: string })?.message ?? '';
+      setError(msg.startsWith('Du ') ? msg : 'Beskeden blev ikke sendt. Prøv igen.');
     } finally {
       setSending(false);
     }

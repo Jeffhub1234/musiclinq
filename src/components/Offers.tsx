@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { border, colors, fonts } from '@/constants/theme';
 import { formatClock, sendOffer, startConversation } from '@/lib/messages';
 import { supabase } from '@/lib/supabase';
-import type { ConversationRow, OfferRow } from '@/lib/types';
+import type { ConversationRow } from '@/lib/types';
 
 import { Avatar } from './Avatar';
 import { Button } from './Button';
@@ -60,67 +60,6 @@ export function OfferForm({ listingId, ownerId, me, budget, onCancel }: { listin
           Annullér
         </Text>
       </Pressable>
-    </View>
-  );
-}
-
-// Ejeren af et søger-opslag ser alle tilbud samlet
-export function OffersList({ listingId }: { listingId: string }) {
-  const router = useRouter();
-  const [rows, setRows] = useState<OfferRow[] | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    supabase
-      .from('listing_offers')
-      .select('*')
-      .eq('listing_id', listingId)
-      .order('created_at', { ascending: false })
-      .then(({ data }) => {
-        if (active) setRows((data as OfferRow[]) ?? []);
-      });
-    return () => {
-      active = false;
-    };
-  }, [listingId]);
-
-  if (rows === null) return null;
-
-  return (
-    <View style={styles.list}>
-      <Text variant="label">Tilbud · {rows.length}</Text>
-      {rows.length === 0 ? (
-        <View style={styles.empty}>
-          <Text variant="small">Ingen tilbud endnu. Når nogen sender et, dukker det op her og i Beskeder.</Text>
-        </View>
-      ) : (
-        rows.map((o) => (
-          <Pressable
-            key={o.id}
-            onPress={() => router.push({ pathname: '/samtale/[id]', params: { id: o.conversation_id } })}
-            style={({ hovered }: { hovered?: boolean }) => [styles.offer, hovered && styles.offerHover]}>
-            <Avatar name={o.sender_name} url={o.sender_avatar_url} size={44} />
-            <View style={styles.flex}>
-              <View style={styles.offerTop}>
-                <Text style={styles.name} numberOfLines={1}>
-                  {o.sender_name}
-                </Text>
-                <Text style={styles.price}>{kr.format(o.offer_price)} kr.</Text>
-              </View>
-              <Text variant="small">
-                {o.sender_rating_count > 0 ? `★ ${o.sender_rating_avg?.toFixed(1).replace('.', ',')} (${o.sender_rating_count}) · ` : ''}
-                {formatClock(o.created_at)}
-              </Text>
-              <Text numberOfLines={3} style={styles.body}>
-                {o.body}
-              </Text>
-              <Text variant="label" color={colors.accent} style={styles.reply}>
-                Svar i beskeder →
-              </Text>
-            </View>
-          </Pressable>
-        ))
-      )}
     </View>
   );
 }

@@ -1,19 +1,22 @@
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { departmentByKey, priceUnitLabel, type DepartmentKey, type PriceUnit } from '@/constants/departments';
 import { border, colors, fonts } from '@/constants/theme';
 import { useSession } from '@/lib/auth';
-import { formatDateDa, todayIso } from '@/lib/dates';
+import { todayIso } from '@/lib/dates';
 import { supabase } from '@/lib/supabase';
 import type { Listing, ListingStatus, ListingType, PostalCode } from '@/lib/types';
 
 import { Button } from './Button';
 import { Chip, ChipRow } from './Chip';
 import { ImagePickerField } from './ImagePickerField';
+import { confirmAsync } from '@/lib/confirm';
+import { pathFromPublicUrl, removeFile } from '@/lib/upload';
 import { isVideoUrl } from '@/lib/video';
 
+import { DateField } from './DateField';
 import { GenrePicker } from './GenrePicker';
 import { Input } from './Input';
 import { SegmentedTabs } from './SegmentedTabs';
@@ -144,17 +147,20 @@ export function ListingForm({ existing, initialType, department: departmentProp 
       ? await supabase.from('listings').update(row).eq('id', existing.id).select('id').single()
       : await supabase.from('listings').insert({ ...row, profile_id: session!.user.id }).select('id').single();
     setBusy(false);
-    if (res.error || !res.data) return setError('Kunne ikke gemme opslaget. Prøv igen.');
+    if (res.error || !res.data) return setError(res.error?.message?.startsWith('Du ') ? res.error.message : 'Kunne ikke gemme opslaget. Prøv igen.');
+    // Billeder, der er fjernet under redigering, slettes nu, hvor ændringen er gemt
+    if (existing) removeListingImages((existing.images ?? []).filter((u) => !images.includes(u)));
     router.replace({ pathname: '/o/[id]', params: { id: res.data.id } });
   }
 
   async function remove() {
     if (!existing) return;
-    if (Platform.OS === 'web' && typeof window !== 'undefined' && !window.confirm('Slet opslaget for altid?')) return;
+    if (!(await confirmAsync('Slet opslaget?', 'Opslaget og dets billeder slettes for altid.'))) return;
     setBusy(true);
     const { error } = await supabase.from('listings').delete().eq('id', existing.id);
     setBusy(false);
     if (error) return setError('Kunne ikke slette. Prøv igen.');
+    removeListingImages(existing.images ?? []);
     router.replace('/profil/opslag');
   }
 
@@ -362,7 +368,7 @@ export function ListingForm({ existing, initialType, department: departmentProp 
             <Chip label="Kan foregå online" selected={online} onPress={() => setOnline((v) => !v)} />
           </ChipRow>
         ) : null}
-        {showDate ? <DateField value={eventDate} onChange={setEventDate} /> : null}
+        {showDate ? <DateField label="Dato for arrangementet (hvis der er en)" value={eventDate} onChange={setEventDate} /> : null}
         {type === 'request' ? (
           <Text variant="small">
             {showDate
@@ -402,6 +408,13 @@ export function ListingForm({ existing, initialType, department: departmentProp 
   );
 }
 
+function removeListingImages(urls: string[]) {
+  for (const u of urls) {
+    const path = pathFromPublicUrl('listing-media', u);
+    if (path) removeFile('listing-media', path).catch(() => {});
+  }
+}
+
 function Step({ n, title, color, children }: { n: number; title: string; color: string; children: React.ReactNode }) {
   return (
     <View style={styles.step}>
@@ -418,40 +431,6 @@ function Step({ n, title, color, children }: { n: number; title: string; color: 
   );
 }
 
-// Enkel datovælger: browserens egen på web, tekstfelt (ÅÅÅÅ-MM-DD) på telefonen
-function DateField({ value, onChange, optional }: { value: string; onChange: (v: string) => void; optional?: boolean }) {
-  const label = optional ? 'Dato (valgfri)' : 'Dato (hvis der er en)';
-  if (Platform.OS === 'web') {
-    return (
-      <View style={styles.field}>
-        <Text variant="label">{label}</Text>
-        <input
-          type="date"
-          value={value}
-          min={todayIso()}
-          onChange={(e: { target: { value: string } }) => onChange(e.target.value)}
-          style={{ font: 'inherit', fontSize: 17, padding: 8, border: `${border}px solid ${colors.ink}`, background: 'transparent', color: colors.ink, maxWidth: 240 }}
-        />
-        {value ? <Text variant="small">{formatDateDa(value)}</Text> : null}
-      </View>
-    );
-  }
-  return (
-    <View style={styles.field}>
-      <Text variant="label">{label}</Text>
-      <TextInput
-        value={value}
-        onChangeText={(t) => onChange(t.replace(/[^0-9-]/g, '').slice(0, 10))}
-        placeholder="ÅÅÅÅ-MM-DD"
-        placeholderTextColor={colors.placeholder}
-        keyboardType="numbers-and-punctuation"
-        style={styles.dateInput}
-      />
-      {/^\d{4}-\d{2}-\d{2}$/.test(value) ? <Text variant="small">{formatDateDa(value)}</Text> : null}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   form: { gap: 28 },
@@ -461,7 +440,6 @@ const styles = StyleSheet.create({
   stepBody: { gap: 14, paddingLeft: 36 },
   field: { gap: 8 },
   priceRow: { flexDirection: 'row', gap: 16, maxWidth: 320 },
-  dateInput: { borderBottomWidth: border, borderColor: colors.ink, fontFamily: fonts.regular, fontSize: 17, paddingVertical: 8, color: colors.ink, maxWidth: 240 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
   delete: { textDecorationLine: 'underline', marginLeft: 8 },
   link: { textDecorationLine: 'underline', color: colors.accent },

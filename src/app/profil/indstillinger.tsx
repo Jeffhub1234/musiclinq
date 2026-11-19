@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Chip, ChipRow } from '@/components/Chip';
@@ -10,6 +10,7 @@ import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { border, colors } from '@/constants/theme';
 import { authErrorMessage, useSession } from '@/lib/auth';
+import { confirmAsync } from '@/lib/confirm';
 import { supabase } from '@/lib/supabase';
 
 export default function SettingsScreen() {
@@ -58,13 +59,13 @@ export default function SettingsScreen() {
 
   async function deleteAccount() {
     if (confirm.trim().toUpperCase() !== 'SLET') return setDelError('Skriv SLET for at bekræfte.');
-    if (Platform.OS === 'web' && typeof window !== 'undefined' && !window.confirm('Slet din profil og alt dit indhold for altid?')) return;
+    if (!(await confirmAsync('Slet din profil?', 'Din profil, dine opslag, din portefølje og dine billeder slettes for altid.'))) return;
     setDelBusy(true);
     setDelError('');
     const uid = session!.user.id;
     try {
       // Filer i Storage skal slettes via Storage-API'et, før selve brugeren slettes
-      for (const bucket of ['avatars', 'portfolio'] as const) {
+      for (const bucket of ['avatars', 'portfolio', 'listing-media'] as const) {
         const { data } = await supabase.storage.from(bucket).list(uid, { limit: 1000 });
         const paths = (data ?? []).map((f) => `${uid}/${f.name}`);
         if (paths.length) await supabase.storage.from(bucket).remove(paths);
@@ -74,7 +75,7 @@ export default function SettingsScreen() {
       await signOut();
       router.replace('/');
     } catch {
-      setDelError('Profilen kunne ikke slettes. Prøv igen, eller skriv til joho24af@student.cbs.dk.');
+      setDelError('Profilen kunne ikke slettes. Prøv igen, eller skriv til support@musiclinq.me.');
       setDelBusy(false);
     }
   }
