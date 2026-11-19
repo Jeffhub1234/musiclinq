@@ -55,6 +55,7 @@ export default function ScheduleScreen() {
   const [weekStart, setWeekStart] = useState(() => mondayOf(new Date()));
   const [rows, setRows] = useState<ScheduleRow[]>([]);
   const [busyDays, setBusyDays] = useState<Set<string>>(new Set());
+  const [nextNote, setNextNote] = useState('');
 
   const from = isoDate(weekStart);
   const to = isoDate(addDays(weekStart, 6));
@@ -68,7 +69,8 @@ export default function ScheduleScreen() {
         supabase.from('availability_blocks').select('date').eq('profile_id', me).gte('date', from).lte('date', to),
       ]).then(([s, b]) => {
         if (!active) return;
-        setRows((s.data as ScheduleRow[]) ?? []);
+        // Hver lektion i en serie er sin egen række – giv dem et unikt id
+        setRows(((s.data as ScheduleRow[]) ?? []).map((x) => ({ ...x, id: x.lesson_count > 1 ? `${x.id}#${x.lesson_no}` : x.id, title: x.lesson_count > 1 ? `${x.title} (${x.lesson_no}/${x.lesson_count})` : x.title })));
         setBusyDays(new Set(((b.data as { date: string }[]) ?? []).map((x) => x.date)));
       });
       return () => {
@@ -112,6 +114,23 @@ export default function ScheduleScreen() {
 
   const open = (r: ScheduleRow) => router.push({ pathname: '/samtale/[id]', params: { id: r.conversation_id } });
 
+  // Spring til ugen med den næste aftale fra i dag
+  async function goToNext() {
+    setNextNote('');
+    const { data } = await supabase
+      .from('my_schedule')
+      .select('date')
+      .gte('date', today)
+      .in('status', ['proposed', 'accepted'])
+      .order('date')
+      .order('start_time', { nullsFirst: true })
+      .limit(1);
+    const next = (data as { date: string }[] | null)?.[0]?.date;
+    if (!next) return setNextNote('Du har ingen kommende aftaler.');
+    const [y, m, d] = next.split('-').map(Number);
+    setWeekStart(mondayOf(new Date(y!, (m ?? 1) - 1, d ?? 1)));
+  }
+
   return (
     <Screen contentStyle={styles.content}>
       <View style={styles.head}>
@@ -125,8 +144,11 @@ export default function ScheduleScreen() {
           <Button title="← Forrige uge" variant="ghost" size="sm" onPress={() => setWeekStart(addDays(weekStart, -7))} />
           <Button title="Denne uge" variant="ghost" size="sm" onPress={() => setWeekStart(mondayOf(new Date()))} />
           <Button title="Næste uge →" variant="ghost" size="sm" onPress={() => setWeekStart(addDays(weekStart, 7))} />
+          <Button title="Næste aftale ⇥" size="sm" onPress={goToNext} />
         </View>
       </View>
+      {nextNote ? <Text variant="small">{nextNote}</Text> : null}
+      <Text variant="small">Du får en påmindelse på mail dagen før en aftale. Det kan slås fra under Indstillinger og konto.</Text>
 
       {wide ? (
         <View style={styles.grid}>

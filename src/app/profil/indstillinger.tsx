@@ -17,6 +17,7 @@ export default function SettingsScreen() {
   const { session, profile, refreshProfile, signOut } = useSession();
 
   const [emails, setEmails] = useState(profile?.email_notifications ?? true);
+  const [reminders, setReminders] = useState(profile?.reminder_emails ?? true);
   const [pw, setPw] = useState('');
   const [pw2, setPw2] = useState('');
   const [pwMsg, setPwMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -33,6 +34,13 @@ export default function SettingsScreen() {
     setEmails(value);
     const { error } = await supabase.from('profiles').update({ email_notifications: value }).eq('id', session!.user.id);
     if (error) setEmails(!value);
+    else refreshProfile();
+  }
+
+  async function toggleReminders(value: boolean) {
+    setReminders(value);
+    const { error } = await supabase.from('profiles').update({ reminder_emails: value }).eq('id', session!.user.id);
+    if (error) setReminders(!value);
     else refreshProfile();
   }
 
@@ -80,6 +88,14 @@ export default function SettingsScreen() {
         <ChipRow>
           <Chip label="Til" selected={emails} onPress={() => toggleEmails(true)} />
           <Chip label="Fra" selected={!emails} onPress={() => toggleEmails(false)} />
+        </ChipRow>
+      </Section>
+
+      <Section title="Påmindelser">
+        <Text variant="small">Få en mail dagen før en aftale – med tidspunkt og hvem du skal mødes med.</Text>
+        <ChipRow>
+          <Chip label="Til" selected={reminders} onPress={() => toggleReminders(true)} />
+          <Chip label="Fra" selected={!reminders} onPress={() => toggleReminders(false)} />
         </ChipRow>
       </Section>
 

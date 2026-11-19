@@ -26,6 +26,8 @@ export type Profile = {
   hidden: boolean;
   onboarded: boolean;
   email_notifications: boolean;
+  /** Mail dagen før en aftale (migration 0014) */
+  reminder_emails?: boolean;
   created_at: string;
   updated_at: string;
 };
