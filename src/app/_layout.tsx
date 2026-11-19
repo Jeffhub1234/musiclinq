@@ -1,7 +1,8 @@
-import { useFonts } from 'expo-font';
+import Feather from '@expo/vector-icons/Feather';
+import { FontDisplay, useFonts } from 'expo-font';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 
 import { colors } from '@/constants/theme';
@@ -13,22 +14,35 @@ import '../global.css';
 
 SplashScreen.preventAutoHideAsync();
 
+// font-display: swap – teksten vises med det samme i en reserveskrift, mens skrifttypen hentes.
+// Uden det holder browseren teksten usynlig, hvis skrifttypen ikke er nået frem.
+const swap = (uri: number) => ({ uri, display: FontDisplay.SWAP });
+
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
-    'ArchivoExtraCondensed-Black': require('@/assets/fonts/ArchivoExtraCondensed-Black.ttf'),
-    'ArchivoCondensed-Black': require('@/assets/fonts/ArchivoCondensed-Black.ttf'),
-    'ArchivoCondensed-ExtraBold': require('@/assets/fonts/ArchivoCondensed-ExtraBold.ttf'),
-    'ArchivoCondensed-Bold': require('@/assets/fonts/ArchivoCondensed-Bold.ttf'),
-    'Archivo-Regular': require('@/assets/fonts/Archivo-Regular.ttf'),
-    'Archivo-Medium': require('@/assets/fonts/Archivo-Medium.ttf'),
-    'Archivo-SemiBold': require('@/assets/fonts/Archivo-SemiBold.ttf'),
-    'Archivo-Bold': require('@/assets/fonts/Archivo-Bold.ttf'),
+    'ArchivoExtraCondensed-Black': swap(require('@/assets/fonts/ArchivoExtraCondensed-Black.ttf')),
+    'ArchivoCondensed-Black': swap(require('@/assets/fonts/ArchivoCondensed-Black.ttf')),
+    'ArchivoCondensed-ExtraBold': swap(require('@/assets/fonts/ArchivoCondensed-ExtraBold.ttf')),
+    'ArchivoCondensed-Bold': swap(require('@/assets/fonts/ArchivoCondensed-Bold.ttf')),
+    'Archivo-Regular': swap(require('@/assets/fonts/Archivo-Regular.ttf')),
+    'Archivo-Medium': swap(require('@/assets/fonts/Archivo-Medium.ttf')),
+    'Archivo-SemiBold': swap(require('@/assets/fonts/Archivo-SemiBold.ttf')),
+    'Archivo-Bold': swap(require('@/assets/fonts/Archivo-Bold.ttf')),
     // Skrifttyperne er skåret ned til latinske tegn (ca. 25 kB hver) – så siden starter hurtigt
-    'DMMono-Regular': require('@/assets/fonts/DMMono-Regular.ttf'),
-    'DMMono-Medium': require('@/assets/fonts/DMMono-Medium.ttf'),
+    'DMMono-Regular': swap(require('@/assets/fonts/DMMono-Regular.ttf')),
+    'DMMono-Medium': swap(require('@/assets/fonts/DMMono-Medium.ttf')),
+    // Ikonerne hentes sammen med resten, så de ikke dukker op bagefter
+    ...Feather.font,
   });
 
-  if (!fontsLoaded && !fontError) return null;
+  // Vent højst 2,5 sek. på skrifttyperne – derefter vises siden med reserveskrift, til de er hentet
+  const [waitedLongEnough, setWaitedLongEnough] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setWaitedLongEnough(true), 2500);
+    return () => clearTimeout(t);
+  }, []);
+
+  if (!fontsLoaded && !fontError && !waitedLongEnough) return null;
 
   return (
     <SessionProvider>
