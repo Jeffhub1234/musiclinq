@@ -11,10 +11,12 @@ type Props = {
   blocked: Set<string>;
   /** Når der tappes på en dag (kun hvis man må redigere) */
   onToggle?: (iso: string) => void;
+  /** Bruges som datovælger: gamle dage kan også vælges */
+  allowPast?: boolean;
 };
 
 // Måned for måned. Alle dage er ledige, medmindre de er markeret optaget.
-export function Calendar({ blocked, onToggle }: Props) {
+export function Calendar({ blocked, onToggle, allowPast }: Props) {
   const [cursor, setCursor] = useState(() => {
     const d = new Date();
     return new Date(d.getFullYear(), d.getMonth(), 1);
@@ -62,7 +64,7 @@ export function Calendar({ blocked, onToggle }: Props) {
             const iso = isoDate(date);
             const isBlocked = blocked.has(iso);
             const past = iso < today;
-            const editable = !!onToggle && !past;
+            const editable = !!onToggle && (allowPast || !past);
             return (
               <Pressable
                 key={i}

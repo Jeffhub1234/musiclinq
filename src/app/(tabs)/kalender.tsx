@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Button } from '@/components/Button';
+import { Calendar } from '@/components/Calendar';
 import { LoginPrompt } from '@/components/LoginPrompt';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
@@ -56,6 +57,7 @@ export default function ScheduleScreen() {
   const [rows, setRows] = useState<ScheduleRow[]>([]);
   const [busyDays, setBusyDays] = useState<Set<string>>(new Set());
   const [nextNote, setNextNote] = useState('');
+  const [picking, setPicking] = useState(false);
 
   const from = isoDate(weekStart);
   const to = isoDate(addDays(weekStart, 6));
@@ -145,8 +147,24 @@ export default function ScheduleScreen() {
           <Button title="Denne uge" variant="ghost" size="sm" onPress={() => setWeekStart(mondayOf(new Date()))} />
           <Button title="Næste uge →" variant="ghost" size="sm" onPress={() => setWeekStart(addDays(weekStart, 7))} />
           <Button title="Næste aftale ⇥" size="sm" onPress={goToNext} />
+          <Button title={picking ? 'Luk kalender' : '📅 Vælg dato'} variant="yellow" size="sm" onPress={() => setPicking((p) => !p)} />
         </View>
       </View>
+      {/* Månedskalender: tryk på en dag for at springe til den uge */}
+      {picking ? (
+        <View style={styles.picker}>
+          <Text variant="small">Tryk på en dag for at se den uge.</Text>
+          <Calendar
+            blocked={new Set()}
+            allowPast
+            onToggle={(iso) => {
+              const [y, m, d] = iso.split('-').map(Number);
+              setWeekStart(mondayOf(new Date(y!, (m ?? 1) - 1, d ?? 1)));
+              setPicking(false);
+            }}
+          />
+        </View>
+      ) : null}
       {nextNote ? <Text variant="small">{nextNote}</Text> : null}
       <Text variant="small">Du får en påmindelse på mail dagen før en aftale. Det kan slås fra under Indstillinger og konto.</Text>
 
@@ -360,6 +378,7 @@ function EventChip({ row, onPress }: { row: ScheduleRow; onPress: () => void }) 
 }
 
 const styles = StyleSheet.create({
+  picker: { maxWidth: 420, gap: 8, borderWidth: border, borderColor: colors.ink, backgroundColor: colors.card, padding: 12 },
   flex: { flex: 1 },
   content: { gap: 16 },
   title: { marginBottom: 16 },

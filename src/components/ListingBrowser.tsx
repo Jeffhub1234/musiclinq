@@ -46,6 +46,7 @@ export function ListingBrowser({ department, placeholder }: Props) {
   const [deptFilter, setDeptFilter] = useState<DepartmentKey | null>(null);
   const [region, setRegion] = useState<string | null>(null);
   const [online, setOnline] = useState(false);
+  const [ownGear, setOwnGear] = useState(false);
   const [sort, setSort] = useState<Sort>('new');
   const [showFilters, setShowFilters] = useState(false);
   const [showAllSubs, setShowAllSubs] = useState(false);
@@ -75,6 +76,7 @@ export function ListingBrowser({ department, placeholder }: Props) {
     // Vælger man en landsdel, vises kun opslag derfra – også når "online" er slået til
     if (region) q = q.eq('region', region);
     if (online) q = q.eq('online', true);
+    if (ownGear) q = q.eq('own_gear', true);
     if (debounced) {
       // Søgning, der tåler stavefejl og ord i vilkårlig rækkefølge (migration 0014)
       const { data: ids, error: searchError } = await supabase.rpc('search_listing_ids', { q: debounced });
@@ -111,10 +113,11 @@ export function ListingBrowser({ department, placeholder }: Props) {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     load(0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [type, debounced, sub, deptFilter, region, online, sort, department]);
+  }, [type, debounced, sub, deptFilter, region, online, ownGear, sort, department]);
 
   const subs = dept ? (showAllSubs ? [...dept.subs, ...dept.moreSubs] : dept.subs) : [];
-  const filterCount = (region ? 1 : 0) + (online ? 1 : 0) + (sort !== 'new' ? 1 : 0) + (!department && deptFilter ? 1 : 0);
+  const filterCount = (region ? 1 : 0) + (online ? 1 : 0) + (ownGear ? 1 : 0) + (sort !== 'new' ? 1 : 0) + (!department && deptFilter ? 1 : 0);
+  const isLive = activeDept === 'livemusik';
   const showOnline = !activeDept || activeDept === 'undervisning' || activeDept === 'produktion';
   // "Alle" på bred skærm: tilbud og søger i hver sin kolonne
   const split = type === 'all' && width >= 900;
@@ -173,6 +176,13 @@ export function ListingBrowser({ department, placeholder }: Props) {
             <Chip key={s} label={s} selected={sub === s} onPress={() => setSub(sub === s ? null : s)} />
           ))}
           <Chip label={showAllSubs ? 'Færre' : `+ ${dept.moreSubs.length} flere`} onPress={() => setShowAllSubs((v) => !v)} color={colors.muted} />
+        </ChipRow>
+      ) : null}
+
+      {/* Livemusik: vis kun dem, der selv har lydanlæg med – lige ved hånden */}
+      {isLive ? (
+        <ChipRow>
+          <Chip label={ownGear ? '✓ Medbringer eget lydanlæg' : 'Medbringer eget lydanlæg'} selected={ownGear} onPress={() => setOwnGear((v) => !v)} />
         </ChipRow>
       ) : null}
 
