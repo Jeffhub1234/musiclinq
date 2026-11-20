@@ -15,6 +15,8 @@ async function rpc(fn: string, args: Record<string, unknown>) {
   return data;
 }
 
+export type PaymentPlan = 'total' | 'per_lesson';
+
 export function proposeAgreement(input: {
   conversationId: string;
   role: 'seller' | 'buyer';
@@ -25,6 +27,7 @@ export function proposeAgreement(input: {
   startTime?: string | null;
   endTime?: string | null;
   lessons?: number;
+  plan?: PaymentPlan;
 }) {
   return rpc('propose_agreement', {
     conv: input.conversationId,
@@ -36,6 +39,7 @@ export function proposeAgreement(input: {
     from_time: input.startTime ?? null,
     to_time: input.endTime ?? null,
     lessons: input.lessons ?? 1,
+    plan: input.plan ?? 'total',
   }) as Promise<string>;
 }
 
@@ -63,7 +67,9 @@ export function hhmm(t: string | null | undefined): string {
 
 export function formatTimeRange(start: string | null, end: string | null): string {
   if (!start) return '';
-  return end ? `kl. ${hhmm(start)}–${hhmm(end)}` : `kl. ${hhmm(start)}`;
+  if (!end) return `kl. ${hhmm(start)}`;
+  // Sluttid før starttid = næste dag (fx 22:00–02:00)
+  return `kl. ${hhmm(start)}–${hhmm(end)}${end.slice(0, 5) < start.slice(0, 5) ? ' (næste dag)' : ''}`;
 }
 
 type AgreementFields = {
@@ -74,6 +80,7 @@ type AgreementFields = {
   startTime?: string | null;
   endTime?: string | null;
   lessons?: number;
+  plan?: PaymentPlan;
 };
 
 /** Ejeren af et søger-opslag accepterer et tilbud – aftalen er godkendt med det samme (migration 0019) */
@@ -86,6 +93,8 @@ export function acceptOffer(offerId: string, f: AgreementFields) {
     on_date: f.date,
     from_time: f.startTime ?? null,
     to_time: f.endTime ?? null,
+    lessons: f.lessons ?? 1,
+    plan: f.plan ?? 'total',
   }) as Promise<string>;
 }
 
@@ -100,6 +109,7 @@ export function counterAgreement(agreementId: string, f: AgreementFields) {
     from_time: f.startTime ?? null,
     to_time: f.endTime ?? null,
     lessons: f.lessons ?? 1,
+    plan: f.plan ?? 'total',
   }) as Promise<string>;
 }
 

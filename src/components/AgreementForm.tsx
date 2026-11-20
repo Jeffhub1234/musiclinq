@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
+import type { DepartmentKey, PriceUnit } from '@/constants/departments';
 import { border, colors, fonts } from '@/constants/theme';
-import { acceptOffer, agreementError, counterAgreement, proposeAgreement } from '@/lib/agreements';
+import { acceptOffer, agreementError, counterAgreement, proposeAgreement, type PaymentPlan } from '@/lib/agreements';
 import { findConflicts } from '@/lib/conflicts';
 import { addDaysIso, formatDateDa, todayIso } from '@/lib/dates';
 
@@ -13,16 +14,18 @@ import { Input } from './Input';
 import { SegmentedTabs } from './SegmentedTabs';
 import { Text } from './Text';
 
-const kr = new Intl.NumberFormat('da-DK', { maximumFractionDigits: 0 });
+const kr = new Intl.NumberFormat('da-DK', { maximumFractionDigits: 1 });
 
 export type AgreementDefaults = {
   role?: 'seller' | 'buyer';
   title?: string;
+  /** Samlet pris for aftalen (ved et tilbud: tilbuddets pris) */
   price?: number | null;
   date?: string | null;
   startTime?: string | null;
   endTime?: string | null;
   lessons?: number;
+  plan?: PaymentPlan;
   description?: string;
   /** Hvad formularen gør: nyt forslag, acceptér et tilbud eller foreslå en ændring */
   mode?: { kind: 'new' } | { kind: 'offer'; offerId: string } | { kind: 'counter'; agreementId: string };
@@ -32,13 +35,30 @@ export type AgreementDefaults = {
 export type ListingContext = {
   /** Fx "450 kr. pr. lektion (60 min.)" */
   priceText: string;
-  /** Pris pr. enhed (lektion, show …) eller samlet pris; null = aftales */
+  /** Pris pr. enhed (lektion, time, show …) eller samlet pris; null = aftales */
   unitPrice: number | null;
-  /** Undervisning: man kan aftale flere lektioner */
-  lessons: boolean;
+  /** Enheden prisen gælder for */
+  unit: PriceUnit | null;
+  department: DepartmentKey;
   /** Min rolle udledt af opslaget */
   myRole: 'seller' | 'buyer';
+  /** Det fra opslaget, der hører med i aftalen (prisbeskrivelse, udstyr, lektionslængde) */
+  details: string;
 };
+
+const toMin = (t: string) => {
+  const [h, m] = t.split(':').map(Number);
+  return (h ?? 0) * 60 + (m ?? 0);
+};
+
+/** Varighed i timer – sluttid før starttid betyder næste dag */
+function durationHours(start: string, end: string): number {
+  let d = toMin(end) - toMin(start);
+  if (d <= 0) d += 24 * 60;
+  return d / 60;
+}
+
+const hourChips = [1, 2, 3, 4, 5, 6];
 
 // Formular til at foreslå en aftale fra en samtale
 export function AgreementForm({
@@ -60,24 +80,71 @@ export function AgreementForm({
   onCancel: () => void;
 }) {
   const mode = defaults?.mode ?? { kind: 'new' };
+  const dept = listing?.department ?? null;
+  const isTeaching = dept === 'undervisning';
+  // Ved et accepteret tilbud er tilbuddets pris udgangspunktet for én enhed
+  const unitPrice = mode.kind === 'offer' ? (defaults?.price ?? null) : (listing?.unitPrice ?? null);
+  const hourly = listing?.unit === 'hour' && !isTeaching;
+
   const [role, setRole] = useState<'seller' | 'buyer'>(listing?.myRole ?? defaults?.role ?? 'seller');
   const [title, setTitle] = useState(defaults?.title ?? '');
-  const startPrice = defaults?.price ?? listing?.unitPrice ?? null;
-  const [price, setPrice] = useState(startPrice != null ? String(startPrice) : '');
-  const [priceTouched, setPriceTouched] = useState(defaults?.price != null);
   const [lessons, setLessons] = useState(defaults?.lessons ?? 1);
+  // Undervisning: betal løbende er standard – det skal føles let at komme i gang
+  const [plan, setPlan] = useState<PaymentPlan>(defaults?.plan ?? (isTeaching ? 'per_lesson' : 'total'));
+  const perLesson = isTeaching && lessons > 1 && plan === 'per_lesson';
+  const [hours, setHours] = useState<number | null>(null);
+  // Feltet viser pris pr. lektion, når der betales løbende – ellers den samlede pris
+  const [price, setPrice] = useState(() => {
+    const given = mode.kind === 'counter' ? (defaults?.price ?? null) : null;
+    if (given != null) {
+      const n = defaults?.lessons ?? 1;
+      return String(defaults?.plan === 'per_lesson' && n > 1 ? Math.round(given / n) : given);
+    }
+    return unitPrice != null ? String(unitPrice) : '';
+  });
+  const [priceTouched, setPriceTouched] = useState(mode.kind === 'counter' && defaults?.price != null);
   const [date, setDate] = useState(defaults?.date ?? '');
   const [startTime, setStartTime] = useState(defaults?.startTime?.slice(0, 5) ?? '');
   const [endTime, setEndTime] = useState(defaults?.endTime?.slice(0, 5) ?? '');
-  const [description, setDescription] = useState(defaults?.description ?? '');
+  // Det, opslaget siger om prisen og udstyret, kommer med i aftalen – så I er enige om, hvad der er med
+  const [description, setDescription] = useState(defaults?.description ?? (mode.kind === 'counter' ? '' : (listing?.details ?? '')));
   const [warnings, setWarnings] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
+  const total = price ? (perLesson ? Number(price) * lessons : Number(price)) : null;
+  const overnight = !!startTime && !!endTime && toMin(endTime) < toMin(startTime);
+
+  // Foreslå prisen ud fra opslaget, så længe man ikke selv har rettet den
+  function suggest(nLessons: number, nPlan: PaymentPlan, nHours: number | null) {
+    if (priceTouched || unitPrice == null) return;
+    if (isTeaching) setPrice(String(nLessons > 1 && nPlan === 'total' ? unitPrice * nLessons : unitPrice));
+    else if (hourly && nHours) setPrice(String(Math.round(unitPrice * nHours)));
+  }
+
   function pickLessons(n: number) {
     setLessons(n);
-    // Foreslå prisen ud fra opslaget, så længe man ikke selv har rettet den
-    if (!priceTouched && listing?.unitPrice != null) setPrice(String(listing.unitPrice * n));
+    suggest(n, plan, hours);
+  }
+
+  function pickPlan(p: PaymentPlan) {
+    // Skift mellem pris pr. lektion og samlet pris uden at miste det, der står
+    if (priceTouched && price && p !== plan) setPrice(String(p === 'per_lesson' ? Math.round(Number(price) / lessons) : Number(price) * lessons));
+    setPlan(p);
+    suggest(lessons, p, hours);
+  }
+
+  function pickHours(h: number) {
+    setHours(h);
+    suggest(lessons, plan, h);
+  }
+
+  function setTimes(s: string, e: string) {
+    setStartTime(s);
+    setEndTime(e);
+    setWarnings([]);
+    // Ved timepris regnes antal timer ud fra tidspunkterne
+    if (hourly && s && e && s !== e) pickHours(durationHours(s, e));
   }
 
   async function submit() {
@@ -87,7 +154,7 @@ export function AgreementForm({
     if (!timeOk(startTime) || !timeOk(endTime)) return setError('Tidspunkt skal skrives som TT:MM, fx 14:00.');
     if ((startTime || endTime) && !date) return setError('Vælg en dato, når du angiver et tidspunkt.');
     if (endTime && !startTime) return setError('Angiv også et starttidspunkt.');
-    if (startTime && endTime && endTime <= startTime) return setError('Sluttidspunktet skal være efter starttidspunktet.');
+    if (startTime && endTime && endTime === startTime) return setError('Start og slut kan ikke være samme tidspunkt.');
     if (lessons > 1 && !date) return setError('Vælg datoen for første lektion.');
     if (date && date < todayIso()) return setError('Datoen er allerede passeret.');
     setBusy(true);
@@ -107,11 +174,12 @@ export function AgreementForm({
     const fields = {
       title: title.trim(),
       description: description.trim(),
-      price: price ? Number(price) : null,
+      price: total,
       date: date || null,
       startTime: startTime || null,
       endTime: endTime || null,
       lessons,
+      plan: isTeaching && lessons > 1 ? plan : ('total' as PaymentPlan),
     };
     try {
       if (mode.kind === 'offer') await acceptOffer(mode.offerId, fields);
@@ -125,6 +193,23 @@ export function AgreementForm({
   }
 
   const lastLesson = lessons > 1 && /^\d{4}-\d{2}-\d{2}$/.test(date) ? addDaysIso(date, (lessons - 1) * 7) : null;
+  // "Dato" betyder noget forskelligt i afdelingerne
+  const dateLabel =
+    lessons > 1
+      ? 'Første lektion'
+      : dept === 'livemusik'
+        ? 'Dato for arrangementet'
+        : dept === 'produktion'
+          ? 'Deadline (valgfri)'
+          : dept === 'band'
+            ? 'Dato for koncert eller øvegang (valgfri)'
+            : dept === 'undervisning'
+              ? 'Dato for lektionen'
+              : 'Dato (valgfri)';
+  const priceLabel = perLesson ? 'Pris pr. lektion (kr.)' : lessons > 1 ? `Pris i alt for ${lessons} lektioner (kr.)` : 'Pris i alt (kr.)';
+  const priceHint = listing
+    ? `Opslagets pris: ${listing.priceText}.${hourly && hours && unitPrice != null ? ` ${kr.format(unitPrice)} kr. × ${kr.format(hours)} timer.` : ''} Du kan foreslå en anden pris.`
+    : 'Skriv den pris, I er enige om – eller dit bud.';
 
   return (
     <View style={styles.box}>
@@ -153,7 +238,7 @@ export function AgreementForm({
 
       <Input label="Hvad skal laves?" value={title} onChangeText={setTitle} maxLength={120} placeholder="Fx “Mix og master af 3 numre”" />
 
-      {listing?.lessons && mode.kind !== 'offer' ? (
+      {isTeaching ? (
         <View style={styles.field}>
           <Text variant="label">Antal lektioner</Text>
           <ChipRow>
@@ -161,13 +246,46 @@ export function AgreementForm({
               <Chip key={n} label={n === 1 ? '1 lektion' : `${n} lektioner`} selected={lessons === n} onPress={() => pickLessons(n)} />
             ))}
           </ChipRow>
-          {lessons > 1 ? <Text variant="small">Samme dag og tid hver uge. De kommer i kalenderen som hver sin dag.</Text> : null}
+          {lessons > 1 ? <Text variant="small">Samme dag og tid hver uge. De kommer i kalenderen som hver sin dag, og I kan aflyse en enkelt lektion.</Text> : null}
+        </View>
+      ) : null}
+
+      {isTeaching && lessons > 1 ? (
+        <View style={styles.field}>
+          <Text variant="label">Betaling</Text>
+          <SegmentedTabs
+            segments={[
+              { key: 'per_lesson', label: 'Betal efter hver lektion' },
+              { key: 'total', label: 'Betal hele forløbet' },
+            ]}
+            value={plan}
+            onChange={pickPlan}
+            wrap
+          />
+          <Text variant="small">
+            {plan === 'per_lesson'
+              ? 'Eleven betaler for én lektion ad gangen. Aflyste lektioner betales ikke.'
+              : 'Hele forløbet betales samlet – fx med en pakkepris.'}
+          </Text>
+        </View>
+      ) : null}
+
+      {hourly ? (
+        <View style={styles.field}>
+          <Text variant="label">Antal timer</Text>
+          <ChipRow>
+            {hourChips.map((n) => (
+              <Chip key={n} label={n === 1 ? '1 time' : `${n} timer`} selected={hours === n} onPress={() => pickHours(n)} />
+            ))}
+            {hours && !hourChips.includes(hours) ? <Chip label={`${kr.format(hours)} timer`} selected onPress={() => {}} /> : null}
+          </ChipRow>
+          <Text variant="small">Vælger du tidspunkter nedenfor, regnes timerne ud af sig selv.</Text>
         </View>
       ) : null}
 
       <View style={styles.field}>
         <Input
-          label={lessons > 1 ? `Pris i alt for ${lessons} lektioner (kr.)` : 'Pris i alt (kr.)'}
+          label={priceLabel}
           value={price}
           onChangeText={(t) => {
             setPriceTouched(true);
@@ -175,13 +293,17 @@ export function AgreementForm({
           }}
           keyboardType="number-pad"
           placeholder="Tom = aftales"
-          hint={listing ? `Opslagets pris: ${listing.priceText}. Du kan foreslå en anden pris.` : 'Skriv den pris, I er enige om – eller dit bud.'}
+          hint={priceHint}
         />
-        {price ? <Text variant="small">= {kr.format(Number(price))} kr.</Text> : null}
+        {total != null ? (
+          <Text variant="small">
+            {perLesson ? `= ${kr.format(total)} kr. i alt for ${lessons} lektioner, betalt én ad gangen` : `= ${kr.format(total)} kr.`}
+          </Text>
+        ) : null}
       </View>
 
       <DateField
-        label={lessons > 1 ? 'Første lektion' : 'Dato (valgfri)'}
+        label={dateLabel}
         value={date}
         onChange={(v) => {
           setDate(v);
@@ -191,10 +313,11 @@ export function AgreementForm({
       {lastLesson ? <Text variant="small">Sidste lektion: {formatDateDa(lastLesson)}</Text> : null}
 
       <View style={styles.times}>
-        <TimeField label="Fra kl." value={startTime} onChange={(v) => { setStartTime(v); setWarnings([]); }} />
-        <TimeField label="Til kl." value={endTime} onChange={(v) => { setEndTime(v); setWarnings([]); }} />
+        <TimeField label="Fra kl." value={startTime} onChange={(v) => setTimes(v, endTime)} />
+        <TimeField label="Til kl." value={endTime} onChange={(v) => setTimes(startTime, v)} />
       </View>
-      <Input label="Detaljer (valgfri)" value={description} onChangeText={setDescription} multiline placeholder="Fx sted, hvad der er med, hvad I skal øve på." />
+      {overnight ? <Text variant="small">Slutter næste dag kl. {endTime}.</Text> : null}
+      <Input label="Detaljer (valgfri)" value={description} onChangeText={setDescription} multiline placeholder="Fx sted, hvad der er med i prisen, hvad I skal øve på." />
       {warnings.length ? (
         <View style={styles.warn}>
           <Text style={styles.warnTitle}>Er du sikker?</Text>
@@ -237,8 +360,9 @@ export function AgreementForm({
   );
 }
 
-const hours = Array.from({ length: 18 }, (_, i) => String(i + 6).padStart(2, '0'));
-const minutes = ['00', '15', '30', '45'];
+// Hele døgnet – spillejob kan slutte efter midnat
+const hourOptions = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
+const minuteOptions = ['00', '15', '30', '45'];
 
 // To enkle felter: time og minut i 24-timers format
 function TimeField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
@@ -255,7 +379,7 @@ function TimeField({ label, value, onChange }: { label: string; value: string; o
             style={sel}
             aria-label={`${label} time`}>
             <option value="">--</option>
-            {hours.map((x) => (
+            {hourOptions.map((x) => (
               <option key={x} value={x}>
                 {x}
               </option>
@@ -263,7 +387,7 @@ function TimeField({ label, value, onChange }: { label: string; value: string; o
           </select>
           <Text style={styles.colon}>:</Text>
           <select value={m || '00'} onChange={(e: { target: { value: string } }) => onChange(`${h || '12'}:${e.target.value}`)} style={sel} aria-label={`${label} minut`} disabled={!h}>
-            {minutes.map((x) => (
+            {minuteOptions.map((x) => (
               <option key={x} value={x}>
                 {x}
               </option>

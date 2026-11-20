@@ -154,6 +154,8 @@ export type Agreement = {
   lesson_count: number;
   /** Aflyste lektioner i en serie (YYYY-MM-DD) */
   cancelled_dates: string[];
+  /** Undervisning: 'per_lesson' = betales efter hver lektion; price er stadig det samlede beløb (migration 0022) */
+  payment_plan: 'total' | 'per_lesson';
   status: AgreementStatus;
   buyer_done_at: string | null;
   seller_done_at: string | null;

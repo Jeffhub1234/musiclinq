@@ -35,13 +35,20 @@ export async function findConflicts(opts: {
   const theirBlocked = ((theirs.data as { date: string }[]) ?? []).map((b) => b.date);
   if (theirBlocked.length) warnings.push(`Den anden har markeret ${theirBlocked.map(formatDateDa).join(', ')} som optaget.`);
 
+  // Slut i minutter efter midnat – før starttid betyder næste dag
+  const endMin = (s: string, e: string | null) => {
+    if (!e) return toMin(s) + 60;
+    const v = toMin(e);
+    return v <= toMin(s) ? v + 24 * 60 : v;
+  };
+
   type Row = { id: string; date: string; title: string; start_time: string | null; end_time: string | null };
   for (const r of ((schedule.data as Row[]) ?? []).filter((x) => x.id !== ignoreAgreementId)) {
     // Uden tidspunkter tæller samme dag som en mulig dobbeltbooking
     const overlaps =
       !start || !r.start_time
         ? true
-        : toMin(start) < toMin(r.end_time ?? r.start_time) + (r.end_time ? 0 : 60) && toMin(r.start_time) < toMin(end ?? start) + (end ? 0 : 60);
+        : toMin(start) < endMin(r.start_time, r.end_time) && toMin(r.start_time) < endMin(start, end ?? null);
     if (overlaps) warnings.push(`Du har allerede “${r.title}” ${formatDateDa(r.date)}${r.start_time ? ` kl. ${r.start_time.slice(0, 5)}` : ''}.`);
   }
   return warnings;

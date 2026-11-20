@@ -159,7 +159,9 @@ export default function ConversationScreen() {
     ? {
         priceText: formatPrice(listing).replace(/^Budget: /, ''),
         unitPrice: listing.price,
-        lessons: listing.department === 'undervisning',
+        unit: listing.price_unit,
+        department: listing.department,
+        details: listingDetails(listing),
         myRole: (listing.profile_id === me) === (listing.type === 'offer') ? 'seller' : 'buyer',
       }
     : null;
@@ -268,6 +270,7 @@ export default function ConversationScreen() {
                           startTime: ag.start_time,
                           endTime: ag.end_time,
                           lessons: ag.lesson_count,
+                          plan: ag.payment_plan,
                           description: ag.description,
                           mode: { kind: 'counter', agreementId: ag.id },
                         })
@@ -460,3 +463,13 @@ const styles = StyleSheet.create({
   sendOff: { opacity: 0.5 },
   sendText: { fontFamily: fonts.condensedBold, fontSize: 18, textTransform: 'uppercase', color: colors.paper },
 });
+
+// Det fra opslaget, der hører med i en aftale – så begge kan se, hvad prisen dækker
+function listingDetails(l: FeedListing): string {
+  const parts: string[] = [];
+  if (l.lesson_minutes && l.department === 'undervisning') parts.push(`Lektioner á ${l.lesson_minutes} min.`);
+  if (l.price_note) parts.push(l.price_note);
+  if (l.department === 'livemusik' && l.own_gear) parts.push(l.type === 'offer' ? 'Medbringer eget lydanlæg.' : 'Musikerne medbringer selv lydanlæg.');
+  if (l.department === 'livemusik' && l.gear_needs) parts.push((l.type === 'offer' ? 'Behov på stedet: ' : 'På stedet: ') + l.gear_needs);
+  return parts.join('\n');
+}

@@ -64,6 +64,7 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
   // "Udført" kan først markeres på dagen – ved serier efter sidste lektion
   const canMarkDone = !last || today >= last;
   const upcomingLessons = a.lesson_count > 1 ? lessonDates(a).filter((d) => d >= today) : [];
+  const payPerLesson = a.payment_plan === 'per_lesson' && a.lesson_count > 1;
 
   // Advar om optagede dage og dobbeltbooking, før man accepterer
   async function accept() {
@@ -124,7 +125,12 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
       <View style={styles.body}>
         <Text style={styles.title}>{a.title}</Text>
         <View style={styles.facts}>
-          <Fact label="Pris" value={a.price != null ? `${kr.format(a.price)} kr.` : 'Aftales'} />
+          {/* Betal løbende: vis prisen pr. lektion – det er det, eleven betaler ad gangen */}
+          {payPerLesson && a.price != null ? (
+            <Fact label="Pris" value={`${kr.format(Math.round(a.price / a.lesson_count))} kr. pr. lektion`} />
+          ) : (
+            <Fact label="Pris" value={a.price != null ? `${kr.format(a.price)} kr.${a.lesson_count > 1 ? ' for hele forløbet' : ''}` : 'Aftales'} />
+          )}
           <Fact
             label={a.lesson_count > 1 ? 'Første lektion' : 'Dato'}
             value={a.date ? formatDateDa(a.date) + (a.start_time ? ' · ' + formatTimeRange(a.start_time, a.end_time) : '') : 'Ikke sat'}
@@ -137,7 +143,11 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
           </View>
         ) : null}
         {a.description ? <Text style={styles.desc}>{a.description}</Text> : null}
-        <Text variant="small">Betaling aftaler I selv – Musiclinq holder ikke på pengene.</Text>
+        <Text variant="small">
+          {payPerLesson
+            ? 'Betales efter hver lektion. Aflyste lektioner betales ikke. Musiclinq holder ikke på pengene.'
+            : 'Betaling aftaler I selv – Musiclinq holder ikke på pengene.'}
+        </Text>
 
         {a.status === 'cancelled' && a.cancel_reason ? <Text variant="small">Begrundelse: {a.cancel_reason}</Text> : null}
 

@@ -18,6 +18,14 @@ import type { ScheduleRow } from '@/lib/types';
 const dayNames = ['Mandag', 'Tirsdag', 'Onsdag', 'Torsdag', 'Fredag', 'Lørdag', 'Søndag'];
 const HOUR_PX = 52;
 
+// Slut i minutter – går aftalen over midnat, vises den til midnat i ugevisningen
+function endMinutes(start: number, end: string | null): number {
+  if (!end) return start + 60;
+  const [h, m] = end.split(':').map(Number);
+  const e = (h ?? 0) * 60 + (m ?? 0);
+  return e <= start ? 24 * 60 : e;
+}
+
 function mondayOf(d: Date) {
   const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
   x.setDate(x.getDate() - ((x.getDay() + 6) % 7));
@@ -102,7 +110,7 @@ export default function ScheduleScreen() {
   let endHour = 22;
   for (const r of timed) {
     startHour = Math.min(startHour, Math.floor(minutes(r.start_time!) / 60));
-    endHour = Math.max(endHour, Math.ceil(minutes(r.end_time ?? r.start_time!) / 60) + (r.end_time ? 0 : 1));
+    endHour = Math.max(endHour, Math.ceil(endMinutes(minutes(r.start_time!), r.end_time) / 60));
   }
   endHour = Math.min(endHour, 24);
   const hours = Array.from({ length: endHour - startHour }, (_, i) => startHour + i);
@@ -235,7 +243,7 @@ export default function ScheduleScreen() {
                   ))}
                   {items.map((r) => {
                     const s = minutes(r.start_time!);
-                    const e = r.end_time ? minutes(r.end_time) : s + 60;
+                    const e = endMinutes(s, r.end_time);
                     const lane = lanes.get(r.id)!;
                     return (
                       <Pressable
@@ -345,7 +353,7 @@ function layoutLanes(items: ScheduleRow[]) {
 
   for (const r of sorted) {
     const s = minutes(r.start_time!);
-    const e = r.end_time ? minutes(r.end_time) : s + 60;
+    const e = endMinutes(s, r.end_time);
     if (s >= groupEnd) flush();
     const used = new Set(group.filter((g) => g.end > s).map((g) => g.lane));
     let lane = 0;
