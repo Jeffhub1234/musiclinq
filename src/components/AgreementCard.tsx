@@ -187,7 +187,11 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
             <Text variant="small">
               {myDone && !theirDone ? `Du har markeret den som udført. Venter på ${first}.` : null}
               {!myDone && theirDone ? `${first} har markeret den som udført.` : null}
-              {!myDone && !theirDone ? 'Tryk “Markér som udført”, når arbejdet er lavet. Når I begge har gjort det, kan køberen skrive en anmeldelse.' : null}
+              {!myDone && !theirDone
+                ? role === 'seller'
+                  ? `Når arbejdet er lavet, trykker I begge “Markér som udført”. Så kan ${first} anmelde dig – og anmeldelsen kommer på din profil.`
+                  : `Når arbejdet er lavet, trykker I begge “Markér som udført”. Så kan du anmelde ${first} og hjælpe andre med at vælge.`
+                : null}
             </Text>
             {!myDone && canMarkDone ? (
               <View style={styles.actions}>

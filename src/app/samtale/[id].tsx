@@ -360,6 +360,16 @@ export default function ConversationScreen() {
         </View>
       ) : (
         <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+          {/* Ingen aftale endnu: forklar, at kun aftaler lavet her giver anmeldelser */}
+          {!agreementForm && Object.keys(agreements).length === 0 && messages.filter((m) => m.kind === 'text').length >= 2 ? (
+            <View style={styles.hint}>
+              <Text variant="small" color={colors.ink}>
+                {listingContext?.myRole === 'seller'
+                  ? 'Er I enige? Tryk “+ Lav aftale”. Kun aftaler lavet her kan give anmeldelser på din profil.'
+                  : 'Er I enige? Tryk “+ Lav aftale”, så står det hele skriftligt – og du kan anmelde bagefter.'}
+              </Text>
+            </View>
+          ) : null}
           <View style={styles.composerInner}>
             <Pressable
               onPress={async () => {
@@ -449,6 +459,7 @@ const styles = StyleSheet.create({
   error: { ...col, paddingBottom: 6 },
   composer: { backgroundColor: colors.card, borderTopWidth: border, borderTopColor: colors.ink, paddingTop: 10 },
   composerInner: { ...col, flexDirection: 'row', gap: 8, alignItems: 'flex-end' },
+  hint: { ...col, paddingBottom: 8 },
   input: {
     flex: 1,
     borderWidth: border,

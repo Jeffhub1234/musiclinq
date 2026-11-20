@@ -180,6 +180,13 @@ export type PublicReview = {
   body: string;
   agreement_title: string;
   created_at: string;
+  /** Hvilket opslag aftalen kom fra (migration 0024) */
+  listing_title?: string | null;
+  department?: import('@/constants/departments').DepartmentKey | null;
+  agreement_date?: string | null;
+  lesson_count?: number | null;
+  /** Kun sat, hvis opslaget stadig er aktivt */
+  listing_id?: string | null;
 };
 
 /** Række fra my_schedule */

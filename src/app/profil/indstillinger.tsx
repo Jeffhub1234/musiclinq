@@ -85,7 +85,7 @@ export default function SettingsScreen() {
       <PageHead title="Indstillinger og konto" />
 
       <Section title="E-mails">
-        <Text variant="small">Få en mail, når du får en ny besked, et tilbud eller en opdatering på en aftale. Højst én mail pr. samtale i timen.</Text>
+        <Text variant="small">Få en mail, når du får et tilbud eller en opdatering på en aftale. Beskeder samles i én mail om dagen kl. 17, hvis du har ulæste.</Text>
         <ChipRow>
           <Chip label="Til" selected={emails} onPress={() => toggleEmails(true)} />
           <Chip label="Fra" selected={!emails} onPress={() => toggleEmails(false)} />
