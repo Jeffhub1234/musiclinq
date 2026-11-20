@@ -27,6 +27,7 @@ export default function OnboardingScreen() {
   const [postalUnknown, setPostalUnknown] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
 
   const lookup = useRef(0);
   const usernameCheck = useRef(0);
@@ -110,7 +111,18 @@ export default function OnboardingScreen() {
     setBusy(false);
     if (error) return setError(error.code === '23505' ? 'Det brugernavn er optaget.' : 'Kunne ikke gemme. Prøv igen.');
     await refreshProfile();
-    router.replace('/');
+    setDone(true);
+  }
+
+  // Et tydeligt næste skridt i stedet for bare at lande på forsiden
+  if (done) {
+    return (
+      <AuthCard title="Din profil er klar" sub="Hvad vil du gøre først?">
+        <Button title="+ Opret dit første opslag" variant="yellow" onPress={() => router.replace('/profil/opslag/ny')} full />
+        <Button title="Se, hvad andre tilbyder og søger" variant="ghost" onPress={() => router.replace('/')} full />
+        <Button title="Gør min profil færdig (billede, beskrivelse, portefølje)" variant="ghost" onPress={() => router.replace('/profil/rediger')} full />
+      </AuthCard>
+    );
   }
 
   return (

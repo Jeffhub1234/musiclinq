@@ -15,13 +15,13 @@ export type PriceUnit =
 
 export const priceUnitLabel: Record<PriceUnit, string> = {
   lesson: 'pr. lektion',
-  show: 'pr. show',
+  show: 'pr. arrangement',
   hour: 'pr. time',
   song: 'pr. sang',
   beat: 'pr. beat',
-  fixed: 'fast pris',
-  rehearsal: 'pr. øver/koncert',
-  none: 'ingen pris',
+  fixed: 'samlet pris',
+  rehearsal: 'pr. øvegang eller koncert',
+  none: 'ingen betaling',
 };
 
 export type Department = {
