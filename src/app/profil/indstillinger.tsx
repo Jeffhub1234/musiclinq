@@ -46,7 +46,7 @@ export default function SettingsScreen() {
   }
 
   async function changePassword() {
-    if (pw.length < 6) return setPwMsg({ ok: false, text: 'Mindst 6 tegn.' });
+    if (pw.length < 8) return setPwMsg({ ok: false, text: 'Mindst 8 tegn.' });
     if (pw !== pw2) return setPwMsg({ ok: false, text: 'De to adgangskoder er ikke ens.' });
     setPwBusy(true);
     const { error } = await supabase.auth.updateUser({ password: pw });
@@ -101,7 +101,7 @@ export default function SettingsScreen() {
       </Section>
 
       <Section title="Skift adgangskode">
-        <Input label="Ny adgangskode" value={pw} onChangeText={setPw} password autoComplete="new-password" placeholder="Mindst 6 tegn" />
+        <Input label="Ny adgangskode" value={pw} onChangeText={setPw} password autoComplete="new-password" placeholder="Mindst 8 tegn" />
         <Input label="Gentag" value={pw2} onChangeText={setPw2} password autoComplete="new-password" />
         {pwMsg ? (
           <Text variant="mono" color={pwMsg.ok ? colors.green : colors.danger}>

@@ -149,7 +149,7 @@ export default function EditProfileScreen() {
         <View style={styles.flex}>
           <Button title={avatarUrl ? 'Skift profilbillede' : 'Vælg profilbillede'} variant="ghost" size="sm" onPress={pickAvatar} loading={avatarBusy} />
           <Text variant="small" style={styles.hint}>
-            Kvadratisk, max 5 MB.
+            Vises som en cirkel – vælg gerne et billede, hvor du er i midten.
           </Text>
         </View>
       </View>
@@ -162,11 +162,23 @@ export default function EditProfileScreen() {
         placeholder="fx majalindholm"
         autoCapitalize="none"
         autoCorrect={false}
-        hint={usernameNote?.ok ? usernameNote.text : `Din profil får adressen musiclinq.me/p/${username || '…'}`}
+        hint={
+          username !== profile.username && profile.username
+            ? `${usernameNote?.ok ? 'Ledigt ✓ · ' : ''}Din profil flytter til musiclinq.me/p/${username || '…'} – gamle links til musiclinq.me/p/${profile.username} holder op med at virke.`
+            : `Din profil har adressen musiclinq.me/p/${username || '…'}`
+        }
         error={usernameNote && !usernameNote.ok ? usernameNote.text : undefined}
       />
       <Input label="Hvad laver du? (valgfrit)" value={headline} onChangeText={setHeadline} placeholder="Fx guitarist, sangunderviser, producer" />
-      <Input label="Om dig" value={bio} onChangeText={setBio} placeholder="Hvem er du, hvad har du lavet, og hvad kan folk forvente?" multiline />
+      <Input
+        label="Om dig"
+        value={bio}
+        onChangeText={setBio}
+        placeholder="Hvem er du, hvad har du lavet, og hvad kan folk forvente?"
+        multiline
+        maxLength={1000}
+        hint={`${bio.length}/1000 tegn`}
+      />
       <Input
         label="Postnummer"
         value={postal}
@@ -175,19 +187,19 @@ export default function EditProfileScreen() {
         keyboardType="number-pad"
         maxLength={4}
         hint={place ? `${place.city} · ${place.region}` : 'Valgfrit.'}
-        error={/^d{4}$/.test(postal.trim()) && !place ? 'Det postnummer findes ikke.' : undefined}
+        error={/^\d{4}$/.test(postal.trim()) && !place ? 'Det postnummer findes ikke.' : undefined}
       />
 
       <View>
         <Text variant="label" style={styles.label}>
-          Genrer
+          Genrer (valgfrit)
         </Text>
         <GenrePicker value={genres} onChange={setGenres} />
       </View>
 
       <View style={styles.linksBlock}>
         <Text variant="label" style={styles.label}>
-          Links
+          Links (valgfrit)
         </Text>
         {profileLinkFields.map((f) => (
           <Input

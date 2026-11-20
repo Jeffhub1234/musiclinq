@@ -18,7 +18,7 @@ export default function ResetScreen() {
   const [busy, setBusy] = useState(false);
 
   async function submit() {
-    if (pw.length < 6) return setError('Mindst 6 tegn.');
+    if (pw.length < 8) return setError('Mindst 8 tegn.');
     setBusy(true);
     setError('');
     const { error } = await supabase.auth.updateUser({ password: pw });
@@ -37,7 +37,7 @@ export default function ResetScreen() {
 
   return (
     <AuthCard title="Vælg ny adgangskode">
-      <Input label="Ny adgangskode" value={pw} onChangeText={setPw} password autoComplete="new-password" placeholder="Mindst 6 tegn" onSubmitEditing={submit} />
+      <Input label="Ny adgangskode" value={pw} onChangeText={setPw} password autoComplete="new-password" placeholder="Mindst 8 tegn" onSubmitEditing={submit} />
       {error ? (
         <Text variant="mono" color={colors.danger}>
           → {error}

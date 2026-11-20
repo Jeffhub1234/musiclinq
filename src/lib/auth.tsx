@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import type { Session } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
@@ -79,6 +80,17 @@ export function useSession() {
 }
 
 /** Oversætter Supabase' engelske fejl til noget, brugeren kan forstå */
+// Hvor linket i bekræftelsesmailen skal føre hen: den side, man oprettede sig fra (også localhost under test)
+export function emailRedirect(): string {
+  return Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.origin : 'musiclinq://';
+}
+
+/** Send bekræftelsesmailen igen. Returnerer en fejltekst eller tom streng. */
+export async function resendConfirmation(email: string): Promise<string> {
+  const { error } = await supabase.auth.resend({ type: 'signup', email: email.trim(), options: { emailRedirectTo: emailRedirect() } });
+  return error ? authErrorMessage(error) : '';
+}
+
 export function authErrorMessage(error: { message: string } | null | undefined): string {
   if (!error) return '';
   const m = error.message.toLowerCase();
@@ -86,7 +98,7 @@ export function authErrorMessage(error: { message: string } | null | undefined):
   if (m.includes('email not confirmed')) return 'Bekræft din e-mail først – tjek din indbakke.';
   if (m.includes('already registered') || m.includes('already been registered'))
     return 'Der findes allerede en bruger med den e-mail.';
-  if (m.includes('password should be at least')) return 'Adgangskoden skal være mindst 6 tegn.';
+  if (m.includes('password should be at least')) return 'Adgangskoden skal være mindst 8 tegn.';
   if (m.includes('unable to validate email') || m.includes('invalid email'))
     return 'Det ligner ikke en rigtig e-mailadresse.';
   if (m.includes('rate limit') || m.includes('too many')) return 'Prøv igen om lidt.';
