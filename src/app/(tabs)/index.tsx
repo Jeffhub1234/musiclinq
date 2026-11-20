@@ -16,8 +16,13 @@ type Counts = Partial<Record<DepartmentKey, number>> & { profiles?: number };
 export default function HomeScreen() {
   const router = useRouter();
   const { session } = useSession();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const wide = width >= 900;
+  // Overskrift og bokse skaleres efter både bredde og højde, så forsiden passer i vinduet
+  // (også på bærbare med Windows-skalering, hvor vinduet kun er ca. 550–650 px højt)
+  const short = wide && height < 760;
+  const displaySize = width >= 760 ? Math.round(Math.max(48, Math.min(88, width * 0.07, height * 0.11))) : undefined;
+  const displayStyle = displaySize ? { fontSize: displaySize, lineHeight: Math.round(displaySize * 0.86) } : undefined;
   const [counts, setCounts] = useState<Counts>({});
 
   // Antal aktive opslag pr. afdeling og antal musikere – vises kun, når der er nok til at give mening
@@ -56,9 +61,9 @@ export default function HomeScreen() {
           <Text variant="label" color={colors.yellow} style={styles.eyebrow}>
             ● Musikere, undervisere, producere og bands
           </Text>
-          <Text variant="display" color={colors.paper} style={width >= 760 && styles.displayBig}>
-            Find den musiker du mangler.{' '}
-            <Text variant="display" color={colors.yellow} style={width >= 760 && styles.displayBig}>
+          <Text variant="display" color={colors.paper} style={displayStyle}>
+            Find den musiker du mangler.{wide ? '\n' : ' '}
+            <Text variant="display" color={colors.yellow} style={displayStyle}>
               Eller bliv fundet.
             </Text>
           </Text>
@@ -93,7 +98,8 @@ export default function HomeScreen() {
             first={wide ? i === 0 : i % 2 === 0}
             count={showStats ? counts[d.key] : undefined}
             // På telefonen skal det længste navn (UNDERVISNING) kunne være i en halv bredde
-            nameSize={wide ? 48 : Math.min(34, Math.floor((width / 2 - 40) / 5.6))}
+            short={short}
+            nameSize={wide ? (short ? 38 : 48) : Math.min(34, Math.floor((width / 2 - 40) / 5.6))}
           />
         ))}
       </View>
@@ -107,7 +113,21 @@ export default function HomeScreen() {
   );
 }
 
-function DepartmentCell({ dept, wide, first, count, nameSize }: { dept: Department; wide: boolean; first: boolean; count?: number; nameSize: number }) {
+function DepartmentCell({
+  dept,
+  wide,
+  short,
+  first,
+  count,
+  nameSize,
+}: {
+  dept: Department;
+  wide: boolean;
+  short: boolean;
+  first: boolean;
+  count?: number;
+  nameSize: number;
+}) {
   const router = useRouter();
   return (
     <Pressable
@@ -116,6 +136,7 @@ function DepartmentCell({ dept, wide, first, count, nameSize }: { dept: Departme
       style={({ hovered, pressed }: { hovered?: boolean; pressed: boolean }) => [
         styles.cell,
         wide ? styles.cellWide : styles.cellHalf,
+        short && styles.cellShort,
         !first && styles.cellDivider,
         { backgroundColor: dept.color },
       ]}>
@@ -157,9 +178,8 @@ function Pledge({ icon, text }: { icon: React.ComponentProps<typeof Feather>['na
 }
 
 const styles = StyleSheet.create({
-  hero: { backgroundColor: colors.ink, paddingTop: 32, paddingBottom: 32 },
+  hero: { backgroundColor: colors.ink, paddingTop: 28, paddingBottom: 28 },
   eyebrow: { marginBottom: 14 },
-  displayBig: { fontSize: 88, lineHeight: 76 },
   heroActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 24 },
   stats: { marginTop: 18 },
 
@@ -168,6 +188,7 @@ const styles = StyleSheet.create({
   cell: { padding: 20, justifyContent: 'space-between' },
   cellText: { gap: 8 },
   cellWide: { flex: 1, minHeight: 260 },
+  cellShort: { minHeight: 0, paddingVertical: 16 },
   cellHalf: { width: '50%', minHeight: 170, borderBottomWidth: border, borderBottomColor: colors.ink },
   cellDivider: { borderLeftWidth: border, borderLeftColor: colors.ink },
   count: { opacity: 0.85 },
