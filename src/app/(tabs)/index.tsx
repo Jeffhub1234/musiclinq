@@ -122,16 +122,19 @@ function DepartmentCell({ dept, wide, first, count, nameSize }: { dept: Departme
       ]}>
       {({ hovered, pressed }: { hovered?: boolean; pressed: boolean }) => (
         <>
-          {count !== undefined ? (
-            <Text variant="label" color={colors.paper} style={styles.count}>
-              {count} {count === 1 ? 'opslag' : 'opslag'}
+          {/* Navnet står øverst i boksen, så det kan ses uden at rulle */}
+          <View style={styles.cellText}>
+            {count !== undefined ? (
+              <Text variant="label" color={colors.paper} style={styles.count}>
+                {count} {count === 1 ? 'opslag' : 'opslag'}
+              </Text>
+            ) : null}
+            <Text style={[styles.name, { fontSize: nameSize, lineHeight: Math.round(nameSize * 0.94) }]} numberOfLines={1}>
+              {dept.name}
             </Text>
-          ) : null}
-          <Text style={[styles.name, { fontSize: nameSize, lineHeight: Math.round(nameSize * 0.94) }]} numberOfLines={1}>
-            {dept.name}
-          </Text>
-          <Text style={styles.sub}>{dept.title}</Text>
-          {wide ? <Text style={styles.examples}>{dept.examples}</Text> : null}
+            <Text style={styles.sub}>{dept.title}</Text>
+            {wide ? <Text style={styles.examples}>{dept.examples}</Text> : null}
+          </View>
           <Text style={[styles.arrow, (hovered || pressed) && styles.arrowHover]}>→</Text>
         </>
       )}
@@ -149,7 +152,7 @@ function Pledge({ icon, text }: { icon: React.ComponentProps<typeof Feather>['na
 }
 
 const styles = StyleSheet.create({
-  hero: { backgroundColor: colors.ink, paddingTop: 36, paddingBottom: 40 },
+  hero: { backgroundColor: colors.ink, paddingTop: 32, paddingBottom: 32 },
   eyebrow: { marginBottom: 14 },
   displayBig: { fontSize: 88, lineHeight: 76 },
   heroActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 24 },
@@ -157,9 +160,10 @@ const styles = StyleSheet.create({
 
   bar: { flexDirection: 'row', borderTopWidth: border, borderBottomWidth: border, borderColor: colors.ink },
   barWrap: { flexWrap: 'wrap' },
-  cell: { padding: 20, gap: 8, justifyContent: 'flex-end' },
-  cellWide: { flex: 1, minHeight: 380 },
-  cellHalf: { width: '50%', minHeight: 190, borderBottomWidth: border, borderBottomColor: colors.ink },
+  cell: { padding: 20, justifyContent: 'space-between' },
+  cellText: { gap: 8 },
+  cellWide: { flex: 1, minHeight: 260 },
+  cellHalf: { width: '50%', minHeight: 170, borderBottomWidth: border, borderBottomColor: colors.ink },
   cellDivider: { borderLeftWidth: border, borderLeftColor: colors.ink },
   cellHover: { opacity: 0.92 },
   count: { opacity: 0.85 },
