@@ -103,7 +103,7 @@ export default function SignupScreen() {
           <Text variant="small" style={styles.link} onPress={() => router.push('/privatliv')}>
             privatlivspolitikken
           </Text>{' '}
-          og accepterer, at Musiclinq gemmer mine oplysninger, så længe jeg har en profil. Jeg er mindst 15 år.
+          og accepterer, at Musiclinq gemmer mine oplysninger, så længe jeg har en profil. Jeg er mindst 13 år.
         </Text>
       </Pressable>
       <Button title="Opret profil" onPress={submit} loading={busy} full />

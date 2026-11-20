@@ -95,9 +95,10 @@ export const privacySections: PrivacySection[] = [
       { p: 'Vi bruger disse tjenester, der behandler oplysninger på vores vegne (databehandlere):' },
       {
         list: [
-          'Supabase – database, login og opbevaring af filer. Databasen står i: (udfyldes før lancering).',
+          'Supabase – database, login og opbevaring af filer. Databasen står i EU (Irland).',
           'Resend – udsendelse af mails. Resend er en amerikansk virksomhed.',
           'Netlify – hosting af hjemmesiden. Netlify er en amerikansk virksomhed.',
+          'Namecheap – videresendelse af mails, du sender til support@musiclinq.me. Namecheap er en amerikansk virksomhed.',
         ],
       },
       {
@@ -147,7 +148,7 @@ export const privacySections: PrivacySection[] = [
   },
   {
     title: '10. Alder',
-    blocks: [{ p: 'Du skal være mindst 15 år for at oprette en profil på Musiclinq.' }],
+    blocks: [{ p: 'Du skal være mindst 13 år for at oprette en profil på Musiclinq.' }],
   },
   {
     title: '11. Ændringer',
