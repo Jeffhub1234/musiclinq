@@ -36,13 +36,15 @@ type Props = {
   onChanged: () => void;
   /** Åbn formularen til at foreslå en ændring (kun for modtageren af et forslag) */
   onCounter?: (a: Agreement) => void;
+  /** Undervisning: lav et nyt forslag, der fortsætter forløbet */
+  onBookMore?: (a: Agreement) => void;
   /** Mit søger-opslag, der kan markeres som fundet, når aftalen er gennemført */
   listingToClose?: { id: string } | null;
   otherId?: string | null;
 };
 
 // Aftalen som kort i samtalen – med de knapper, der giver mening for status og min rolle
-export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged, onCounter, listingToClose, otherId }: Props) {
+export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged, onCounter, onBookMore, listingToClose, otherId }: Props) {
   const [warnAccept, setWarnAccept] = useState<string[] | null>(null);
   const [cancelDate, setCancelDate] = useState<string | null>(null);
   const [closed, setClosed] = useState(false);
@@ -65,6 +67,12 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
   const canMarkDone = !last || today >= last;
   const upcomingLessons = a.lesson_count > 1 ? lessonDates(a).filter((d) => d >= today) : [];
   const payPerLesson = a.payment_plan === 'per_lesson' && a.lesson_count > 1;
+  // Længere forløb (4+ lektioner) kan anmeldes efter 3. lektion – stadig kun én anmeldelse (migration 0023)
+  const passedLessons = a.lesson_count > 1 ? lessonDates(a).filter((d) => d <= today).length : 0;
+  const midReview = a.status === 'accepted' && a.lesson_count > 3 && passedLessons >= 3;
+  const reviewOpen = a.status === 'completed' || midReview;
+  // Fortsæt forløbet, når det er ved at slutte
+  const showBookMore = !!onBookMore && (a.status === 'completed' || (a.status === 'accepted' && upcomingLessons.length <= 2));
 
   // Advar om optagede dage og dobbeltbooking, før man accepterer
   async function accept() {
@@ -270,9 +278,12 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
 
         {/* Kun køberen anmelder den, der har udført arbejdet */}
         {a.status === 'completed' && role === 'seller' ? <Text variant="small">Aftalen er gennemført. {first} kan nu skrive en anmeldelse af dig.</Text> : null}
-        {a.status === 'completed' && role === 'buyer' && !reviewed ? (
+        {reviewOpen && role === 'buyer' && !reviewed ? (
           <View style={styles.sub}>
-            <Text style={styles.subTitle}>Anmeld {first}</Text>
+            <Text style={styles.subTitle}>{midReview ? `Hvordan går det med ${first}?` : `Anmeld ${first}`}</Text>
+            {midReview ? (
+              <Text variant="small">Du har haft {passedLessons} lektioner og kan anmelde forløbet nu. Du kan anmelde det én gang.</Text>
+            ) : null}
             <Stars value={rating} onChange={setRating} size={30} />
             <Input label="Hvordan gik det?" value={reviewText} onChangeText={setReviewText} multiline placeholder="Skriv et par linjer, andre kan bruge." />
             <Text variant="small">Din anmeldelse vises på {first}s profil med det samme.</Text>
@@ -284,7 +295,17 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
             />
           </View>
         ) : null}
-        {a.status === 'completed' && role === 'buyer' && reviewed ? <Text variant="small">Tak for din anmeldelse ✓</Text> : null}
+        {reviewOpen && role === 'buyer' && reviewed ? <Text variant="small">Tak for din anmeldelse ✓</Text> : null}
+
+        {showBookMore ? (
+          <View style={styles.sub}>
+            <Text style={styles.subTitle}>{a.status === 'completed' ? 'Fortsæt undervisningen?' : 'Forløbet er ved at slutte'}</Text>
+            <Text variant="small">Lav et nyt forslag med samme tid og pris, der starter ugen efter sidste lektion.</Text>
+            <View style={styles.actions}>
+              <Button title="Book flere lektioner" size="sm" variant="ghost" onPress={() => onBookMore?.(a)} />
+            </View>
+          </View>
+        ) : null}
 
         {error ? (
           <Text variant="mono" color={colors.danger}>

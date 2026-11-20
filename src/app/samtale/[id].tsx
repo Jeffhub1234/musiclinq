@@ -11,7 +11,9 @@ import { Text } from '@/components/Text';
 import { departmentByKey } from '@/constants/departments';
 import { border, colors, fonts, pagePadding } from '@/constants/theme';
 import { useSession } from '@/lib/auth';
+import { lastDate } from '@/lib/agreements';
 import { confirmAsync } from '@/lib/confirm';
+import { addDaysIso, todayIso } from '@/lib/dates';
 import { formatPrice, typeLabel } from '@/lib/listings';
 import { markRead, sendText } from '@/lib/messages';
 import { supabase } from '@/lib/supabase';
@@ -262,6 +264,7 @@ export default function ConversationScreen() {
                         reloadMessages();
                       }}
                       otherId={conv.other_id}
+                      onBookMore={listing?.department === 'undervisning' ? (ag) => setAgreementForm(continueSeries(ag)) : undefined}
                       onCounter={(ag) =>
                         setAgreementForm({
                           title: ag.title,
@@ -472,4 +475,22 @@ function listingDetails(l: FeedListing): string {
   if (l.department === 'livemusik' && l.own_gear) parts.push(l.type === 'offer' ? 'Medbringer eget lydanlæg.' : 'Musikerne medbringer selv lydanlæg.');
   if (l.department === 'livemusik' && l.gear_needs) parts.push((l.type === 'offer' ? 'Behov på stedet: ' : 'På stedet: ') + l.gear_needs);
   return parts.join('\n');
+}
+
+// "Book flere lektioner": samme tid, pris og betalingsform – starter ugen efter sidste lektion
+function continueSeries(ag: Agreement): AgreementDefaults {
+  const today = todayIso();
+  let next = ag.date ? addDaysIso(lastDate(ag) ?? ag.date, 7) : null;
+  while (next && next < today) next = addDaysIso(next, 7);
+  return {
+    title: ag.title,
+    price: ag.price,
+    date: next,
+    startTime: ag.start_time,
+    endTime: ag.end_time,
+    lessons: ag.lesson_count,
+    plan: ag.payment_plan,
+    description: ag.description,
+    mode: { kind: 'new' },
+  };
 }

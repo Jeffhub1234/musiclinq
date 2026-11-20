@@ -95,14 +95,15 @@ export function AgreementForm({
   const [hours, setHours] = useState<number | null>(null);
   // Feltet viser pris pr. lektion, når der betales løbende – ellers den samlede pris
   const [price, setPrice] = useState(() => {
-    const given = mode.kind === 'counter' ? (defaults?.price ?? null) : null;
+    // Ved ændringsforslag og "Book flere lektioner" er prisen allerede aftalt
+    const given = mode.kind !== 'offer' ? (defaults?.price ?? null) : null;
     if (given != null) {
       const n = defaults?.lessons ?? 1;
       return String(defaults?.plan === 'per_lesson' && n > 1 ? Math.round(given / n) : given);
     }
     return unitPrice != null ? String(unitPrice) : '';
   });
-  const [priceTouched, setPriceTouched] = useState(mode.kind === 'counter' && defaults?.price != null);
+  const [priceTouched, setPriceTouched] = useState(mode.kind !== 'offer' && defaults?.price != null);
   const [date, setDate] = useState(defaults?.date ?? '');
   const [startTime, setStartTime] = useState(defaults?.startTime?.slice(0, 5) ?? '');
   const [endTime, setEndTime] = useState(defaults?.endTime?.slice(0, 5) ?? '');
