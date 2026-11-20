@@ -134,10 +134,12 @@ function DepartmentCell({ dept, wide, first, count, nameSize }: { dept: Departme
             <Text style={styles.sub}>{dept.title}</Text>
             {wide ? <Text style={styles.examples}>{dept.examples}</Text> : null}
           </View>
-          {/* Ligner en knap, så det er tydeligt, at hele boksen kan klikkes */}
-          <View style={[styles.cta, (hovered || pressed) && styles.ctaHover]}>
-            <Text style={[styles.ctaText, (hovered || pressed) && { color: dept.color }]}>Se opslag</Text>
-            <Text style={[styles.ctaArrow, (hovered || pressed) && { color: dept.color }]}>→</Text>
+          {/* Rund pileknap i hjørnet (som kategorikort hos fx Spotify og Airbnb) viser, at hele boksen kan klikkes */}
+          <View style={styles.ctaRow}>
+            <Text style={[styles.ctaText, (hovered || pressed) && styles.ctaTextHover]}>Se opslag</Text>
+            <View style={[styles.circle, (hovered || pressed) && styles.circleHover]}>
+              <Feather name="arrow-right" size={22} color={dept.color} />
+            </View>
           </View>
         </>
       )}
@@ -173,10 +175,11 @@ const styles = StyleSheet.create({
   nameWide: { fontSize: 48, lineHeight: 44 },
   sub: { fontFamily: fonts.semibold, color: colors.paper, fontSize: 15, lineHeight: 20, opacity: 0.92 },
   examples: { fontFamily: fonts.regular, color: colors.paper, fontSize: 13, lineHeight: 18, opacity: 0.75 },
-  cta: { flexDirection: 'row', alignItems: 'center', gap: 10, alignSelf: 'flex-start', marginTop: 16, borderWidth: border, borderColor: colors.paper, paddingHorizontal: 14, paddingVertical: 8 },
-  ctaHover: { backgroundColor: colors.paper },
-  ctaText: { fontFamily: fonts.bold, color: colors.paper, fontSize: 15, textTransform: 'uppercase' },
-  ctaArrow: { fontFamily: fonts.display, color: colors.paper, fontSize: 20, lineHeight: 22 },
+  ctaRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 16 },
+  ctaText: { fontFamily: fonts.semibold, color: colors.paper, fontSize: 15, opacity: 0.9 },
+  ctaTextHover: { opacity: 1, textDecorationLine: 'underline' },
+  circle: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.paper, alignItems: 'center', justifyContent: 'center' },
+  circleHover: { transform: [{ scale: 1.1 }] },
 
   promises: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 32, rowGap: 12, paddingTop: 28 },
   promise: { flexDirection: 'row', alignItems: 'center', gap: 8 },
