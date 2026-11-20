@@ -118,7 +118,6 @@ function DepartmentCell({ dept, wide, first, count, nameSize }: { dept: Departme
         wide ? styles.cellWide : styles.cellHalf,
         !first && styles.cellDivider,
         { backgroundColor: dept.color },
-        (hovered || pressed) && styles.cellHover,
       ]}>
       {({ hovered, pressed }: { hovered?: boolean; pressed: boolean }) => (
         <>
@@ -135,7 +134,11 @@ function DepartmentCell({ dept, wide, first, count, nameSize }: { dept: Departme
             <Text style={styles.sub}>{dept.title}</Text>
             {wide ? <Text style={styles.examples}>{dept.examples}</Text> : null}
           </View>
-          <Text style={[styles.arrow, (hovered || pressed) && styles.arrowHover]}>→</Text>
+          {/* Ligner en knap, så det er tydeligt, at hele boksen kan klikkes */}
+          <View style={[styles.cta, (hovered || pressed) && styles.ctaHover]}>
+            <Text style={[styles.ctaText, (hovered || pressed) && { color: dept.color }]}>Se opslag</Text>
+            <Text style={[styles.ctaArrow, (hovered || pressed) && { color: dept.color }]}>→</Text>
+          </View>
         </>
       )}
     </Pressable>
@@ -165,14 +168,15 @@ const styles = StyleSheet.create({
   cellWide: { flex: 1, minHeight: 260 },
   cellHalf: { width: '50%', minHeight: 170, borderBottomWidth: border, borderBottomColor: colors.ink },
   cellDivider: { borderLeftWidth: border, borderLeftColor: colors.ink },
-  cellHover: { opacity: 0.92 },
   count: { opacity: 0.85 },
   name: { fontFamily: fonts.display, textTransform: 'uppercase', color: colors.paper, fontSize: 34, lineHeight: 32 },
   nameWide: { fontSize: 48, lineHeight: 44 },
   sub: { fontFamily: fonts.semibold, color: colors.paper, fontSize: 15, lineHeight: 20, opacity: 0.92 },
   examples: { fontFamily: fonts.regular, color: colors.paper, fontSize: 13, lineHeight: 18, opacity: 0.75 },
-  arrow: { fontFamily: fonts.display, color: colors.paper, fontSize: 36, lineHeight: 40, marginTop: 6 },
-  arrowHover: { transform: [{ translateX: 6 }] },
+  cta: { flexDirection: 'row', alignItems: 'center', gap: 10, alignSelf: 'flex-start', marginTop: 16, borderWidth: border, borderColor: colors.paper, paddingHorizontal: 14, paddingVertical: 8 },
+  ctaHover: { backgroundColor: colors.paper },
+  ctaText: { fontFamily: fonts.bold, color: colors.paper, fontSize: 15, textTransform: 'uppercase' },
+  ctaArrow: { fontFamily: fonts.display, color: colors.paper, fontSize: 20, lineHeight: 22 },
 
   promises: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 32, rowGap: 12, paddingTop: 28 },
   promise: { flexDirection: 'row', alignItems: 'center', gap: 8 },
