@@ -21,7 +21,7 @@ import { todayIso } from '@/lib/dates';
 import { profileLinkFields } from '@/lib/links';
 import { startConversation } from '@/lib/messages';
 import { supabase } from '@/lib/supabase';
-import { deptStatParts, fetchTrust, trustLevel, type Trust } from '@/lib/trust';
+import { deptStatParts, fetchTrust, trustLevel, type DeptStat, type Trust } from '@/lib/trust';
 import type { FeedListing, PortfolioItem, Profile, PublicReview } from '@/lib/types';
 
 // Offentlig profilside: app.musiclinq.me/p/brugernavn
@@ -95,6 +95,14 @@ export default function PublicProfileScreen() {
   const first = profile.name.split(' ')[0] ?? profile.name;
   const shownReviews = allReviews ? reviews : reviews.slice(0, 3);
 
+  // Tal pr. afdeling: dem med aftaler + afdelinger, personen har opslag i (med 0)
+  const deptStats: DeptStat[] = [...(trust?.stats ?? [])];
+  for (const l of listings) {
+    if (!deptStats.some((d) => d.department === l.department)) {
+      deptStats.push({ department: l.department, people: 0, jobs: 0, lessons: 0, repeat: 0 });
+    }
+  }
+
   return (
     <Screen fullBleed>
       <View style={styles.hero}>
@@ -119,14 +127,13 @@ export default function PublicProfileScreen() {
               ) : null}
               <View style={styles.statsRow}>
                 <Stat value={profile.rating_count > 0 ? `★ ${profile.rating_avg?.toFixed(1).replace('.', ',')}` : '★ –'} label={profile.rating_count === 1 ? '1 anmeldelse' : `${profile.rating_count} anmeldelser`} />
-                {trust && !trust.stats?.length ? <Stat value={`✓ ${trust.completed_jobs}`} label="gennemførte aftaler" /> : null}
                 <Stat value={String(items.length)} label="i porteføljen" />
                 <Stat value={String(listings.length)} label={listings.length === 1 ? 'aktivt opslag' : 'aktive opslag'} />
               </View>
               {/* Gennemførte aftaler pr. afdeling – de tal, der giver mening for hver */}
-              {trust?.stats?.length ? (
+              {deptStats.length ? (
                 <View style={styles.deptStats}>
-                  {trust.stats.map((s) => {
+                  {deptStats.map((s) => {
                     const dept = s.department === 'andet' ? null : departmentByKey[s.department];
                     return (
                       <View key={s.department} style={styles.deptStat}>
@@ -169,20 +176,10 @@ export default function PublicProfileScreen() {
       </View>
 
       <Container>
-        {/* Tryghed først: det, der gør profilen til at stole på */}
-        {trust ? (
-          <View style={styles.trust}>
-            {own ? (
-              <TrustPanel trust={trust} name={first} own />
-            ) : (
-              <View style={styles.trustSmall}>
-                <TrustPanel trust={trust} name={first} compact />
-              </View>
-            )}
-          </View>
-        ) : null}
-
-        {profile.bio ? <Text style={styles.bio}>{profile.bio}</Text> : null}
+        {/* Beskrivelsen først – tryghed i siden (stor skærm) eller under (lille skærm) */}
+        <View style={[styles.intro, wide && styles.introWide]}>
+          <View style={styles.flex}>
+            {profile.bio ? <Text style={styles.bio}>{profile.bio}</Text> : null}
 
         {profile.genres?.length ? (
           <View style={styles.block}>
@@ -209,6 +206,13 @@ export default function PublicProfileScreen() {
             </ChipRow>
           </View>
         ) : null}
+          </View>
+          {trust ? (
+            <View style={[styles.trustSmall, wide && styles.trustSide]}>
+              <TrustPanel trust={trust} name={first} own={own} compact />
+            </View>
+          ) : null}
+        </View>
 
         {/* Portefølje */}
         <Section title="Portefølje" count={items.length} color={colors.accent} action={own ? { label: 'Redigér portefølje', onPress: () => router.push('/profil/portefolje') } : undefined}>
@@ -382,10 +386,12 @@ const styles = StyleSheet.create({
   statsRow: { flexDirection: 'row', gap: 24, marginTop: 12, flexWrap: 'wrap' },
   deptStats: { gap: 10, marginTop: 14 },
   deptStat: { flexDirection: 'row', alignItems: 'center', gap: 18, flexWrap: 'wrap' },
-  deptBadge: { paddingHorizontal: 8, paddingVertical: 3, minWidth: 104, alignItems: 'center' },
+  deptBadge: { paddingHorizontal: 8, paddingVertical: 3, width: 128, alignItems: 'center' },
   stat: { gap: 2 },
   statValue: { fontSize: 18, lineHeight: 22 },
-  trust: { marginTop: 4, marginBottom: 20 },
+  intro: { gap: 20, marginBottom: 8 },
+  introWide: { flexDirection: 'row', alignItems: 'flex-start', gap: 40 },
+  trustSide: { width: 340, flexShrink: 0 },
   trustSmall: { borderWidth: border, borderColor: colors.ink, backgroundColor: colors.card, padding: 14, maxWidth: 420 },
   sectionAction: { marginLeft: 'auto' },
   emptyBtn: { marginTop: 12, alignSelf: 'flex-start' },
