@@ -6,7 +6,7 @@ import { PageHead } from '@/components/PageHead';
 import { Screen } from '@/components/Screen';
 import { SegmentedTabs } from '@/components/SegmentedTabs';
 import { Text } from '@/components/Text';
-import { border, colors, fonts } from '@/constants/theme';
+import { border, colors, fonts, narrowWidth, pagePadding } from '@/constants/theme';
 import { agreementStatusLabel } from '@/lib/agreements';
 import { useSession } from '@/lib/auth';
 import { formatDateDa } from '@/lib/dates';
@@ -93,7 +93,7 @@ export default function AgreementsScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1, gap: 4 },
-  content: { maxWidth: 720, gap: 16 },
+  content: { maxWidth: narrowWidth + pagePadding * 2, gap: 16 },
   gap: { marginTop: 12 },
   empty: { borderWidth: border, borderStyle: 'dashed', borderColor: colors.muted, padding: 16 },
   list: { gap: 10 },

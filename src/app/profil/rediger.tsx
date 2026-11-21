@@ -10,7 +10,7 @@ import { Input } from '@/components/Input';
 import { PageHead } from '@/components/PageHead';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
-import { colors } from '@/constants/theme';
+import { colors, narrowWidth, pagePadding } from '@/constants/theme';
 import { useSession } from '@/lib/auth';
 import { normalizeUrl, profileLinkFields } from '@/lib/links';
 import { supabase } from '@/lib/supabase';
@@ -235,7 +235,7 @@ export default function EditProfileScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  content: { maxWidth: 640, gap: 20 },
+  content: { maxWidth: narrowWidth + pagePadding * 2, gap: 20 },
   avatarRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   hint: { marginTop: 6 },
   label: { marginBottom: 8 },

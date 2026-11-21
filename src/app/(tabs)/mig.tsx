@@ -10,7 +10,7 @@ import { Card } from '@/components/Card';
 import { LoginPrompt } from '@/components/LoginPrompt';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
-import { border, colors, fonts } from '@/constants/theme';
+import { border, colors, fonts, narrowWidth, pagePadding } from '@/constants/theme';
 import { useSession } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 
@@ -148,7 +148,7 @@ function MenuRow({ icon, title, sub, onPress }: { icon: React.ComponentProps<typ
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  content: { maxWidth: 640, gap: 20 },
+  content: { maxWidth: narrowWidth + pagePadding * 2, gap: 20 },
   title: {},
   head: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   handle: { color: colors.muted, marginTop: 4 },

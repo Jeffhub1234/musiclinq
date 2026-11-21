@@ -5,7 +5,7 @@ import { Calendar } from '@/components/Calendar';
 import { PageHead } from '@/components/PageHead';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
-import { colors } from '@/constants/theme';
+import { colors, narrowWidth, pagePadding } from '@/constants/theme';
 import { useSession } from '@/lib/auth';
 import { todayIso } from '@/lib/dates';
 import { supabase } from '@/lib/supabase';
@@ -77,5 +77,5 @@ export default function CalendarScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { maxWidth: 520, gap: 16 },
+  content: { maxWidth: narrowWidth + pagePadding * 2, gap: 16 },
 });

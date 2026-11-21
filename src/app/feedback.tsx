@@ -8,7 +8,7 @@ import { PageHead } from '@/components/PageHead';
 import { Screen } from '@/components/Screen';
 import { SegmentedTabs } from '@/components/SegmentedTabs';
 import { Text } from '@/components/Text';
-import { border, colors } from '@/constants/theme';
+import { border, colors, narrowWidth, pagePadding } from '@/constants/theme';
 import { useSession } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 
@@ -115,7 +115,7 @@ export default function FeedbackScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { maxWidth: 640, gap: 16 },
+  content: { maxWidth: narrowWidth + pagePadding * 2, gap: 16 },
   thanks: { borderWidth: border, borderColor: colors.ink, backgroundColor: colors.card, padding: 18, gap: 10 },
   actions: { flexDirection: 'row', gap: 10, flexWrap: 'wrap', marginTop: 6 },
 });

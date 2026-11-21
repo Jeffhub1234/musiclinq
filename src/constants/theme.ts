@@ -32,4 +32,6 @@ export const fonts = {
 
 export const maxWidth = 1120;
 export const pagePadding = 20;
+/** Smal kolonne til formularer, lister og tekst – samme bredde på alle smalle sider */
+export const narrowWidth = 760;
 export const border = 2;

@@ -5,7 +5,7 @@ import { PageHead } from '@/components/PageHead';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { departments } from '@/constants/departments';
-import { border, colors, fonts } from '@/constants/theme';
+import { border, colors, fonts, narrowWidth, pagePadding } from '@/constants/theme';
 import type { ListingType } from '@/lib/types';
 
 // Første skridt: vælg afdeling. Hver afdeling har sin egen opret-side.
@@ -41,7 +41,7 @@ export default function PickDepartmentScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { maxWidth: 720 },
+  content: { maxWidth: narrowWidth + pagePadding * 2 },
   lead: { marginBottom: 16 },
   list: { borderWidth: border, borderColor: colors.ink, gap: border, backgroundColor: colors.ink },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 18 },

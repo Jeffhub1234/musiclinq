@@ -65,6 +65,6 @@ export default function SavedScreen() {
 }
 
 const styles = StyleSheet.create({
-  gone: { borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.card, padding: 14, gap: 10, maxWidth: 600, marginBottom: 16 },
-  empty: { borderWidth: 2, borderStyle: 'dashed', borderColor: colors.muted, padding: 16, maxWidth: 600 },
+  gone: { borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.card, padding: 14, gap: 10, marginBottom: 16 },
+  empty: { borderWidth: 2, borderStyle: 'dashed', borderColor: colors.muted, padding: 16, marginBottom: 16 },
 });

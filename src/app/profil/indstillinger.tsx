@@ -8,7 +8,7 @@ import { Input } from '@/components/Input';
 import { PageHead } from '@/components/PageHead';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
-import { border, colors } from '@/constants/theme';
+import { border, colors, narrowWidth, pagePadding } from '@/constants/theme';
 import { authErrorMessage, useSession } from '@/lib/auth';
 import { confirmAsync } from '@/lib/confirm';
 import { supabase } from '@/lib/supabase';
@@ -149,7 +149,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 const styles = StyleSheet.create({
-  content: { maxWidth: 640, gap: 28 },
+  content: { maxWidth: narrowWidth + pagePadding * 2, gap: 28 },
   section: { gap: 12, borderBottomWidth: 1, borderBottomColor: colors.soft, paddingBottom: 24 },
   danger: { backgroundColor: colors.danger, borderColor: colors.danger, borderWidth: border },
 });

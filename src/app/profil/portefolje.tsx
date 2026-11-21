@@ -10,7 +10,7 @@ import { PageHead } from '@/components/PageHead';
 import { PortfolioList } from '@/components/PortfolioList';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
-import { colors } from '@/constants/theme';
+import { colors, narrowWidth, pagePadding } from '@/constants/theme';
 import { useSession } from '@/lib/auth';
 import { detectProvider, normalizeUrl, providerLabel } from '@/lib/links';
 import { supabase } from '@/lib/supabase';
@@ -199,7 +199,7 @@ export default function PortfolioScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { maxWidth: 640, gap: 16 },
+  content: { maxWidth: narrowWidth + pagePadding * 2, gap: 16 },
   addRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   linkForm: { gap: 14 },
   empty: { borderWidth: 2, borderStyle: 'dashed', borderColor: colors.muted, padding: 16 },

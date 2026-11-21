@@ -4,6 +4,7 @@ import { PageHead } from '@/components/PageHead';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { PRIVACY_UPDATED, privacyIntro, privacySections } from '@/constants/privacy';
+import { narrowWidth, pagePadding } from '@/constants/theme';
 
 // Privatlivspolitik for selve platformen. Teksten ligger i constants/privacy.ts (samme tekst som privatlivspolitik.txt).
 export default function PrivacyScreen() {
@@ -37,7 +38,7 @@ export default function PrivacyScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { maxWidth: 720, gap: 18 },
+  content: { maxWidth: narrowWidth + pagePadding * 2, gap: 18 },
   section: { gap: 8 },
   list: { gap: 6 },
   bullet: { flexDirection: 'row', gap: 8 },

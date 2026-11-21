@@ -52,5 +52,5 @@ export default function MyListingsScreen() {
 }
 
 const styles = StyleSheet.create({
-  empty: { borderWidth: 2, borderStyle: 'dashed', borderColor: colors.muted, padding: 16, maxWidth: 600 },
+  empty: { borderWidth: 2, borderStyle: 'dashed', borderColor: colors.muted, padding: 16 },
 });

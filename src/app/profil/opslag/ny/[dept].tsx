@@ -5,7 +5,7 @@ import { ListingForm } from '@/components/ListingForm';
 import { Container, Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { departmentByKey, type DepartmentKey } from '@/constants/departments';
-import { colors } from '@/constants/theme';
+import { colors, narrowWidth, pagePadding } from '@/constants/theme';
 import type { ListingType } from '@/lib/types';
 
 // Opret opslag i én bestemt afdeling – med afdelingens farve, kategorier og tekster
@@ -54,6 +54,6 @@ export default function NewListingInDepartmentScreen() {
 const styles = StyleSheet.create({
   hero: { paddingVertical: 28 },
   kicker: { marginTop: 16, marginBottom: 6, opacity: 0.9 },
-  body: { maxWidth: 760, paddingTop: 28 },
+  body: { maxWidth: narrowWidth + pagePadding * 2, paddingTop: 28 },
   back: { marginTop: 12 },
 });

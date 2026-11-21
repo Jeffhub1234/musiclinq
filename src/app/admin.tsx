@@ -8,7 +8,7 @@ import { PageHead } from '@/components/PageHead';
 import { Screen } from '@/components/Screen';
 import { SegmentedTabs } from '@/components/SegmentedTabs';
 import { Text } from '@/components/Text';
-import { border, colors, fonts } from '@/constants/theme';
+import { border, colors, fonts, narrowWidth, pagePadding } from '@/constants/theme';
 import { useSession } from '@/lib/auth';
 import { formatClock } from '@/lib/messages';
 import { supabase } from '@/lib/supabase';
@@ -149,7 +149,7 @@ export default function AdminScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { maxWidth: 820, gap: 14 },
+  content: { maxWidth: narrowWidth + pagePadding * 2, gap: 14 },
   empty: { borderWidth: border, borderStyle: 'dashed', borderColor: colors.muted, padding: 16 },
   card: { borderWidth: border, borderColor: colors.ink, backgroundColor: colors.card, padding: 14, gap: 8 },
   label: { fontFamily: fonts.condensed, fontSize: 20, lineHeight: 22 },

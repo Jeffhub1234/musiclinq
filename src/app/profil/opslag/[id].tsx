@@ -7,7 +7,7 @@ import { PageHead } from '@/components/PageHead';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { departmentByKey } from '@/constants/departments';
-import { colors } from '@/constants/theme';
+import { colors, narrowWidth, pagePadding } from '@/constants/theme';
 import { useSession } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import type { Listing } from '@/lib/types';
@@ -44,4 +44,4 @@ export default function EditListingScreen() {
   );
 }
 
-const styles = StyleSheet.create({ content: { maxWidth: 720 } });
+const styles = StyleSheet.create({ content: { maxWidth: narrowWidth + pagePadding * 2 } });

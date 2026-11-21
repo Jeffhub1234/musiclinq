@@ -6,7 +6,7 @@ import { Avatar } from '@/components/Avatar';
 import { LoginPrompt } from '@/components/LoginPrompt';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
-import { border, colors, fonts } from '@/constants/theme';
+import { border, colors, fonts, narrowWidth, pagePadding } from '@/constants/theme';
 import { useSession } from '@/lib/auth';
 import { formatClock } from '@/lib/messages';
 import { supabase } from '@/lib/supabase';
@@ -116,7 +116,7 @@ export default function MessagesScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1, gap: 2 },
-  content: { maxWidth: 720 },
+  content: { maxWidth: narrowWidth + pagePadding * 2 },
   title: { marginBottom: 16 },
   search: { borderWidth: border, borderColor: colors.ink, backgroundColor: colors.card, paddingHorizontal: 12, minHeight: 46, fontFamily: fonts.regular, fontSize: 17, color: colors.ink, marginBottom: 12 },
   empty: { borderWidth: border, borderStyle: 'dashed', borderColor: colors.muted, padding: 16 },
