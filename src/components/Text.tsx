@@ -1,4 +1,4 @@
-import { StyleSheet, Text as RNText, type TextProps, type TextStyle } from 'react-native';
+import { StyleSheet, Text as RNText, useWindowDimensions, type TextProps, type TextStyle } from 'react-native';
 
 import { colors, fonts } from '@/constants/theme';
 
@@ -20,12 +20,16 @@ type Props = TextProps & {
 };
 
 export function Text({ variant = 'body', color, center, style, ...rest }: Props) {
+  const { width } = useWindowDimensions();
+  // Den store overskrift må ikke dele ord som “UNDERVISNIN-G” på en telefon
+  const small = width < 500 && (variant === 'display' || variant === 'h1');
   return (
     <RNText
       {...rest}
       style={[
         styles.base,
         styles[variant],
+        small ? (variant === 'display' ? styles.displaySmall : styles.h1Small) : null,
         color ? { color } : null,
         center ? { textAlign: 'center' } : null,
         style,
@@ -45,7 +49,9 @@ const styles = StyleSheet.create({
     lineHeight: 56,
     letterSpacing: -0.5,
   },
+  displaySmall: { fontSize: 50, lineHeight: 46 },
   h1: { ...upper, fontFamily: fonts.display, fontSize: 44, lineHeight: 40 },
+  h1Small: { fontSize: 38, lineHeight: 36 },
   h2: { ...upper, fontFamily: fonts.condensed, fontSize: 30, lineHeight: 30 },
   h3: { fontFamily: fonts.condensed, fontSize: 24, lineHeight: 26 },
   lead: { fontSize: 19, lineHeight: 27 },

@@ -1,6 +1,6 @@
 import { TabList, TabSlot, TabTrigger, Tabs, type TabListProps, type TabTriggerSlotProps } from 'expo-router/ui';
 import { useRouter } from 'expo-router';
-import { Platform, Pressable, StyleSheet, View, type PressableStateCallbackType } from 'react-native';
+import { Platform, Pressable, StyleSheet, useWindowDimensions, View, type PressableStateCallbackType } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Logo } from '@/components/Screen';
@@ -11,10 +11,18 @@ import { useUnread } from '@/lib/unread';
 
 const isWeb = Platform.OS === 'web';
 
+/** Web på en smal skærm (telefon i browseren): bundbjælke som i appen i stedet for knapper øverst */
+export function useCompactWeb() {
+  const { width } = useWindowDimensions();
+  return isWeb && width < 700;
+}
+
 // Én navigation til begge platforme: topbjælke på web, bundbjælke på telefonen
 export default function TabsLayout() {
   const { session } = useSession();
   const { unread } = useUnread();
+  const compact = useCompactWeb();
+  const top = isWeb && !compact;
 
   const bar = (
     <TabList asChild>
@@ -41,9 +49,15 @@ export default function TabsLayout() {
 
   return (
     <Tabs style={styles.flex}>
-      {isWeb ? bar : null}
+      {top ? bar : null}
+      {/* Telefon i browseren: kun logoet øverst */}
+      {compact ? (
+        <View style={styles.slimBar}>
+          <Logo size={24} />
+        </View>
+      ) : null}
       <TabSlot style={styles.flex} />
-      {!isWeb ? bar : null}
+      {!top ? bar : null}
     </Tabs>
   );
 }
@@ -53,7 +67,8 @@ type PressableRef = React.ComponentProps<typeof Pressable>['ref'];
 
 function Bar({ children, ref, ...rest }: TabListProps & { ref?: ViewRef }) {
   const insets = useSafeAreaInsets();
-  if (isWeb) {
+  const compact = useCompactWeb();
+  if (isWeb && !compact) {
     return (
       <View {...rest} ref={ref as ViewRef} style={styles.webBar}>
         <View style={styles.webInner}>
@@ -73,7 +88,8 @@ function Bar({ children, ref, ...rest }: TabListProps & { ref?: ViewRef }) {
 // Tydelig gul knap til nye brugere
 function SignupTab() {
   const router = useRouter();
-  if (isWeb) {
+  const compact = useCompactWeb();
+  if (isWeb && !compact) {
     return (
       <Pressable onPress={() => router.push('/signup')} style={[styles.pill, styles.signup]} accessibilityRole="link">
         <Text variant="label" color={colors.ink}>
@@ -101,9 +117,10 @@ function Tab({
   ref,
   ...props
 }: TabTriggerSlotProps & { children: string; highlight?: boolean; badge?: number; hidden?: boolean }) {
+  const compact = useCompactWeb();
   if (hidden) return null;
   const label = badge ? `${children} · ${badge > 9 ? "9+" : badge}` : children;
-  if (isWeb) {
+  if (isWeb && !compact) {
     const active = isFocused || highlight;
     return (
       <Pressable
@@ -168,6 +185,14 @@ const styles = StyleSheet.create({
   signup: { backgroundColor: colors.yellow, borderColor: colors.yellow },
   pillActive: { borderColor: colors.yellow },
   pillText: { color: colors.paper },
+
+  slimBar: {
+    backgroundColor: colors.ink,
+    paddingHorizontal: pagePadding,
+    paddingVertical: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.inkLine,
+  },
 
   // Telefon
   nativeBar: {

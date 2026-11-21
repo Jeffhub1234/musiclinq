@@ -141,7 +141,7 @@ export default function PublicProfileScreen() {
                       ? `${open} ${open === 1 ? 'aktivt opslag' : 'aktive opslag'} her`
                       : 'Ingen opslag lige nu';
                     return (
-                      <View key={s.department} style={[styles.deptCard, { borderTopColor: dept?.color ?? colors.soft }]}>
+                      <View key={s.department} style={[styles.deptCard, !wide && styles.deptCardFull, { borderTopColor: dept?.color ?? colors.soft }]}>
                         <View style={[styles.deptBadge, { backgroundColor: dept?.color ?? colors.soft }]}>
                           <Text variant="label" color={colors.paper}>
                             {dept?.name ?? 'Andet'}
@@ -398,6 +398,7 @@ const styles = StyleSheet.create({
   statsRow: { flexDirection: 'row', gap: 24, marginTop: 12, flexWrap: 'wrap' },
   deptStats: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 16 },
   deptCard: { width: 264, borderWidth: 1, borderColor: '#3a3833', borderTopWidth: 4, padding: 12, gap: 12 },
+  deptCardFull: { width: '100%' },
   deptBadge: { paddingHorizontal: 8, paddingVertical: 3, alignSelf: 'flex-start' },
   deptWhy: { borderTopWidth: 1, borderTopColor: '#3a3833', paddingTop: 8 },
   deptNums: { flexDirection: 'row' },

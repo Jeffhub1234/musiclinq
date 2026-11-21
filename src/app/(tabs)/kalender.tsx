@@ -392,7 +392,7 @@ const styles = StyleSheet.create({
   title: { marginBottom: 16 },
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap' },
   week: { marginTop: 6 },
-  nav: { flexDirection: 'row', gap: 8 },
+  nav: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, flexShrink: 1 },
 
   grid: { borderWidth: border, borderColor: colors.ink, backgroundColor: colors.card },
   row: { flexDirection: 'row' },

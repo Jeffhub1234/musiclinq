@@ -5,6 +5,7 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  useWindowDimensions,
   View,
   type StyleProp,
   type ViewStyle,
@@ -53,7 +54,7 @@ export function Screen({ children, dark, noTopBar, fullBleed, contentStyle, cent
           { paddingBottom: noTopBar ? insets.bottom + 32 : 0 },
         ]}
         keyboardShouldPersistTaps="handled">
-        <View style={styles.flexGrow}>{fullBleed ? children : <Container style={contentStyle}>{children}</Container>}</View>
+        <View style={[styles.flexGrow, centered && styles.centered]}>{fullBleed ? children : <Container style={contentStyle}>{children}</Container>}</View>
         {/* Footer på alle almindelige sider (ikke login-skærmene) */}
         {!noTopBar ? <Footer flush={flushFooter} /> : null}
       </ScrollView>
@@ -101,7 +102,29 @@ const linksOut = [
 // Samme bjælke som på fanerne, til sider udenfor (profil, redigér, portefølje …)
 function WebHeader() {
   const { session } = useSession();
+  const { width } = useWindowDimensions();
   const webLinks = session ? linksIn : linksOut;
+  // Telefon i browseren: logo + én knap i én linje i stedet for fire knapper over to linjer
+  if (width < 700) {
+    return (
+      <View style={styles.webBar}>
+        <View style={[styles.webInner, styles.webSlim]}>
+          <Link href="/" asChild>
+            <Pressable>
+              <Logo size={24} />
+            </Pressable>
+          </Link>
+          <Link href={session ? '/mig' : '/login'} asChild>
+            <Pressable style={styles.pill}>
+              <Text variant="label" color={colors.paper}>
+                {session ? 'Min profil' : 'Log ind'}
+              </Text>
+            </Pressable>
+          </Link>
+        </View>
+      </View>
+    );
+  }
   return (
     <View style={styles.webBar}>
       <View style={styles.webInner}>
@@ -174,6 +197,7 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: 12,
   },
+  webSlim: { paddingVertical: 10, flexWrap: 'nowrap' },
   webLinks: { flexDirection: 'row', gap: 8, flexWrap: 'wrap', flexShrink: 1 },
   pill: { borderWidth: 2, borderColor: colors.paper, paddingVertical: 6, paddingHorizontal: 12 },
   signup: { backgroundColor: colors.yellow, borderColor: colors.yellow },
