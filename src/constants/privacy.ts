@@ -10,7 +10,7 @@ export type PrivacySection = { title: string; blocks: PrivacyBlock[] };
 
 export const privacyIntro =
   'Her kan du læse, hvilke oplysninger Musiclinq gemmer om dig, når du bruger platformen, hvorfor vi gør det, og hvilke rettigheder du har. ' +
-  'Politikken gælder for app.musiclinq.me og Musiclinq-appen. Har du kun skrevet dig op til ventelisten på musiclinq.me, gælder privatlivspolitikken på den side i stedet.';
+  'Politikken gælder for app.musiclinq.me og Musiclinq-appen.';
 
 export const privacySections: PrivacySection[] = [
   {
