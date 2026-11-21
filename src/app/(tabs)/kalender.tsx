@@ -195,7 +195,7 @@ export default function ScheduleScreen() {
             })}
           </View>
 
-          {/* Hele dagen: aftaler uden tidspunkt + optagede dage */}
+          {/* Hele dagen: aftaler uden tidspunkt */}
           <View style={[styles.row, styles.allDayRow]}>
             <View style={styles.gutter}>
               <Text variant="label" style={styles.gutterText}>

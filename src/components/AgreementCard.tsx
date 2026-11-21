@@ -76,7 +76,7 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
   // Fortsæt forløbet, når det er ved at slutte
   const showBookMore = !!onBookMore && (a.status === 'completed' || (a.status === 'accepted' && upcomingLessons.length <= 2));
 
-  // Advar om optagede dage og dobbeltbooking, før man accepterer
+  // Advar om dobbeltbooking, før man accepterer
   async function accept() {
     if (a.date && warnAccept === null) {
       setBusy(true);

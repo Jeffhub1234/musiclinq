@@ -96,10 +96,6 @@ der skal være et link til portefølje, andmeldelser og opslag når man ser sin 
 
   Det er nice når man ser sin egen profil, men den fylder for meget når man kigger på en anden persons profil - kan du gøre den lille når man ser på en anden persons profil den dominerer for meget 
 
-- [ ] **3.7** Gå til **Mine optagede dage** og markér to dage.
-  → På din offentlige profil vises sektionen "Optagede dage" med de to dage.
-   det er godt
-
 ## 4. Opret opslag (bruger A)
 
 - [ +] **4.1** Gå til **Undervisning** og tryk **+ Opret opslag i undervisning**.

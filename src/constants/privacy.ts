@@ -80,7 +80,7 @@ export const privacySections: PrivacySection[] = [
     blocks: [
       {
         list: [
-          'Din profil (navn, brugernavn, billede, hvad du laver, beskrivelse, by og landsdel, genrer, links, portefølje, optagede dage og tryghedsoplysninger) er offentlig – også for folk uden en profil.',
+          'Din profil (navn, brugernavn, billede, hvad du laver, beskrivelse, by og landsdel, genrer, links, portefølje og tryghedsoplysninger) er offentlig – også for folk uden en profil.',
           'Dine aktive opslag er offentlige.',
           'Anmeldelser vises på profilen hos den, der har udført arbejdet, sammen med anmelderens navn og billede.',
           'Beskeder, tilbud og aftaler kan kun ses af dig og den, du skriver med.',
@@ -120,7 +120,7 @@ export const privacySections: PrivacySection[] = [
     blocks: [
       {
         list: [
-          'Så længe du har en profil. Du kan slette din profil når som helst under Indstillinger og konto. Så slettes din profil, dine opslag, din portefølje, dine billeder, dine optagede dage og dine indstillinger med det samme.',
+          'Så længe du har en profil. Du kan slette din profil når som helst under Indstillinger og konto. Så slettes din profil, dine opslag, din portefølje, dine billeder og dine indstillinger med det samme.',
           'Beskeder, du har sendt, bliver stående hos modtageren, men vises som fra “Slettet bruger”. Aftaler og anmeldelser, du har været part i, bliver stående uden kobling til dig, så den anden parts historik ikke forsvinder.',
           'Søger-opslag udløber efter 60 dage og tilbyder-opslag efter 6 måneder, medmindre du forlænger dem. Udløbne opslag kan kun ses af dig.',
           'Musiclinq er et studieprojekt. Lukker vi platformen, giver vi besked på mail mindst 30 dage før og sletter derefter alle oplysninger.',

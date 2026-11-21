@@ -73,7 +73,7 @@ export function AgreementForm({
   conversationId: string;
   defaults?: AgreementDefaults;
   listing?: ListingContext | null;
-  /** Til advarsler om optagede dage og dobbeltbooking */
+  /** Til advarsler om dobbeltbooking */
   me: string;
   otherId?: string | null;
   onDone: () => void;
@@ -161,7 +161,7 @@ export function AgreementForm({
     setBusy(true);
     setError('');
 
-    // Advar om optagede dage og dobbeltbooking – første tryk viser advarslen, andet tryk sender alligevel
+    // Advar om dobbeltbooking – første tryk viser advarslen, andet tryk sender alligevel
     if (date && !warnings.length) {
       const dates = Array.from({ length: lessons }, (_, i) => addDaysIso(date, i * 7));
       const found = await findConflicts({ me, otherId, dates, start: startTime || null, end: endTime || null });

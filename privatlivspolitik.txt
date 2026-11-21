@@ -75,8 +75,8 @@ erstattet af en anonym kode. Statistikken bruges kun som samlede tal.
 5. HVAD KAN ANDRE SE?
 
   - Din profil (navn, brugernavn, billede, hvad du laver, beskrivelse, by og landsdel,
-    genrer, links, portefølje, optagede dage og tryghedsoplysninger) er offentlig – også
-    for folk uden en profil.
+    genrer, links, portefølje og tryghedsoplysninger) er offentlig – også for folk uden en
+    profil.
   - Dine aktive opslag er offentlige.
   - Anmeldelser vises på profilen hos den, der har udført arbejdet, sammen med anmelderens
     navn og billede.
@@ -107,8 +107,8 @@ og kræver derfor ikke samtykke.
 8. HVOR LÆNGE GEMMER VI OPLYSNINGERNE?
 
   - Så længe du har en profil. Du kan slette din profil når som helst under Indstillinger
-    og konto. Så slettes din profil, dine opslag, din portefølje, dine billeder, dine
-    optagede dage og dine indstillinger med det samme.
+    og konto. Så slettes din profil, dine opslag, din portefølje, dine billeder og dine
+    indstillinger med det samme.
   - Beskeder, du har sendt, bliver stående hos modtageren, men vises som fra “Slettet
     bruger”. Aftaler og anmeldelser, du har været part i, bliver stående uden kobling til
     dig, så den anden parts historik ikke forsvinder.
