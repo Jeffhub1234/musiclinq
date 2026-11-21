@@ -135,16 +135,28 @@ export default function PublicProfileScreen() {
                 <View style={styles.deptStats}>
                   {deptStats.map((s) => {
                     const dept = s.department === 'andet' ? null : departmentByKey[s.department];
+                    const open = listings.filter((l) => l.department === s.department).length;
+                    // Hvorfor afdelingen står her: aktive opslag og/eller aftaler
+                    const why = open
+                      ? `${open} ${open === 1 ? 'aktivt opslag' : 'aktive opslag'} her`
+                      : 'Ingen opslag lige nu';
                     return (
-                      <View key={s.department} style={styles.deptStat}>
+                      <View key={s.department} style={[styles.deptCard, { borderTopColor: dept?.color ?? colors.soft }]}>
                         <View style={[styles.deptBadge, { backgroundColor: dept?.color ?? colors.soft }]}>
                           <Text variant="label" color={colors.paper}>
                             {dept?.name ?? 'Andet'}
                           </Text>
                         </View>
-                        {deptStatParts(s).map((x) => (
-                          <Stat key={x.label} value={String(x.value)} label={x.label} />
-                        ))}
+                        <View style={styles.deptNums}>
+                          {deptStatParts(s).map((x) => (
+                            <View key={x.label} style={styles.deptNum}>
+                              <Stat value={String(x.value)} label={x.label} />
+                            </View>
+                          ))}
+                        </View>
+                        <Text variant="label" color={colors.soft} style={styles.deptWhy}>
+                          {why}
+                        </Text>
                       </View>
                     );
                   })}
@@ -384,9 +396,12 @@ const styles = StyleSheet.create({
   head: { gap: 16 },
   headWide: { flexDirection: 'row', alignItems: 'center', gap: 24 },
   statsRow: { flexDirection: 'row', gap: 24, marginTop: 12, flexWrap: 'wrap' },
-  deptStats: { gap: 10, marginTop: 14 },
-  deptStat: { flexDirection: 'row', alignItems: 'center', gap: 18, flexWrap: 'wrap' },
-  deptBadge: { paddingHorizontal: 8, paddingVertical: 3, width: 128, alignItems: 'center' },
+  deptStats: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 16 },
+  deptCard: { width: 264, borderWidth: 1, borderColor: '#3a3833', borderTopWidth: 4, padding: 12, gap: 12 },
+  deptBadge: { paddingHorizontal: 8, paddingVertical: 3, alignSelf: 'flex-start' },
+  deptWhy: { borderTopWidth: 1, borderTopColor: '#3a3833', paddingTop: 8 },
+  deptNums: { flexDirection: 'row' },
+  deptNum: { flex: 1 },
   stat: { gap: 2 },
   statValue: { fontSize: 18, lineHeight: 22 },
   intro: { gap: 20, marginBottom: 8 },
