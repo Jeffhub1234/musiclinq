@@ -1,8 +1,25 @@
+import type { DepartmentKey } from '@/constants/departments';
+
 import { supabase } from './supabase';
+
+/** Tal for én afdeling (migration 0025) */
+export type DeptStat = {
+  department: DepartmentKey | 'andet';
+  /** Forskellige personer, man har arbejdet for */
+  people: number;
+  /** Gennemførte aftaler */
+  jobs: number;
+  /** Afholdte lektioner (en pakke på 10 tæller som 10) */
+  lessons: number;
+  /** Personer, der har booket mere end én gang */
+  repeat: number;
+};
 
 // Det, der gør en profil troværdig. Kommer fra RPC'en profile_trust (migration 0013).
 export type Trust = {
+  /** Antal forskellige personer, man har arbejdet for */
   completed_jobs: number;
+  stats?: DeptStat[];
   email_confirmed: boolean;
   member_since: string;
   portfolio_count: number;
@@ -38,8 +55,10 @@ export function trustChecks(t: Trust): TrustCheck[] {
     {
       key: 'jobs',
       ok: t.completed_jobs > 0,
-      title: t.completed_jobs > 0 ? plural(t.completed_jobs, 'udført opgave', 'udførte opgaver') : 'Ingen udførte opgaver endnu',
-      detail: 'Opgaver, personen har udført for andre her på Musiclinq – bekræftet af begge parter.',
+      title: t.completed_jobs > 0 ? `Har arbejdet for ${plural(t.completed_jobs, 'person', 'personer')}` : 'Ingen gennemførte aftaler endnu',
+      detail: t.stats?.length
+        ? `${t.stats.map(deptStatText).join('. ')}. Aftaler lavet på Musiclinq – bekræftet af begge parter.`
+        : 'Aftaler lavet på Musiclinq – bekræftet af begge parter.',
     },
     {
       key: 'reviews',
@@ -102,4 +121,28 @@ export function trustLevel(t: Trust): { score: number; max: number; label: strin
 
 export function memberSince(t: Trust): string {
   return new Date(t.member_since).toLocaleDateString('da-DK', { month: 'long', year: 'numeric' });
+}
+
+/** Tallene, der giver mening for hver afdeling */
+export function deptStatParts(s: DeptStat): { value: number; label: string }[] {
+  const p = (value: number, one: string, many: string) => ({ value, label: value === 1 ? one : many });
+  const parts =
+    s.department === 'undervisning'
+      ? [p(s.people, 'elev', 'elever'), p(s.lessons, 'lektion', 'lektioner')]
+      : s.department === 'livemusik'
+        ? [p(s.jobs, 'arrangement', 'arrangementer'), p(s.people, 'kunde', 'kunder')]
+        : s.department === 'produktion'
+          ? [p(s.jobs, 'opgave', 'opgaver'), p(s.people, 'kunde', 'kunder')]
+          : s.department === 'band'
+            ? [p(s.people, 'band', 'bands'), p(s.jobs, 'aftale', 'aftaler')]
+            : [p(s.jobs, 'opgave', 'opgaver')];
+  if (s.repeat > 0) parts.push({ value: s.repeat, label: 'kom igen' });
+  return parts;
+}
+
+/** Fx "12 elever · 140 lektioner · 3 kom igen" */
+export function deptStatText(s: DeptStat): string {
+  return deptStatParts(s)
+    .map((x) => `${x.value} ${x.label}`)
+    .join(' · ');
 }

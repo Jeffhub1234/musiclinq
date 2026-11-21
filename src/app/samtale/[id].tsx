@@ -52,6 +52,8 @@ export default function ConversationScreen() {
   const scroll = useRef<ScrollViewInstance>(null);
   const [agreements, setAgreements] = useState<Record<string, Agreement>>({});
   const [reviewed, setReviewed] = useState<Set<string>>(new Set());
+  // Har jeg anmeldt den anden før (fra en tidligere aftale)? Så erstatter en ny anmeldelse den gamle
+  const [reviewedBefore, setReviewedBefore] = useState(false);
   const [agreementForm, setAgreementForm] = useState<AgreementDefaults | null>(null);
 
   const loadAgreements = useCallback(async () => {
@@ -61,6 +63,11 @@ export default function ConversationScreen() {
     if (list.length && me) {
       const { data: r } = await supabase.from('reviews').select('agreement_id').eq('from_profile_id', me).in('agreement_id', list.map((a) => a.id));
       setReviewed(new Set(((r as { agreement_id: string }[]) ?? []).map((x) => x.agreement_id)));
+      const sellerIds = [...new Set(list.filter((a) => a.buyer_id === me).map((a) => a.seller_id))];
+      if (sellerIds.length) {
+        const { count } = await supabase.from('reviews').select('id', { count: 'exact', head: true }).eq('from_profile_id', me).in('to_profile_id', sellerIds);
+        setReviewedBefore((count ?? 0) > 0);
+      }
     }
   }, [id, me]);
 
@@ -259,6 +266,7 @@ export default function ConversationScreen() {
                       me={me!}
                       otherName={conv.other_name}
                       reviewed={reviewed.has(m.agreement_id!)}
+                      reviewedBefore={reviewedBefore}
                       onChanged={() => {
                         loadAgreements();
                         reloadMessages();

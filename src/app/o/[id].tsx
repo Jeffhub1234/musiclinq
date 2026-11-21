@@ -22,7 +22,7 @@ import { formatPlace, formatPrice, isExpired, statusLabel, timeAgo, typeLabel } 
 import { startConversation } from '@/lib/messages';
 import { logEvent } from '@/lib/events';
 import { supabase } from '@/lib/supabase';
-import { fetchTrust, trustLevel, type Trust } from '@/lib/trust';
+import { deptStatText, fetchTrust, trustLevel, type Trust } from '@/lib/trust';
 import type { FeedListing } from '@/lib/types';
 
 // Opslagsside: app.musiclinq.me/o/<id>
@@ -174,7 +174,11 @@ export default function ListingScreen() {
               </Text>
               {trust ? (
                 <Text variant="label" color={colors.paper} style={styles.heroOwnerLabel}>
-                  ✓ {trustLevel(trust).label} · {trust.completed_jobs} {trust.completed_jobs === 1 ? 'udført opgave' : 'udførte opgaver'}
+                  ✓ {trustLevel(trust).label}
+                  {(() => {
+                    const s = trust.stats?.find((x) => x.department === listing.department);
+                    return s ? ` · ${deptStatText(s)} i ${departmentByKey[listing.department]?.name.toLowerCase() ?? ''}` : '';
+                  })()}
                 </Text>
               ) : null}
             </View>

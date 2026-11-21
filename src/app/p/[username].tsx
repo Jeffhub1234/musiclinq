@@ -14,13 +14,14 @@ import { Container, Screen } from '@/components/Screen';
 import { Stars } from '@/components/Stars';
 import { Text } from '@/components/Text';
 import { TrustPanel } from '@/components/TrustPanel';
+import { departmentByKey } from '@/constants/departments';
 import { border, colors, fonts } from '@/constants/theme';
 import { useSession } from '@/lib/auth';
 import { todayIso } from '@/lib/dates';
 import { profileLinkFields } from '@/lib/links';
 import { startConversation } from '@/lib/messages';
 import { supabase } from '@/lib/supabase';
-import { fetchTrust, trustLevel, type Trust } from '@/lib/trust';
+import { deptStatParts, fetchTrust, trustLevel, type Trust } from '@/lib/trust';
 import type { FeedListing, PortfolioItem, Profile, PublicReview } from '@/lib/types';
 
 // Offentlig profilside: app.musiclinq.me/p/brugernavn
@@ -118,10 +119,30 @@ export default function PublicProfileScreen() {
               ) : null}
               <View style={styles.statsRow}>
                 <Stat value={profile.rating_count > 0 ? `★ ${profile.rating_avg?.toFixed(1).replace('.', ',')}` : '★ –'} label={profile.rating_count === 1 ? '1 anmeldelse' : `${profile.rating_count} anmeldelser`} />
-                {trust ? <Stat value={`✓ ${trust.completed_jobs}`} label={trust.completed_jobs === 1 ? 'udført opgave' : 'udførte opgaver'} /> : null}
+                {trust && !trust.stats?.length ? <Stat value="✓ 0" label="gennemførte aftaler" /> : null}
                 <Stat value={String(items.length)} label="i porteføljen" />
                 <Stat value={String(listings.length)} label={listings.length === 1 ? 'aktivt opslag' : 'aktive opslag'} />
               </View>
+              {/* Gennemførte aftaler pr. afdeling – de tal, der giver mening for hver */}
+              {trust?.stats?.length ? (
+                <View style={styles.deptStats}>
+                  {trust.stats.map((s) => {
+                    const dept = s.department === 'andet' ? null : departmentByKey[s.department];
+                    return (
+                      <View key={s.department} style={styles.deptStat}>
+                        <View style={[styles.deptBadge, { backgroundColor: dept?.color ?? colors.soft }]}>
+                          <Text variant="label" color={colors.paper}>
+                            {dept?.name ?? 'Andet'}
+                          </Text>
+                        </View>
+                        {deptStatParts(s).map((x) => (
+                          <Stat key={x.label} value={String(x.value)} label={x.label} />
+                        ))}
+                      </View>
+                    );
+                  })}
+                </View>
+              ) : null}
             </View>
             {own ? (
               <Button title="Redigér profil" variant="ghostLight" size="sm" onPress={() => router.push('/profil/rediger')} />
@@ -359,6 +380,9 @@ const styles = StyleSheet.create({
   head: { gap: 16 },
   headWide: { flexDirection: 'row', alignItems: 'center', gap: 24 },
   statsRow: { flexDirection: 'row', gap: 24, marginTop: 12, flexWrap: 'wrap' },
+  deptStats: { gap: 10, marginTop: 14 },
+  deptStat: { flexDirection: 'row', alignItems: 'center', gap: 18, flexWrap: 'wrap' },
+  deptBadge: { paddingHorizontal: 8, paddingVertical: 3, minWidth: 104, alignItems: 'center' },
   stat: { gap: 2 },
   statValue: { fontSize: 18, lineHeight: 22 },
   trust: { marginTop: 4, marginBottom: 20 },

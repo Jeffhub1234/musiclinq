@@ -38,13 +38,15 @@ type Props = {
   onCounter?: (a: Agreement) => void;
   /** Undervisning: lav et nyt forslag, der fortsætter forløbet */
   onBookMore?: (a: Agreement) => void;
+  /** Køberen har anmeldt sælgeren før – en ny anmeldelse erstatter den gamle (migration 0025) */
+  reviewedBefore?: boolean;
   /** Mit søger-opslag, der kan markeres som fundet, når aftalen er gennemført */
   listingToClose?: { id: string } | null;
   otherId?: string | null;
 };
 
 // Aftalen som kort i samtalen – med de knapper, der giver mening for status og min rolle
-export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged, onCounter, onBookMore, listingToClose, otherId }: Props) {
+export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged, onCounter, onBookMore, reviewedBefore, listingToClose, otherId }: Props) {
   const [warnAccept, setWarnAccept] = useState<string[] | null>(null);
   const [cancelDate, setCancelDate] = useState<string | null>(null);
   const [closed, setClosed] = useState(false);
@@ -287,6 +289,9 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
             <Text style={styles.subTitle}>{midReview ? `Hvordan går det med ${first}?` : `Anmeld ${first}`}</Text>
             {midReview ? (
               <Text variant="small">Du har haft {passedLessons} lektioner og kan anmelde forløbet nu. Du kan anmelde det én gang.</Text>
+            ) : null}
+            {reviewedBefore ? (
+              <Text variant="small">Du har anmeldt {first} før. Du kan have én anmeldelse af hver person, så din nye anmeldelse erstatter den gamle.</Text>
             ) : null}
             <Stars value={rating} onChange={setRating} size={30} />
             <Input label="Hvordan gik det?" value={reviewText} onChangeText={setReviewText} multiline placeholder="Skriv et par linjer, andre kan bruge." />
