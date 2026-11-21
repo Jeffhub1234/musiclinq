@@ -108,7 +108,7 @@ export default function PublicProfileScreen() {
       <View style={styles.hero}>
         <Container>
           <View style={[styles.head, wide && styles.headWide]}>
-            <Avatar name={profile.name} url={profile.avatar_url} size={wide ? 112 : 80} />
+            <Avatar name={profile.name} url={profile.avatar_url} size={wide ? 264 : 112} />
             <View style={styles.flex}>
               <Text variant={wide ? 'h1' : 'h2'} color={colors.paper}>
                 {profile.name}
@@ -394,7 +394,7 @@ const styles = StyleSheet.create({
   gap: { marginTop: 12 },
   hero: { backgroundColor: colors.ink, paddingVertical: 28 },
   head: { gap: 16 },
-  headWide: { flexDirection: 'row', alignItems: 'center', gap: 24 },
+  headWide: { flexDirection: 'row', alignItems: 'flex-start', gap: 40 },
   statsRow: { flexDirection: 'row', gap: 24, marginTop: 12, flexWrap: 'wrap' },
   deptStats: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 16 },
   deptCard: { width: 264, borderWidth: 1, borderColor: '#3a3833', borderTopWidth: 4, padding: 12, gap: 12 },
