@@ -156,6 +156,10 @@ export type Agreement = {
   cancelled_dates: string[];
   /** Undervisning: 'per_lesson' = betales efter hver lektion; price er stadig det samlede beløb (migration 0022) */
   payment_plan: 'total' | 'per_lesson';
+  /** 'weekly' = samme dag og tid hver uge; 'custom' = egen dato og tid til hver lektion (migration 0026) */
+  schedule?: 'weekly' | 'custom';
+  /** Lektionerne ved schedule = 'custom' – hentes fra agreement_lessons og lægges på i appen */
+  lessons?: LessonSlot[];
   status: AgreementStatus;
   buyer_done_at: string | null;
   seller_done_at: string | null;
@@ -165,6 +169,15 @@ export type Agreement = {
   payment_mode: 'direct' | 'escrow';
   created_at: string;
   updated_at: string;
+};
+
+/** Én lektion i et forløb med egne datoer (agreement_lessons) */
+export type LessonSlot = {
+  agreement_id: string;
+  lesson_no: number;
+  date: string;
+  start_time: string | null;
+  end_time: string | null;
 };
 
 /** Række fra public_reviews */

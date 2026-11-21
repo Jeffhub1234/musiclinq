@@ -10,6 +10,7 @@ import {
   cancelLesson,
   lastDate,
   lessonDates,
+  lessonSlots,
   markAgreementDone,
   myRole,
   respondAgreement,
@@ -67,27 +68,31 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
   const last = lastDate(a);
   // "Udført" kan først markeres på dagen – ved serier efter sidste lektion
   const canMarkDone = !last || today >= last;
-  const upcomingLessons = a.lesson_count > 1 ? lessonDates(a).filter((d) => d >= today) : [];
+  const upcomingSlots =
+    a.lesson_count > 1 ? lessonSlots(a).filter((x) => x.date >= today && !(a.cancelled_dates ?? []).includes(x.date)) : [];
+  const upcomingLessons = upcomingSlots.map((x) => x.date);
   const payPerLesson = a.payment_plan === 'per_lesson' && a.lesson_count > 1;
   // Længere forløb (4+ lektioner) kan anmeldes efter 3. lektion – stadig kun én anmeldelse (migration 0023)
   const passedLessons = a.lesson_count > 1 ? lessonDates(a).filter((d) => d <= today).length : 0;
   const midReview = a.status === 'accepted' && a.lesson_count > 3 && passedLessons >= 3;
   const reviewOpen = a.status === 'completed' || midReview;
-  // Fortsæt forløbet, når det er ved at slutte
-  const showBookMore = !!onBookMore && (a.status === 'completed' || (a.status === 'accepted' && upcomingLessons.length <= 2));
+  // Fortsæt forløbet, når kun den sidste lektion er tilbage (og mindst én har været) – ikke med det samme ved korte forløb
+  const showBookMore =
+    !!onBookMore && (a.status === 'completed' || (a.status === 'accepted' && passedLessons >= 1 && upcomingLessons.length <= 1));
 
   // Advar om dobbeltbooking, før man accepterer
   async function accept() {
     if (a.date && warnAccept === null) {
       setBusy(true);
-      const found = await findConflicts({
-        me,
-        otherId,
-        dates: lessonDates(a),
-        start: a.start_time?.slice(0, 5) ?? null,
-        end: a.end_time?.slice(0, 5) ?? null,
-        ignoreAgreementId: a.id,
-      });
+      // Hver lektion tjekkes med sin egen tid (forløb med egne datoer)
+      const slots = lessonSlots(a).filter((x) => !(a.cancelled_dates ?? []).includes(x.date));
+      const found = (
+        await Promise.all(
+          slots.map((x) =>
+            findConflicts({ me, otherId, dates: [x.date], start: x.start?.slice(0, 5) ?? null, end: x.end?.slice(0, 5) ?? null, ignoreAgreementId: a.id }),
+          ),
+        )
+      ).flat();
       setBusy(false);
       if (found.length) return setWarnAccept(found);
     }
@@ -145,7 +150,7 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
             label={a.lesson_count > 1 ? 'Første lektion' : 'Dato'}
             value={a.date ? formatDateDa(a.date) + (a.start_time ? ' · ' + formatTimeRange(a.start_time, a.end_time) : '') : 'Ikke sat'}
           />
-          {a.lesson_count > 1 ? <Fact label="Lektioner" value={`${a.lesson_count} · hver uge`} /> : null}
+          {a.lesson_count > 1 ? <Fact label="Lektioner" value={`${a.lesson_count} · ${a.schedule === 'custom' ? 'egne datoer' : 'hver uge'}`} /> : null}
         </View>
         {notice ? (
           <View style={styles.notice}>
@@ -214,11 +219,11 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
             {upcomingLessons.length ? (
               <View style={styles.sub}>
                 <Text style={styles.subTitle}>Kommende lektioner</Text>
-                {upcomingLessons.map((d) => (
+                {upcomingSlots.map(({ date: d, start, end }) => (
                   <View key={d} style={styles.lessonRow}>
                     <Text style={styles.flex}>
                       {formatDateDa(d)}
-                      {a.start_time ? ` · ${formatTimeRange(a.start_time, a.end_time)}` : ''}
+                      {start ? ` · ${formatTimeRange(start, end)}` : ''}
                     </Text>
                     {cancelDate === d ? (
                       <Button title="Bekræft aflysning" size="sm" variant="ghost" loading={busy} onPress={() => run(() => cancelLesson(a.id, d, ''), `Lektionen ${formatDateDa(d)} er aflyst.`).then(() => setCancelDate(null))} />

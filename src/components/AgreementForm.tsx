@@ -3,7 +3,7 @@ import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import type { DepartmentKey, PriceUnit } from '@/constants/departments';
 import { border, colors, fonts } from '@/constants/theme';
-import { acceptOffer, agreementError, counterAgreement, proposeAgreement, type PaymentPlan } from '@/lib/agreements';
+import { acceptOffer, agreementError, counterAgreement, proposeAgreement, type CustomLesson, type PaymentPlan } from '@/lib/agreements';
 import { findConflicts } from '@/lib/conflicts';
 import { addDaysIso, formatDateDa, todayIso } from '@/lib/dates';
 
@@ -26,6 +26,8 @@ export type AgreementDefaults = {
   endTime?: string | null;
   lessons?: number;
   plan?: PaymentPlan;
+  /** Egen dato og tid til hver lektion (i stedet for samme tid hver uge) */
+  customLessons?: CustomLesson[] | null;
   description?: string;
   /** Hvad formularen gør: nyt forslag, acceptér et tilbud eller foreslå en ændring */
   mode?: { kind: 'new' } | { kind: 'offer'; offerId: string } | { kind: 'counter'; agreementId: string };
@@ -59,6 +61,22 @@ function durationHours(start: string, end: string): number {
 }
 
 const hourChips = [1, 2, 3, 4, 5, 6];
+const isoRe = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Gør listen n lang: behold det, der står, og fyld op med "en uge efter den forrige" og samme tid */
+function fillSlots(existing: CustomLesson[], n: number, firstDate: string, start: string, end: string): CustomLesson[] {
+  const out: CustomLesson[] = existing.slice(0, n);
+  while (out.length < n) {
+    const prev = out[out.length - 1];
+    const base = prev?.date ?? firstDate;
+    out.push({
+      date: isoRe.test(base) ? (prev ? addDaysIso(base, 7) : base) : '',
+      startTime: prev ? prev.startTime : start || null,
+      endTime: prev ? prev.endTime : end || null,
+    });
+  }
+  return out;
+}
 
 // Formular til at foreslå en aftale fra en samtale
 export function AgreementForm({
@@ -108,6 +126,10 @@ export function AgreementForm({
   const [startTime, setStartTime] = useState(defaults?.startTime?.slice(0, 5) ?? '');
   const [endTime, setEndTime] = useState(defaults?.endTime?.slice(0, 5) ?? '');
   // Det, opslaget siger om prisen og udstyret, kommer med i aftalen – så I er enige om, hvad der er med
+  // Flere lektioner: samme dag og tid hver uge – eller egen dato og tid til hver lektion
+  const [schedule, setSchedule] = useState<'weekly' | 'custom'>(defaults?.customLessons?.length ? 'custom' : 'weekly');
+  const [slots, setSlots] = useState<CustomLesson[]>(defaults?.customLessons ?? []);
+  const custom = isTeaching && lessons > 1 && schedule === 'custom';
   const [description, setDescription] = useState(defaults?.description ?? (mode.kind === 'counter' ? '' : (listing?.details ?? '')));
   const [warnings, setWarnings] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -125,6 +147,7 @@ export function AgreementForm({
 
   function pickLessons(n: number) {
     setLessons(n);
+    if (schedule === 'custom') setSlots(fillSlots(slots, n, date, startTime, endTime));
     suggest(n, plan, hours);
   }
 
@@ -148,8 +171,21 @@ export function AgreementForm({
     if (hourly && s && e && s !== e) pickHours(durationHours(s, e));
   }
 
+  function pickSchedule(v: 'weekly' | 'custom') {
+    setSchedule(v);
+    setWarnings([]);
+    // Start med en uge mellem lektionerne og samme tid – så skal man kun rette dem, der er anderledes
+    if (v === 'custom') setSlots(fillSlots(slots, lessons, date, startTime, endTime));
+  }
+
+  function editSlot(i: number, patch: Partial<CustomLesson>) {
+    setSlots((all) => all.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+    setWarnings([]);
+  }
+
   async function submit() {
     if (title.trim().length < 3) return setError('Skriv, hvad aftalen går ud på.');
+    if (custom) return submitCustom();
     if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) return setError('Datoen skal skrives som ÅÅÅÅ-MM-DD.');
     const timeOk = (t: string) => !t || /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
     if (!timeOk(startTime) || !timeOk(endTime)) return setError('Tidspunkt skal skrives som TT:MM, fx 14:00.');
@@ -181,6 +217,55 @@ export function AgreementForm({
       endTime: endTime || null,
       lessons,
       plan: isTeaching && lessons > 1 ? plan : ('total' as PaymentPlan),
+    };
+    try {
+      if (mode.kind === 'offer') await acceptOffer(mode.offerId, fields);
+      else if (mode.kind === 'counter') await counterAgreement(mode.agreementId, fields);
+      else await proposeAgreement({ conversationId, role, ...fields });
+      onDone();
+    } catch (e) {
+      setError(agreementError(e));
+      setBusy(false);
+    }
+  }
+
+  async function submitCustom() {
+    const timeOk = (t: string | null) => !t || /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
+    const list = slots.slice(0, lessons);
+    for (const [i, l] of list.entries()) {
+      const n = `Lektion ${i + 1}`;
+      if (!isoRe.test(l.date)) return setError(`${n}: vælg en dato.`);
+      if (l.date < todayIso()) return setError(`${n}: datoen er allerede passeret.`);
+      if (!timeOk(l.startTime) || !timeOk(l.endTime)) return setError(`${n}: tidspunkt skal skrives som TT:MM.`);
+      if (l.endTime && !l.startTime) return setError(`${n}: angiv også et starttidspunkt.`);
+      if (l.startTime && l.endTime && l.startTime === l.endTime) return setError(`${n}: start og slut kan ikke være samme tidspunkt.`);
+    }
+    if (new Set(list.map((l) => l.date)).size !== list.length) return setError('To lektioner kan ikke ligge på samme dag.');
+    const sorted = [...list].sort((x, y) => (x.date < y.date ? -1 : 1));
+    setBusy(true);
+    setError('');
+
+    if (!warnings.length) {
+      const found = (
+        await Promise.all(sorted.map((l) => findConflicts({ me, otherId, dates: [l.date], start: l.startTime, end: l.endTime })))
+      ).flat();
+      if (found.length) {
+        setWarnings(found);
+        setBusy(false);
+        return;
+      }
+    }
+
+    const fields = {
+      title: title.trim(),
+      description: description.trim(),
+      price: total,
+      date: sorted[0]!.date,
+      startTime: sorted[0]!.startTime,
+      endTime: sorted[0]!.endTime,
+      lessons,
+      plan,
+      customLessons: sorted,
     };
     try {
       if (mode.kind === 'offer') await acceptOffer(mode.offerId, fields);
@@ -247,7 +332,24 @@ export function AgreementForm({
               <Chip key={n} label={n === 1 ? '1 lektion' : `${n} lektioner`} selected={lessons === n} onPress={() => pickLessons(n)} />
             ))}
           </ChipRow>
-          {lessons > 1 ? <Text variant="small">Samme dag og tid hver uge. De kommer i kalenderen som hver sin dag, og I kan aflyse en enkelt lektion.</Text> : null}
+          {lessons > 1 ? (
+            <>
+              <SegmentedTabs
+                segments={[
+                  { key: 'weekly', label: 'Samme dag og tid hver uge' },
+                  { key: 'custom', label: 'Vælg dato og tid til hver lektion' },
+                ]}
+                value={schedule}
+                onChange={pickSchedule}
+                wrap
+              />
+              <Text variant="small">
+                {schedule === 'weekly'
+                  ? 'Lektionerne kommer i kalenderen som hver sin dag, og I kan aflyse en enkelt lektion.'
+                  : 'Giv hver lektion sin egen dag og tid. Vi har foreslået en uge imellem – ret dem, der ikke passer.'}
+              </Text>
+            </>
+          ) : null}
         </View>
       ) : null}
 
@@ -303,8 +405,23 @@ export function AgreementForm({
         ) : null}
       </View>
 
-      <DateField
-        label={dateLabel}
+      {custom ? (
+        <View style={styles.slots}>
+          {slots.slice(0, lessons).map((l, i) => (
+            <View key={i} style={styles.slot}>
+              <Text style={styles.slotTitle}>Lektion {i + 1}</Text>
+              <DateField label="Dato" value={l.date} onChange={(v) => editSlot(i, { date: v })} />
+              <View style={styles.times}>
+                <TimeField label="Fra kl." value={l.startTime ?? ''} onChange={(v) => editSlot(i, { startTime: v || null })} />
+                <TimeField label="Til kl." value={l.endTime ?? ''} onChange={(v) => editSlot(i, { endTime: v || null })} />
+              </View>
+            </View>
+          ))}
+        </View>
+      ) : (
+        <>
+          <DateField
+            label={dateLabel}
         value={date}
         onChange={(v) => {
           setDate(v);
@@ -318,6 +435,8 @@ export function AgreementForm({
         <TimeField label="Til kl." value={endTime} onChange={(v) => setTimes(startTime, v)} />
       </View>
       {overnight ? <Text variant="small">Slutter næste dag kl. {endTime}.</Text> : null}
+        </>
+      )}
       <Input label="Detaljer (valgfri)" value={description} onChangeText={setDescription} multiline placeholder="Fx sted, hvad der er med i prisen, hvad I skal øve på." />
       {warnings.length ? (
         <View style={styles.warn}>
@@ -429,6 +548,9 @@ const styles = StyleSheet.create({
   colon: { fontFamily: fonts.bold, fontSize: 18 },
   box: { borderWidth: border, borderColor: colors.ink, backgroundColor: colors.card, padding: 16, gap: 14 },
   field: { gap: 8 },
+  slots: { gap: 12 },
+  slot: { borderTopWidth: 1, borderTopColor: colors.soft, paddingTop: 12, gap: 10 },
+  slotTitle: { fontFamily: fonts.bold },
   dateInput: { borderBottomWidth: border, borderColor: colors.ink, fontFamily: fonts.regular, fontSize: 17, paddingVertical: 8, color: colors.ink, maxWidth: 240 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   link: { textDecorationLine: 'underline' },

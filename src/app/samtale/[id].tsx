@@ -11,13 +11,13 @@ import { Text } from '@/components/Text';
 import { departmentByKey } from '@/constants/departments';
 import { border, colors, fonts, pagePadding } from '@/constants/theme';
 import { useSession } from '@/lib/auth';
-import { lastDate } from '@/lib/agreements';
+import { lessonSlots } from '@/lib/agreements';
 import { confirmAsync } from '@/lib/confirm';
 import { addDaysIso, todayIso } from '@/lib/dates';
 import { formatPrice, typeLabel } from '@/lib/listings';
 import { markRead, sendText } from '@/lib/messages';
 import { supabase } from '@/lib/supabase';
-import type { Agreement, ConversationRow, FeedListing, Message } from '@/lib/types';
+import type { Agreement, ConversationRow, FeedListing, LessonSlot, Message } from '@/lib/types';
 import { useUnread } from '@/lib/unread';
 
 const kr = new Intl.NumberFormat('da-DK', { maximumFractionDigits: 0 });
@@ -58,7 +58,14 @@ export default function ConversationScreen() {
 
   const loadAgreements = useCallback(async () => {
     const { data } = await supabase.from('agreements').select('*').eq('conversation_id', id);
-    const list = (data as Agreement[]) ?? [];
+    let list = (data as Agreement[]) ?? [];
+    // Forløb med egne datoer: hent lektionerne og læg dem på aftalen
+    const custom = list.filter((a) => a.schedule === 'custom').map((a) => a.id);
+    if (custom.length) {
+      const { data: ls } = await supabase.from('agreement_lessons').select('*').in('agreement_id', custom).order('lesson_no');
+      const slots = (ls as LessonSlot[]) ?? [];
+      list = list.map((a) => (a.schedule === 'custom' ? { ...a, lessons: slots.filter((x) => x.agreement_id === a.id) } : a));
+    }
     setAgreements(Object.fromEntries(list.map((a) => [a.id, a])));
     if (list.length && me) {
       const { data: r } = await supabase.from('reviews').select('agreement_id').eq('from_profile_id', me).in('agreement_id', list.map((a) => a.id));
@@ -282,6 +289,10 @@ export default function ConversationScreen() {
                           endTime: ag.end_time,
                           lessons: ag.lesson_count,
                           plan: ag.payment_plan,
+                          customLessons:
+                            ag.schedule === 'custom'
+                              ? lessonSlots(ag).map((x) => ({ date: x.date, startTime: x.start, endTime: x.end }))
+                              : null,
                           description: ag.description,
                           mode: { kind: 'counter', agreementId: ag.id },
                         })
@@ -499,14 +510,16 @@ function listingDetails(l: FeedListing): string {
 // "Book flere lektioner": samme tid, pris og betalingsform – starter ugen efter sidste lektion
 function continueSeries(ag: Agreement): AgreementDefaults {
   const today = todayIso();
-  let next = ag.date ? addDaysIso(lastDate(ag) ?? ag.date, 7) : null;
+  // Ugen efter sidste lektion – med samme tid som den sidste lektion
+  const last = lessonSlots(ag).at(-1);
+  let next = last ? addDaysIso(last.date, 7) : null;
   while (next && next < today) next = addDaysIso(next, 7);
   return {
     title: ag.title,
     price: ag.price,
     date: next,
-    startTime: ag.start_time,
-    endTime: ag.end_time,
+    startTime: last?.start ?? ag.start_time,
+    endTime: last?.end ?? ag.end_time,
     lessons: ag.lesson_count,
     plan: ag.payment_plan,
     description: ag.description,

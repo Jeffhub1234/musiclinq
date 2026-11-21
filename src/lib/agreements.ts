@@ -28,6 +28,7 @@ export function proposeAgreement(input: {
   endTime?: string | null;
   lessons?: number;
   plan?: PaymentPlan;
+  customLessons?: CustomLesson[] | null;
 }) {
   return rpc('propose_agreement', {
     conv: input.conversationId,
@@ -40,6 +41,7 @@ export function proposeAgreement(input: {
     to_time: input.endTime ?? null,
     lessons: input.lessons ?? 1,
     plan: input.plan ?? 'total',
+    ...customArgs(input.customLessons),
   }) as Promise<string>;
 }
 
@@ -72,6 +74,15 @@ export function formatTimeRange(start: string | null, end: string | null): strin
   return `kl. ${hhmm(start)}–${hhmm(end)}${end.slice(0, 5) < start.slice(0, 5) ? ' (næste dag)' : ''}`;
 }
 
+/** Én lektion med egen dato og tid (forløb med egne datoer) */
+export type CustomLesson = { date: string; startTime: string | null; endTime: string | null };
+
+/** Arrays til databasen – null betyder "samme dag og tid hver uge" */
+function customArgs(c?: CustomLesson[] | null) {
+  if (!c?.length) return { dates: null, starts: null, ends: null };
+  return { dates: c.map((l) => l.date), starts: c.map((l) => l.startTime), ends: c.map((l) => l.endTime) };
+}
+
 type AgreementFields = {
   title: string;
   description: string;
@@ -81,6 +92,7 @@ type AgreementFields = {
   endTime?: string | null;
   lessons?: number;
   plan?: PaymentPlan;
+  customLessons?: CustomLesson[] | null;
 };
 
 /** Ejeren af et søger-opslag accepterer et tilbud – aftalen er godkendt med det samme (migration 0019) */
@@ -95,6 +107,7 @@ export function acceptOffer(offerId: string, f: AgreementFields) {
     to_time: f.endTime ?? null,
     lessons: f.lessons ?? 1,
     plan: f.plan ?? 'total',
+    ...customArgs(f.customLessons),
   }) as Promise<string>;
 }
 
@@ -110,29 +123,40 @@ export function counterAgreement(agreementId: string, f: AgreementFields) {
     to_time: f.endTime ?? null,
     lessons: f.lessons ?? 1,
     plan: f.plan ?? 'total',
+    ...customArgs(f.customLessons),
   }) as Promise<string>;
 }
 
 /** Aflys én lektion i en serie */
 export const cancelLesson = (id: string, date: string, reason: string) => rpc('cancel_lesson', { agreement: id, lesson_date: date, reason });
 
-/** Sidste dato i aftalen (sidste lektion i en serie) som YYYY-MM-DD */
-export function lastDate(a: Pick<Agreement, 'date' | 'lesson_count'>): string | null {
-  if (!a.date) return null;
+type SlotSource = Pick<Agreement, 'date' | 'lesson_count' | 'cancelled_dates' | 'start_time' | 'end_time' | 'schedule' | 'lessons'>;
+
+/** Alle lektioner med dato og tid (også aflyste) – samme dag hver uge eller egne datoer */
+export function lessonSlots(a: SlotSource): { date: string; start: string | null; end: string | null }[] {
+  if (a.schedule === 'custom' && a.lessons?.length) {
+    return [...a.lessons]
+      .sort((x, y) => x.lesson_no - y.lesson_no)
+      .map((l) => ({ date: l.date, start: l.start_time, end: l.end_time }));
+  }
+  if (!a.date) return [];
   const [y, m, d] = a.date.split('-').map(Number);
-  const dt = new Date(y!, (m ?? 1) - 1, (d ?? 1) + (a.lesson_count - 1) * 7);
-  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+  return Array.from({ length: a.lesson_count }, (_, i) => {
+    const dt = new Date(y!, (m ?? 1) - 1, (d ?? 1) + i * 7);
+    const iso = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    return { date: iso, start: a.start_time, end: a.end_time };
+  });
+}
+
+/** Sidste dato i aftalen (sidste lektion i en serie) som YYYY-MM-DD */
+export function lastDate(a: SlotSource): string | null {
+  const all = lessonSlots(a).map((s) => s.date);
+  return all.length ? all.reduce((x, y) => (y > x ? y : x)) : null;
 }
 
 /** Alle lektionsdatoer i en serie (uden de aflyste) */
-export function lessonDates(a: Pick<Agreement, 'date' | 'lesson_count' | 'cancelled_dates'>): string[] {
-  if (!a.date) return [];
-  const out: string[] = [];
-  const [y, m, d] = a.date.split('-').map(Number);
-  for (let i = 0; i < a.lesson_count; i++) {
-    const dt = new Date(y!, (m ?? 1) - 1, (d ?? 1) + i * 7);
-    const iso = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
-    if (!(a.cancelled_dates ?? []).includes(iso)) out.push(iso);
-  }
-  return out;
+export function lessonDates(a: SlotSource): string[] {
+  return lessonSlots(a)
+    .map((s) => s.date)
+    .filter((d) => !(a.cancelled_dates ?? []).includes(d));
 }
