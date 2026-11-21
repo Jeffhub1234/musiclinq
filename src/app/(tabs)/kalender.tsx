@@ -63,7 +63,6 @@ export default function ScheduleScreen() {
 
   const [weekStart, setWeekStart] = useState(() => mondayOf(new Date()));
   const [rows, setRows] = useState<ScheduleRow[]>([]);
-  const [busyDays, setBusyDays] = useState<Set<string>>(new Set());
   const [nextNote, setNextNote] = useState('');
   const [picking, setPicking] = useState(false);
 
@@ -74,14 +73,16 @@ export default function ScheduleScreen() {
     useCallback(() => {
       if (!me) return;
       let active = true;
-      Promise.all([
-        supabase.from('my_schedule').select('*').gte('date', from).lte('date', to).order('start_time', { nullsFirst: true }),
-        supabase.from('availability_blocks').select('date').eq('profile_id', me).gte('date', from).lte('date', to),
-      ]).then(([s, b]) => {
+      supabase
+        .from('my_schedule')
+        .select('*')
+        .gte('date', from)
+        .lte('date', to)
+        .order('start_time', { nullsFirst: true })
+        .then((s) => {
         if (!active) return;
         // Hver lektion i en serie er sin egen række – giv dem et unikt id
         setRows(((s.data as ScheduleRow[]) ?? []).map((x) => ({ ...x, id: x.lesson_count > 1 ? `${x.id}#${x.lesson_no}` : x.id, title: x.lesson_count > 1 ? `${x.title} (${x.lesson_no}/${x.lesson_count})` : x.title })));
-        setBusyDays(new Set(((b.data as { date: string }[]) ?? []).map((x) => x.date)));
       });
       return () => {
         active = false;
@@ -206,13 +207,6 @@ export default function ScheduleScreen() {
               const items = untimed.filter((r) => r.date === iso);
               return (
                 <View key={iso} style={styles.allDayCell}>
-                  {busyDays.has(iso) ? (
-                    <View style={styles.busy}>
-                      <Text variant="label" color={colors.paper}>
-                        Optaget
-                      </Text>
-                    </View>
-                  ) : null}
                   {items.map((r) => (
                     <EventChip key={r.id} row={r} onPress={() => open(r)} />
                   ))}
@@ -288,11 +282,6 @@ export default function ScheduleScreen() {
                   <Text variant="label" color={iso === today ? colors.paper : colors.ink}>
                     {dayNames[(d.getDay() + 6) % 7]} {d.getDate()}. {monthNames[d.getMonth()]}
                   </Text>
-                  {busyDays.has(iso) ? (
-                    <Text variant="label" color={iso === today ? colors.yellow : colors.muted}>
-                      Optaget
-                    </Text>
-                  ) : null}
                 </View>
                 {items.length === 0 ? (
                   <Text variant="small" style={styles.agendaEmpty}>
@@ -325,14 +314,9 @@ export default function ScheduleScreen() {
         <Text variant="small">Aftalt</Text>
         <View style={[styles.swatch, { backgroundColor: colors.card, borderStyle: 'dashed' }]} />
         <Text variant="small">Afventer svar</Text>
-        <View style={[styles.swatch, { backgroundColor: colors.ink }]} />
-        <Text variant="small">Optaget dag</Text>
       </View>
       <Text variant="small">
-        Aftaler kommer i kalenderen, når de har en dato. Giv dem et tidspunkt, når du laver aftalen i en samtale.{' '}
-        <Text variant="small" style={styles.link} onPress={() => router.push('/profil/kalender')}>
-          Markér optagede dage
-        </Text>
+        Aftaler kommer i kalenderen, når de har en dato. Giv dem et tidspunkt, når du laver aftalen i en samtale.
       </Text>
     </Screen>
   );
@@ -403,7 +387,6 @@ const styles = StyleSheet.create({
   dayNum: { fontFamily: fonts.condensed, fontSize: 24, lineHeight: 26 },
   allDayRow: { borderBottomWidth: border, borderBottomColor: colors.ink, minHeight: 44 },
   allDayCell: { flex: 1, padding: 4, gap: 4, borderLeftWidth: 1, borderLeftColor: colors.soft },
-  busy: { backgroundColor: colors.ink, paddingHorizontal: 6, paddingVertical: 3 },
   hourLabel: { justifyContent: 'flex-start', paddingTop: 2, paddingRight: 6, alignItems: 'flex-end' },
   hourText: { fontSize: 11, color: colors.muted },
   dayCol: { flex: 1, position: 'relative', borderLeftWidth: 1, borderLeftColor: colors.soft },

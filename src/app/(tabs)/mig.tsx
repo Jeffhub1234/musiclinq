@@ -103,7 +103,6 @@ export default function MeScreen() {
         <MenuRow icon="users" title="Mine aftaler" sub="Aftaler du har lavet med andre – aktive og afsluttede" onPress={() => router.push('/profil/aftaler')} />
         <MenuRow icon="file-text" title="Mine opslag" sub="Opret nye, redigér eller sæt dine opslag på pause" onPress={() => router.push('/profil/opslag')} />
         <MenuRow icon="music" title="Min portefølje" sub="Lydklip, billeder og links, der vises på din profil" onPress={() => router.push('/profil/portefolje')} />
-        <MenuRow icon="calendar" title="Mine optagede dage" sub="Markér de dage, du ikke kan tage opgaver" onPress={() => router.push('/profil/kalender')} />
         <MenuRow icon="heart" title="Gemte opslag" sub="Opslag du har gemt med ♡" onPress={() => router.push('/profil/gemte')} />
         <MenuRow icon="alert-circle" title="Rapportér en fejl eller mangel" sub="Fortæl os, hvis noget ikke virker, eller du savner noget" onPress={() => router.push('/feedback')} />
         <MenuRow icon="settings" title="Indstillinger og konto" sub="E-mails, adgangskode og slet profil" onPress={() => router.push('/profil/indstillinger')} />

@@ -7,7 +7,7 @@ const toMin = (t: string) => {
 };
 
 /**
- * Tjekker om datoerne rammer en optaget dag (min egen eller den andens) eller en anden aftale i min kalender.
+ * Tjekker om datoerne rammer en anden aftale i min kalender.
  * Giver en liste af advarsler – tom liste = ingen problemer. Det er advarsler, ikke forbud.
  */
 export async function findConflicts(opts: {
@@ -19,21 +19,15 @@ export async function findConflicts(opts: {
   /** Aftalen selv tæller ikke som en konflikt */
   ignoreAgreementId?: string;
 }): Promise<string[]> {
-  const { me, otherId, dates, start, end, ignoreAgreementId } = opts;
+  const { dates, start, end, ignoreAgreementId } = opts;
   if (!dates.length) return [];
   const warnings: string[] = [];
 
-  const [mine, theirs, schedule] = await Promise.all([
-    supabase.from('availability_blocks').select('date').eq('profile_id', me).in('date', dates),
-    otherId ? supabase.from('availability_blocks').select('date').eq('profile_id', otherId).in('date', dates) : Promise.resolve({ data: [] }),
-    supabase.from('my_schedule').select('id, date, title, start_time, end_time, status').in('date', dates).in('status', ['proposed', 'accepted']),
-  ]);
-
-  const myBlocked = ((mine.data as { date: string }[]) ?? []).map((b) => b.date);
-  if (myBlocked.length) warnings.push(`Du har markeret ${myBlocked.map(formatDateDa).join(', ')} som optaget.`);
-
-  const theirBlocked = ((theirs.data as { date: string }[]) ?? []).map((b) => b.date);
-  if (theirBlocked.length) warnings.push(`Den anden har markeret ${theirBlocked.map(formatDateDa).join(', ')} som optaget.`);
+  const schedule = await supabase
+    .from('my_schedule')
+    .select('id, date, title, start_time, end_time, status')
+    .in('date', dates)
+    .in('status', ['proposed', 'accepted']);
 
   // Slut i minutter efter midnat – før starttid betyder næste dag
   const endMin = (s: string, e: string | null) => {

@@ -26,7 +26,7 @@ Oplysninger, du selv giver os:
   - Din portefølje: lydklip, billeder og links, du lægger op.
   - Dine opslag med tekst, billeder, videolinks, pris og sted.
   - Beskeder, tilbud og aftaler, du sender og modtager, herunder pris, dato og tidspunkt.
-  - Anmeldelser, du skriver, og dage, du markerer som optaget.
+  - Anmeldelser, du skriver.
   - Rapporter om indhold og fejlrapporter, du sender til os – og din e-mail, hvis du
     skriver den i en fejlrapport uden at være logget ind.
   - Dine indstillinger, fx om du vil have mails og påmindelser.

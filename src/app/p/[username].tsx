@@ -4,7 +4,6 @@ import { ActivityIndicator, Linking, Pressable, StyleSheet, useWindowDimensions,
 
 import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
-import { Calendar } from '@/components/Calendar';
 import { Chip, ChipRow } from '@/components/Chip';
 import { ListingGrid } from '@/components/ListingGrid';
 import { PortfolioList } from '@/components/PortfolioList';
@@ -17,7 +16,6 @@ import { TrustPanel } from '@/components/TrustPanel';
 import { departmentByKey } from '@/constants/departments';
 import { border, colors, fonts } from '@/constants/theme';
 import { useSession } from '@/lib/auth';
-import { todayIso } from '@/lib/dates';
 import { profileLinkFields } from '@/lib/links';
 import { startConversation } from '@/lib/messages';
 import { supabase } from '@/lib/supabase';
@@ -36,7 +34,6 @@ export default function PublicProfileScreen() {
   const [items, setItems] = useState<PortfolioItem[]>([]);
   const [listings, setListings] = useState<FeedListing[]>([]);
   const [reviews, setReviews] = useState<PublicReview[]>([]);
-  const [blocked, setBlocked] = useState<Set<string>>(new Set());
   const [trust, setTrust] = useState<Trust | null>(null);
   const [allReviews, setAllReviews] = useState(false);
   const [contacting, setContacting] = useState(false);
@@ -52,9 +49,8 @@ export default function PublicProfileScreen() {
       if (!active) return;
       setProfile((p as Profile | null) ?? null);
       if (!p) return;
-      const [{ data: pf }, { data: av }, { data: ls }, { data: rv }, t] = await Promise.all([
+      const [{ data: pf }, { data: ls }, { data: rv }, t] = await Promise.all([
         supabase.from('portfolio_items').select('*').eq('profile_id', p.id).order('sort').order('created_at'),
-        supabase.from('availability_blocks').select('date').eq('profile_id', p.id).gte('date', todayIso()),
         supabase.from('listings_feed').select('*').eq('profile_id', p.id).eq('status', 'active').order('created_at', { ascending: false }),
         supabase.from('public_reviews').select('*').eq('to_profile_id', p.id).order('created_at', { ascending: false }).limit(50),
         fetchTrust(p.id),
@@ -63,7 +59,6 @@ export default function PublicProfileScreen() {
       setItems((pf as PortfolioItem[]) ?? []);
       setReviews((rv as PublicReview[]) ?? []);
       setListings(((ls as FeedListing[]) ?? []).filter((l) => !l.expires_at || new Date(l.expires_at) > new Date()));
-      setBlocked(new Set(((av as { date: string }[]) ?? []).map((b) => b.date)));
       setTrust(t);
     })();
     return () => {
@@ -276,16 +271,6 @@ export default function PublicProfileScreen() {
           )}
         </Section>
 
-        {blocked.size > 0 ? (
-          <Section title="Optagede dage" color={colors.muted}>
-            <View style={styles.calendar}>
-              <Text variant="small" style={styles.calendarNote}>
-                Dage markeret som optaget. Alle andre dage er som udgangspunkt ledige – spørg alligevel.
-              </Text>
-              <Calendar blocked={blocked} />
-            </View>
-          </Section>
-        ) : null}
         {!own ? (
           <View style={styles.report}>
             <ReportButton targetType="profile" targetId={profile.id} />
@@ -431,8 +416,6 @@ const styles = StyleSheet.create({
   distBar: { height: '100%', backgroundColor: colors.ink },
   distC: { width: 20, fontSize: 12, textAlign: 'right' },
   more: { marginTop: 12, alignSelf: 'flex-start' },
-  calendarNote: { marginBottom: 12 },
   empty: { borderWidth: border, borderStyle: 'dashed', borderColor: colors.muted, padding: 16, maxWidth: 600 },
-  calendar: { maxWidth: 520 },
   report: { marginTop: 32 },
 });
