@@ -1,15 +1,17 @@
--- 0027: Se om den anden er optaget, før man sender et forslag
--- Giver kun dato og tidspunkt – ikke hvad aftalen er, eller hvem den er med.
--- Og kun for folk, man har en samtale med.
+-- 0027: Se om den anden har andre aftaler, før man sender et forslag
+-- Giver KUN datoer – ikke tidspunkt, hvad aftalen er, eller hvem den er med.
+-- Og kun for folk, man har en samtale med. Så ved man, at man lige skal spørge.
 
-create or replace function public.busy_times(other uuid, from_date date, to_date date, ignore uuid default null)
-returns table (date date, start_time time, end_time time)
+drop function if exists public.busy_times(uuid, date, date, uuid);
+
+create function public.busy_times(other uuid, from_date date, to_date date, ignore uuid default null)
+returns table (date date)
 language sql
 stable
 security definer
 set search_path = public
 as $$
-  select s.date, s.start_time, s.end_time
+  select distinct s.date
   from public.agreements a
   cross join lateral public.lesson_slots(a) s
   where exists (
@@ -22,7 +24,7 @@ as $$
     and (ignore is null or a.id <> ignore)
     and s.date between from_date and least(to_date, from_date + 400)
     and not (s.date = any(a.cancelled_dates))
-  order by s.date, s.start_time
+  order by s.date
 $$;
 
 revoke execute on function public.busy_times(uuid, date, date, uuid) from public, anon;

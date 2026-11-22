@@ -1,7 +1,7 @@
 import { addDaysIso, formatDateDa, todayIso } from './dates';
 import { supabase } from './supabase';
 
-/** En optaget tid. Titel kendes kun for mine egne aftaler. */
+/** En af mine egne aftaler */
 export type Busy = { date: string; start: string | null; end: string | null; title?: string };
 
 const toMin = (t: string) => {
@@ -23,10 +23,10 @@ export function timesOverlap(s1: string | null, e1: string | null, s2: string | 
 }
 
 const hm = (t: string | null) => (t ? t.slice(0, 5) : '');
-const range = (b: Busy) => (b.start ? ` kl. ${hm(b.start)}${b.end ? `–${hm(b.end)}` : ''}` : ' (hele dagen)');
+const range = (b: Busy) => (b.start ? ` kl. ${hm(b.start)}${b.end ? `–${hm(b.end)}` : ''}` : '');
 
-/** Den andens optagede tider det næste år – kun tidspunkter (migration 0027) */
-export async function fetchOtherBusy(otherId: string, ignore?: string): Promise<Busy[]> {
+/** Dage, hvor den anden har andre aftaler – kun datoer, aldrig tidspunkter (migration 0027) */
+export async function fetchOtherBusyDates(otherId: string, ignore?: string): Promise<string[]> {
   const today = todayIso();
   const { data, error } = await supabase.rpc('busy_times', {
     other: otherId,
@@ -35,11 +35,7 @@ export async function fetchOtherBusy(otherId: string, ignore?: string): Promise<
     ignore: ignore ?? null,
   });
   if (error || !data) return [];
-  return (data as { date: string; start_time: string | null; end_time: string | null }[]).map((r) => ({
-    date: r.date,
-    start: r.start_time,
-    end: r.end_time,
-  }));
+  return (data as { date: string }[]).map((r) => r.date);
 }
 
 /** Mine egne aftaler og forslag fra i dag */
@@ -55,14 +51,14 @@ export async function fetchMyBusy(ignore?: string): Promise<Busy[]> {
     .map((r) => ({ date: r.date, start: r.start_time, end: r.end_time, title: r.title }));
 }
 
-/** Sammenstød for én dato og tid – som korte sætninger til formularen */
-export function clashNotes(date: string, start: string | null, end: string | null, mine: Busy[], theirs: Busy[], otherFirst: string): string[] {
-  const notes: string[] = [];
-  for (const b of theirs.filter((x) => x.date === date && timesOverlap(start, end, x.start, x.end))) {
-    notes.push(`${otherFirst} er optaget ${formatDateDa(date)}${range(b)}.`);
-  }
-  for (const b of mine.filter((x) => x.date === date && timesOverlap(start, end, x.start, x.end))) {
-    notes.push(`Du har allerede “${b.title ?? 'en aftale'}” ${formatDateDa(date)}${range(b)}.`);
-  }
-  return notes;
+/** Mine egne aftaler, der rammer den valgte tid */
+export function myClashes(date: string, start: string | null, end: string | null, mine: Busy[]): string[] {
+  return mine
+    .filter((x) => x.date === date && timesOverlap(start, end, x.start, x.end))
+    .map((b) => `Du har allerede “${b.title ?? 'en aftale'}” ${formatDateDa(date)}${range(b)}.`);
+}
+
+/** Blød besked: den anden har andre aftaler den dag – spørg, om tidspunktet passer */
+export function otherHeadsUp(date: string, otherDates: Set<string>, otherFirst: string): string | null {
+  return otherDates.has(date) ? `${otherFirst} har også andre aftaler ${formatDateDa(date)}. Spørg lige, om tidspunktet passer.` : null;
 }

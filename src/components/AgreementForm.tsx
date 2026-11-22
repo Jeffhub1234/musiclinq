@@ -4,7 +4,7 @@ import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import type { DepartmentKey, PriceUnit } from '@/constants/departments';
 import { border, colors, fonts } from '@/constants/theme';
 import { acceptOffer, agreementError, counterAgreement, proposeAgreement, type CustomLesson, type PaymentPlan } from '@/lib/agreements';
-import { clashNotes, fetchMyBusy, fetchOtherBusy, type Busy } from '@/lib/busy';
+import { fetchMyBusy, fetchOtherBusyDates, myClashes, otherHeadsUp, type Busy } from '@/lib/busy';
 import { addDaysIso, formatDateDa, todayIso } from '@/lib/dates';
 
 import { Button } from './Button';
@@ -136,25 +136,28 @@ export function AgreementForm({
   const [warnings, setWarnings] = useState<string[]>([]);
   // Hvornår er jeg og den anden optaget? Vises, mens man vælger – før forslaget sendes
   const [myBusy, setMyBusy] = useState<Busy[]>([]);
-  const [otherBusy, setOtherBusy] = useState<Busy[]>([]);
+  const [otherDates, setOtherDates] = useState<Set<string>>(new Set());
   const otherFirst = (otherName ?? '').split(' ')[0] || 'Den anden';
   const ignoreId = mode.kind === 'counter' ? mode.agreementId : undefined;
   useEffect(() => {
     let active = true;
     fetchMyBusy(ignoreId).then((b) => active && setMyBusy(b));
-    if (otherId) fetchOtherBusy(otherId, ignoreId).then((b) => active && setOtherBusy(b));
+    if (otherId) fetchOtherBusyDates(otherId, ignoreId).then((d) => active && setOtherDates(new Set(d)));
     return () => {
       active = false;
     };
   }, [otherId, ignoreId]);
   const marks = useMemo(
     () => [
-      { dates: new Set(otherBusy.map((b) => b.date)), color: colors.danger, label: `${otherFirst} har en aftale` },
-      { dates: new Set(myBusy.map((b) => b.date)), color: colors.accent, label: 'Du har en aftale' },
+      { dates: otherDates, color: colors.accent, label: `${otherFirst} har andre aftaler den dag` },
+      { dates: new Set(myBusy.map((b) => b.date)), color: colors.ink, label: 'Du har en aftale den dag' },
     ],
-    [otherBusy, myBusy, otherFirst],
+    [otherDates, myBusy, otherFirst],
   );
-  const notesFor = (d: string, s: string | null, e: string | null) => (isoRe.test(d) ? clashNotes(d, s, e, myBusy, otherBusy, otherFirst) : []);
+  // Mine egne aftaler kan jeg se tidspunkt på – den andens kun som "andre aftaler den dag"
+  const notesFor = (d: string, s: string | null, e: string | null) => (isoRe.test(d) ? myClashes(d, s, e, myBusy) : []);
+  const headsUpFor = (dates: string[]) =>
+    dates.filter((d) => isoRe.test(d)).map((d) => otherHeadsUp(d, otherDates, otherFirst)).filter((x): x is string => !!x);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -294,9 +297,9 @@ export function AgreementForm({
   }
 
   // Sammenstød for de valgte tider (samme dag og tid hver uge)
-  const weeklyNotes = isoRe.test(date)
-    ? Array.from({ length: lessons }, (_, i) => addDaysIso(date, i * 7)).flatMap((d) => notesFor(d, startTime || null, endTime || null))
-    : [];
+  const weeklyDates = isoRe.test(date) ? Array.from({ length: lessons }, (_, i) => addDaysIso(date, i * 7)) : [];
+  const weeklyNotes = weeklyDates.flatMap((d) => notesFor(d, startTime || null, endTime || null));
+  const weeklyHeadsUp = headsUpFor(weeklyDates);
 
   const lastLesson = lessons > 1 && /^\d{4}-\d{2}-\d{2}$/.test(date) ? addDaysIso(date, (lessons - 1) * 7) : null;
   // "Dato" betyder noget forskelligt i afdelingerne
@@ -435,7 +438,7 @@ export function AgreementForm({
                 <TimeField label="Fra kl." value={l.startTime ?? ''} onChange={(v) => editSlot(i, { startTime: v || null })} />
                 <TimeField label="Til kl." value={l.endTime ?? ''} onChange={(v) => editSlot(i, { endTime: v || null })} />
               </View>
-              <Clashes notes={notesFor(l.date, l.startTime, l.endTime)} />
+              <Clashes notes={notesFor(l.date, l.startTime, l.endTime)} headsUp={headsUpFor([l.date])} />
             </View>
           ))}
         </View>
@@ -458,7 +461,7 @@ export function AgreementForm({
         <TimeField label="Til kl." value={endTime} onChange={(v) => setTimes(startTime, v)} />
       </View>
       {overnight ? <Text variant="small">Slutter næste dag kl. {endTime}.</Text> : null}
-      <Clashes notes={weeklyNotes} />
+      <Clashes notes={weeklyNotes} headsUp={weeklyHeadsUp} />
         </>
       )}
       <Input label="Detaljer (valgfri)" value={description} onChangeText={setDescription} multiline placeholder="Fx sted, hvad der er med i prisen, hvad I skal øve på." />
@@ -505,15 +508,29 @@ export function AgreementForm({
 }
 
 // Vises med det samme, når en valgt tid rammer en anden aftale
-function Clashes({ notes }: { notes: string[] }) {
-  if (!notes.length) return null;
+// Mine egne sammenstød (rødt) og en blød besked om, at den anden har andre aftaler den dag (blåt)
+function Clashes({ notes, headsUp }: { notes: string[]; headsUp: string[] }) {
+  if (!notes.length && !headsUp.length) return null;
   return (
-    <View style={styles.clash}>
-      {notes.map((n) => (
-        <Text key={n} variant="small" color={colors.ink}>
-          ⚠ {n}
-        </Text>
-      ))}
+    <View style={styles.clashes}>
+      {notes.length ? (
+        <View style={styles.clash}>
+          {notes.map((n) => (
+            <Text key={n} variant="small" color={colors.ink}>
+              ⚠ {n}
+            </Text>
+          ))}
+        </View>
+      ) : null}
+      {headsUp.length ? (
+        <View style={[styles.clash, styles.headsUp]}>
+          {headsUp.map((n) => (
+            <Text key={n} variant="small" color={colors.ink}>
+              {n}
+            </Text>
+          ))}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -594,5 +611,7 @@ const styles = StyleSheet.create({
   link: { textDecorationLine: 'underline' },
   warn: { backgroundColor: colors.yellow, borderWidth: border, borderColor: colors.ink, padding: 12, gap: 4 },
   warnTitle: { fontFamily: fonts.bold },
+  clashes: { gap: 8 },
+  headsUp: { borderLeftColor: colors.accent },
   clash: { borderLeftWidth: 4, borderLeftColor: colors.danger, backgroundColor: colors.paper, paddingVertical: 8, paddingHorizontal: 10, gap: 4 },
 });

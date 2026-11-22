@@ -59,6 +59,16 @@ export function Calendar({ value, onSelect, allowPast, marks = [] }: Props) {
         </Pressable>
       </View>
 
+      {marks.length ? (
+        <View style={styles.legend}>
+          {marks.map((m) => (
+            <View key={m.label} style={styles.legendItem}>
+              <View style={[styles.dot, { backgroundColor: m.color }]} />
+              <Text variant="small">{m.label}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
       <View style={styles.row}>
         {weekdayShort.map((w, i) => (
           <Text key={i} variant="label" center style={styles.weekday}>
@@ -100,16 +110,6 @@ export function Calendar({ value, onSelect, allowPast, marks = [] }: Props) {
         </View>
       ))}
 
-      {marks.length ? (
-        <View style={styles.legend}>
-          {marks.map((m) => (
-            <View key={m.label} style={styles.legendItem}>
-              <View style={[styles.dot, { backgroundColor: m.color }]} />
-              <Text variant="small">{m.label}</Text>
-            </View>
-          ))}
-        </View>
-      ) : null}
     </View>
   );
 }
@@ -123,7 +123,7 @@ const styles = StyleSheet.create({
   navText: { fontFamily: fonts.bold, fontSize: 26, lineHeight: 28 },
   row: { flexDirection: 'row', gap: 2 },
   weekday: { flex: 1, paddingVertical: 4 },
-  cell: { flex: 1, height: 42, alignItems: 'center', justifyContent: 'center' },
+  cell: { flex: 1, height: 46, alignItems: 'center', justifyContent: 'center' },
   day: { borderWidth: 2, borderColor: 'transparent' },
   dayHover: { borderColor: colors.ink },
   dayToday: { borderColor: colors.accent },
@@ -131,8 +131,8 @@ const styles = StyleSheet.create({
   dayText: { fontFamily: fonts.medium, fontSize: 15, lineHeight: 18, color: colors.ink },
   dayTextPast: { color: colors.soft },
   dayTextSelected: { color: colors.paper, fontFamily: fonts.bold },
-  dots: { flexDirection: 'row', gap: 2, height: 5, marginTop: 2 },
-  dot: { width: 5, height: 5 },
-  legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 8 },
+  dots: { flexDirection: 'row', gap: 3, height: 7, marginTop: 3 },
+  dot: { width: 7, height: 7, borderRadius: 4 },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 4, marginBottom: 6 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
 });
