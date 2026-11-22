@@ -42,6 +42,7 @@ export default function TabsLayout() {
         <TabTrigger name="mig" href="/mig" asChild>
           <Tab>{session ? 'Min profil' : 'Log ind'}</Tab>
         </TabTrigger>
+        <FeedbackTab />
         {!session ? <SignupTab /> : null}
       </Bar>
     </TabList>
@@ -85,6 +86,32 @@ function Bar({ children, ref, ...rest }: TabListProps & { ref?: ViewRef }) {
   );
 }
 
+// Feedback: ønsker, idéer og fejl – ligger altid i menuen, mens Musiclinq er nyt
+function FeedbackTab() {
+  const router = useRouter();
+  const compact = useCompactWeb();
+  if (isWeb && !compact) {
+    return (
+      <Pressable
+        onPress={() => router.push('/feedback')}
+        style={({ hovered }: PressableStateCallbackType & { hovered?: boolean }) => [styles.pill, hovered && styles.pillActive]}
+        accessibilityRole="link">
+        <Text variant="label" color={colors.paper} style={styles.pillText}>
+          Feedback
+        </Text>
+      </Pressable>
+    );
+  }
+  return (
+    <Pressable onPress={() => router.push('/feedback')} style={styles.nativeTab} accessibilityRole="link">
+      <Text variant="label" color={colors.paper} style={styles.nativeTabText} numberOfLines={1}>
+        Feedback
+      </Text>
+      <View style={styles.dot} />
+    </Pressable>
+  );
+}
+
 // Tydelig gul knap til nye brugere
 function SignupTab() {
   const router = useRouter();
@@ -119,7 +146,9 @@ function Tab({
 }: TabTriggerSlotProps & { children: string; highlight?: boolean; badge?: number; hidden?: boolean }) {
   const compact = useCompactWeb();
   if (hidden) return null;
-  const label = badge ? `${children} · ${badge > 9 ? "9+" : badge}` : children;
+  // I bundmenuen er der ikke plads til "Min …" – der står "Kalender" og "Profil"
+  const text = isWeb && !compact ? children : children.replace(/^Min /, '');
+  const label = badge ? `${text} · ${badge > 9 ? "9+" : badge}` : text;
   if (isWeb && !compact) {
     const active = isFocused || highlight;
     return (

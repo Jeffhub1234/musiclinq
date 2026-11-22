@@ -27,7 +27,7 @@ export function Footer({ flush }: { flush?: boolean } = {}) {
               Privatlivspolitik
             </Text>
             {' · '}
-            <Text variant="label" color={colors.soft} style={styles.link} onPress={() => router.push({ pathname: '/feedback', params: { fra: pathname } })}>
+            <Text variant="label" color={colors.soft} style={styles.link} onPress={() => router.push({ pathname: '/feedback', params: { fra: pathname, type: 'fejl' } })}>
               Rapportér en fejl
             </Text>
           </Text>

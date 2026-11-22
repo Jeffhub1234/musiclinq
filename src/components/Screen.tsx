@@ -92,11 +92,13 @@ const linksIn = [
   { label: 'Beskeder', href: '/beskeder' },
   { label: 'Min kalender', href: '/kalender' },
   { label: 'Min profil', href: '/mig' },
+  { label: 'Feedback', href: '/feedback' },
 ] as const;
 
 const linksOut = [
   { label: 'Forside', href: '/' },
   { label: 'Log ind', href: '/login' },
+  { label: 'Feedback', href: '/feedback' },
 ] as const;
 
 // Samme bjælke som på fanerne, til sider udenfor (profil, redigér, portefølje …)

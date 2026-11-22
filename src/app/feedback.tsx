@@ -16,16 +16,17 @@ type Kind = 'fejl' | 'mangel' | 'ide';
 
 const hints: Record<Kind, { label: string; placeholder: string }> = {
   fejl: { label: 'Hvad skete der?', placeholder: 'Fx “Jeg trykkede på Send aftaleforslag, men intet skete. Jeg var på telefonen.”' },
-  mangel: { label: 'Hvad mangler du?', placeholder: 'Fx “Jeg kan ikke se, hvor langt væk et opslag er fra mig.”' },
-  ide: { label: 'Hvad er din idé?', placeholder: 'Fx “Det ville være fedt at kunne dele et opslag på Instagram.”' },
+  mangel: { label: 'Hvad skal ændres – og hvorfor?', placeholder: 'Fx “Det er svært at finde mine aftaler. De burde ligge på forsiden.”' },
+  ide: { label: 'Hvad ønsker du dig?', placeholder: 'Fx “Det ville være fedt at kunne dele et opslag på Instagram.”' },
 };
 
 // Brugerne kan rapportere fejl, mangler og idéer – også uden login
 export default function FeedbackScreen() {
   const router = useRouter();
   const { session } = useSession();
-  const { fra } = useLocalSearchParams<{ fra?: string }>();
-  const [kind, setKind] = useState<Kind>('fejl');
+  const { fra, type } = useLocalSearchParams<{ fra?: string; type?: string }>();
+  const [kind, setKind] = useState<Kind>(type === 'fejl' ? 'fejl' : 'ide');
+  // Ønsker og idéer er det, vi helst vil høre om – fejl kan man også melde
   const [message, setMessage] = useState('');
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
@@ -74,14 +75,17 @@ export default function FeedbackScreen() {
 
   return (
     <Screen contentStyle={styles.content}>
-      <PageHead title="Rapportér en fejl" back="/" backLabel="Tilbage" />
-      <Text>Er der noget, der ikke virker, eller mangler du noget? Fortæl os det – Musiclinq er ny, og din besked hjælper.</Text>
+      <PageHead title="Feedback" back="/" backLabel="Tilbage" />
+      <Text>
+        Musiclinq er helt nyt, og vi bygger det sammen med jer. Hvad ville gøre det bedre for dig? Skriv ønsker, idéer og ting, du gerne vil have ændret –
+        eller fortæl os, hvis noget ikke virker. Vi læser alt.
+      </Text>
 
       <SegmentedTabs
         segments={[
+          { key: 'ide', label: 'Et ønske eller en idé' },
+          { key: 'mangel', label: 'Noget skal ændres' },
           { key: 'fejl', label: 'Noget virker ikke' },
-          { key: 'mangel', label: 'Noget mangler' },
-          { key: 'ide', label: 'Jeg har en idé' },
         ]}
         value={kind}
         onChange={setKind}
