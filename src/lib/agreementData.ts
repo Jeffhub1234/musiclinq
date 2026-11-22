@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import type { AgreementDefaults, ListingContext } from '@/components/AgreementForm';
 
 import { lessonSlots } from './agreements';
+import type { ChecklistItem, Delivery } from './agreementExtras';
 import { addDaysIso, todayIso } from './dates';
 import { formatPrice } from './listings';
 import { supabase } from './supabase';
@@ -26,6 +27,17 @@ export function useConversationAgreements(conversationId: string | undefined, me
       const { data: ls } = await supabase.from('agreement_lessons').select('*').in('agreement_id', custom).order('lesson_no');
       const slots = (ls as LessonSlot[]) ?? [];
       list = list.map((a) => (a.schedule === 'custom' ? { ...a, lessons: slots.filter((x) => x.agreement_id === a.id) } : a));
+    }
+    // Leveringer og tjekliste (migration 0031) – fejler stille, hvis tabellerne ikke findes endnu
+    if (list.length) {
+      const ids = list.map((a) => a.id);
+      const [{ data: dl }, { data: cl }] = await Promise.all([
+        supabase.from('agreement_deliveries').select('*').in('agreement_id', ids).order('no'),
+        supabase.from('agreement_checklist').select('*').in('agreement_id', ids).order('no'),
+      ]);
+      const ds = (dl as Delivery[]) ?? [];
+      const cs = (cl as ChecklistItem[]) ?? [];
+      list = list.map((a) => ({ ...a, deliveries: ds.filter((d) => d.agreement_id === a.id), checklist: cs.filter((c) => c.agreement_id === a.id) }));
     }
     setAgreements(Object.fromEntries(list.map((a) => [a.id, a])));
     if (list.length && me) {
@@ -91,6 +103,8 @@ export function continueSeries(ag: Agreement): AgreementDefaults {
     lessons: ag.lesson_count,
     plan: ag.payment_plan,
     description: ag.description,
+    extra: ag.extra,
+    checklist: ag.checklist?.map((c) => c.label),
     mode: { kind: 'new' },
   };
 }
@@ -108,6 +122,9 @@ export function fromAgreement(ag: Agreement, mode: NonNullable<AgreementDefaults
     // Alle lektioner som rækker – så afholdte kan låses, og hver kan rettes for sig
     customLessons: ag.lesson_count > 1 ? lessonSlots(ag).map((x) => ({ date: x.date, startTime: x.start?.slice(0, 5) ?? null, endTime: x.end?.slice(0, 5) ?? null })) : null,
     description: ag.description,
+    extra: ag.extra,
+    deliveries: ag.deliveries?.map((d) => ({ label: d.label, due: d.due ?? '' })),
+    checklist: ag.checklist?.map((c) => c.label),
     mode,
   };
 }

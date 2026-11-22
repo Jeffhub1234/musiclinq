@@ -1,6 +1,7 @@
 import { supabase } from './supabase';
 import type { DepartmentKey } from '@/constants/departments';
 
+import { extraFacts } from './agreementExtras';
 import { addDaysIso as addDays, formatDateDa } from './dates';
 import type { Agreement, AgreementStatus } from './types';
 
@@ -83,7 +84,7 @@ const krFmt = new Intl.NumberFormat('da-DK', { maximumFractionDigits: 0 });
 /** Det, der kan sammenlignes mellem den nuværende aftale og et forslag */
 export type AgreementLike = Pick<
   Agreement,
-  'title' | 'description' | 'price' | 'payment_plan' | 'lesson_count' | 'date' | 'start_time' | 'end_time' | 'schedule' | 'lessons' | 'cancelled_dates'
+  'title' | 'description' | 'price' | 'payment_plan' | 'lesson_count' | 'date' | 'start_time' | 'end_time' | 'schedule' | 'lessons' | 'cancelled_dates' | 'extra'
 >;
 
 /** Ligger lektionerne samme tid hver uge? (også når de er gemt enkeltvis) */
@@ -142,6 +143,16 @@ export function describeChanges(old: AgreementLike, next: AgreementLike): { labe
     }
     for (let i = os.length; i < ns.length; i++) out.push({ label: `Lektion ${i + 1}`, before: '', after: `ny – ${short(ns[i])}` });
     for (let i = ns.length; i < os.length; i++) out.push({ label: `Lektion ${i + 1}`, before: short(os[i]), after: 'fjernes' });
+  }
+  // Afdelingens felter (sted, spilletid, rettelser …)
+  const facts = (x: AgreementLike) =>
+    new Map((['livemusik', 'produktion', 'band'] as const).flatMap((d) => extraFacts(d, x.extra).map((f) => [f.label, f.value] as const)));
+  const fo = facts(old);
+  const fn = facts(next);
+  for (const label of new Set([...fo.keys(), ...fn.keys()])) {
+    const b = fo.get(label) ?? '';
+    const n = fn.get(label) ?? '';
+    if (b !== n) out.push({ label, before: b, after: n || 'fjernet' });
   }
   if ((old.description ?? '').trim() !== (next.description ?? '').trim()) out.push({ label: 'Detaljer', before: '', after: 'teksten er ændret' });
   return out;

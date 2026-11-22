@@ -8,6 +8,8 @@ import { agreementError, agreementHeadline, formatTimeRange, isWeekly, respondAg
 import { formatDateDa, todayIso } from '@/lib/dates';
 import type { Agreement } from '@/lib/types';
 
+import { seriesWords } from '@/lib/agreementExtras';
+
 import { Button } from './Button';
 import { Text } from './Text';
 import { WhoDot } from './WhoDot';
@@ -74,9 +76,36 @@ export function AgreementSummary({
   }
 
   const next = lessonSlots(a).find((s) => s.date >= today && !(a.cancelled_dates ?? []).includes(s.date));
-  const whenLabel = a.lesson_count > 1 ? (next ? 'Næste lektion' : 'Første lektion') : 'Dato';
-  const whenDate = next ? formatDateDa(next.date) : a.date ? formatDateDa(a.date) : 'Ikke sat';
-  const whenTime = next?.start ? formatTimeRange(next.start, next.end) : !next && a.start_time ? formatTimeRange(a.start_time, a.end_time) : '';
+  const W = seriesWords(department);
+  // Produktion: næste levering i stedet for en dato
+  const nextDelivery = a.deliveries?.find((d) => !d.delivered_at);
+  const whenLabel = a.deliveries?.length
+    ? nextDelivery
+      ? 'Næste levering'
+      : 'Leveringer'
+    : a.lesson_count > 1
+      ? next
+        ? `Næste ${W.one}`
+        : `Første ${W.one}`
+      : 'Dato';
+  const whenDate = a.deliveries?.length
+    ? nextDelivery
+      ? nextDelivery.label
+      : 'Alt er leveret ✓'
+    : next
+      ? formatDateDa(next.date)
+      : a.date
+        ? formatDateDa(a.date)
+        : 'Ikke sat';
+  const whenTime = a.deliveries?.length
+    ? nextDelivery?.due
+      ? `Deadline ${formatDateDa(nextDelivery.due)}`
+      : ''
+    : next?.start
+      ? formatTimeRange(next.start, next.end)
+      : !next && a.start_time
+        ? formatTimeRange(a.start_time, a.end_time)
+        : '';
   const price =
     a.price == null
       ? 'Aftales'
@@ -125,7 +154,7 @@ export function AgreementSummary({
           </View>
           {a.lesson_count > 1 ? (
             <View style={styles.fact}>
-              <Text variant="label">Lektioner</Text>
+              <Text variant="label">{W.Many}</Text>
               <Text style={styles.value}>{a.lesson_count}</Text>
               <Text variant="small" color={colors.ink}>
                 {isWeekly(a) ? 'én om ugen' : 'forskellige tider'}

@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import type { DepartmentKey } from '@/constants/departments';
 import { border, colors, fonts } from '@/constants/theme';
@@ -33,6 +33,14 @@ import { Input } from './Input';
 import { Stars } from './Stars';
 import { Text } from './Text';
 import { WhoDot } from './WhoDot';
+import {
+  addChecklistItem,
+  extraFacts,
+  markDelivered,
+  requestRevision,
+  seriesWords,
+  toggleChecklist,
+} from '@/lib/agreementExtras';
 
 const kr = new Intl.NumberFormat('da-DK', { maximumFractionDigits: 0 });
 
@@ -82,6 +90,13 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
   const [notice, setNotice] = useState('');
 
   const role = myRole(a, me);
+  // "lektion" i undervisning, "øvegang" i band
+  const W = seriesWords(department);
+  const [linkFor, setLinkFor] = useState<string | null>(null);
+  const [link, setLink] = useState('');
+  const [revising, setRevising] = useState(false);
+  const [revNote, setRevNote] = useState('');
+  const [item, setItem] = useState('');
   const proposedByMe = a.proposed_by === me;
   const myDone = role === 'buyer' ? a.buyer_done_at : a.seller_done_at;
   const theirDone = role === 'buyer' ? a.seller_done_at : a.buyer_done_at;
@@ -203,10 +218,10 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
             <Fact label="Pris" value={a.price != null ? `${kr.format(a.price)} kr.${a.lesson_count > 1 ? ' for hele forløbet' : ''}` : 'Aftales'} />
           )}
           <Fact
-            label={a.lesson_count > 1 ? 'Første lektion' : 'Dato'}
+            label={a.lesson_count > 1 ? `Første ${W.one}` : 'Dato'}
             value={a.date ? formatDateDa(a.date) + (a.start_time ? ' · ' + formatTimeRange(a.start_time, a.end_time) : '') : 'Ikke sat'}
           />
-          {a.lesson_count > 1 ? <Fact label="Lektioner" value={lessonsText(a)} /> : null}
+          {a.lesson_count > 1 ? <Fact label={W.Many} value={lessonsText(a).replace(/lektioner/, W.many)} /> : null}
         </View>
         {notice ? (
           <View style={styles.notice}>
@@ -214,6 +229,125 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
           </View>
         ) : null}
         {a.description ? <Text style={styles.desc}>{a.description}</Text> : null}
+
+        {/* Afdelingens felter: sted, spilletid, rettelser … */}
+        {extraFacts(department, a.extra).length ? (
+          <View style={styles.extras}>
+            {extraFacts(department, a.extra).map((f) => (
+              <View key={f.label} style={styles.extraRow}>
+                <Text variant="label" style={styles.extraLabel}>
+                  {f.label}
+                </Text>
+                <Text variant="small" color={colors.ink} style={styles.flex}>
+                  {f.value}
+                </Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
+
+        {/* Produktion: leveringer */}
+        {a.deliveries?.length ? (
+          <View style={styles.sub}>
+            <Text style={styles.subTitle}>Leveringer</Text>
+            {a.deliveries.map((d) => (
+              <View key={d.id} style={styles.deliveryBox}>
+                <View style={styles.lessonRow}>
+                  <Text style={[styles.flex, styles.deliveryLabel]}>
+                    {d.delivered_at ? '✓ ' : ''}
+                    {d.label}
+                  </Text>
+                  <Text variant="label" color={d.delivered_at ? colors.green : colors.muted}>
+                    {d.delivered_at ? `Leveret ${formatDateDa(d.delivered_at.slice(0, 10))}` : d.due ? `Deadline ${formatDateDa(d.due)}` : 'Ikke leveret'}
+                  </Text>
+                </View>
+                {d.link ? (
+                  <Pressable onPress={() => Linking.openURL(/^https?:\/\//.test(d.link!) ? d.link! : `https://${d.link}`)}>
+                    <Text variant="mono" style={styles.link} numberOfLines={1}>
+                      Åbn filerne ↗
+                    </Text>
+                  </Pressable>
+                ) : null}
+                {!d.delivered_at && role === 'seller' && a.status === 'accepted' ? (
+                  linkFor === d.id ? (
+                    <View style={styles.sub}>
+                      <Input label="Link til filerne (valgfri)" value={link} onChangeText={setLink} placeholder="Fx Dropbox, Drive eller WeTransfer" />
+                      <View style={styles.actions}>
+                        <Button
+                          title="Markér leveret"
+                          size="sm"
+                          loading={busy}
+                          onPress={() => run(() => markDelivered(d.id, link), `“${d.label}” er markeret som leveret.`).then(() => setLinkFor(null))}
+                        />
+                        <Pressable onPress={() => setLinkFor(null)}>
+                          <Text variant="mono" style={styles.link}>
+                            Fortryd
+                          </Text>
+                        </Pressable>
+                      </View>
+                    </View>
+                  ) : (
+                    <Button title="Markér leveret" size="sm" variant="ghost" onPress={() => { setLink(''); setLinkFor(d.id); }} />
+                  )
+                ) : null}
+              </View>
+            ))}
+            {/* Rettelser */}
+            {a.extra?.revisions != null ? (
+              <View style={styles.revBox}>
+                <Text variant="small" color={colors.ink}>
+                  Rettelser: {a.revisions_used ?? 0} brugt
+                  {a.extra.revisions >= 0 ? ` af ${a.extra.revisions}` : ' (ubegrænset)'}
+                </Text>
+                {role === 'buyer' && a.status === 'accepted' && (a.extra.revisions < 0 || (a.revisions_used ?? 0) < a.extra.revisions) ? (
+                  revising ? (
+                    <View style={styles.sub}>
+                      <Input label="Hvad skal rettes?" value={revNote} onChangeText={setRevNote} multiline placeholder="Fx “Vokalen lidt højere i omkvædet”" />
+                      <View style={styles.actions}>
+                        <Button title="Send ønske om rettelse" size="sm" loading={busy} onPress={() => run(() => requestRevision(a.id, revNote), 'Ønsket om rettelse er sendt.').then(() => setRevising(false))} />
+                        <Pressable onPress={() => setRevising(false)}>
+                          <Text variant="mono" style={styles.link}>
+                            Fortryd
+                          </Text>
+                        </Pressable>
+                      </View>
+                    </View>
+                  ) : (
+                    <Button title="Bed om en rettelse" size="sm" variant="ghost" onPress={() => { setRevNote(''); setRevising(true); }} />
+                  )
+                ) : null}
+              </View>
+            ) : null}
+          </View>
+        ) : null}
+
+        {/* Tjekliste – begge kan krydse af */}
+        {a.checklist && (a.checklist.length || a.status === 'accepted') && a.status !== 'declined' && a.status !== 'cancelled' ? (
+          <View style={styles.sub}>
+            <Text style={styles.subTitle}>Tjekliste</Text>
+            {a.checklist.map((c) => (
+              <Pressable key={c.id} onPress={() => run(() => toggleChecklist(c.id))} style={styles.checkItem} accessibilityRole="checkbox" accessibilityState={{ checked: !!c.done_at }}>
+                <View style={[styles.checkBox, c.done_at && styles.checkBoxOn]}>{c.done_at ? <Text style={styles.tick}>✓</Text> : null}</View>
+                <Text style={[styles.flex, c.done_at && styles.checkDone]}>{c.label}</Text>
+                {c.done_at && c.done_by ? <WhoDot mine={c.done_by === me} /> : null}
+              </Pressable>
+            ))}
+            <View style={styles.addRow}>
+              <View style={styles.flex}>
+                <Input label="Tilføj punkt" value={item} onChangeText={setItem} maxLength={80} placeholder="Fx “Kontrakt underskrevet”" />
+              </View>
+              <Pressable
+                onPress={() => {
+                  if (!item.trim()) return;
+                  run(() => addChecklistItem(a.id, item)).then(() => setItem(''));
+                }}>
+                <Text variant="mono" style={styles.link}>
+                  + Tilføj
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+        ) : null}
         <Text variant="small">
           {payPerLesson
             ? 'Betales efter hver lektion. Aflyste lektioner betales ikke. Musiclinq holder ikke på pengene.'
@@ -266,7 +400,7 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
                 <Text style={styles.subTitle}>Når {a.lesson_count > 1 ? 'forløbet' : 'arbejdet'} er færdigt</Text>
                 <Text variant="small">
                   {a.lesson_count > 1
-                    ? `I trykker begge “Markér som udført” én gang, når sidste lektion er overstået – ikke efter hver lektion.`
+                    ? `I trykker begge “Markér som udført” én gang, når sidste ${W.one} er overstået – ikke efter hver ${W.one}.`
                     : 'I trykker begge “Markér som udført”, når arbejdet er lavet.'}{' '}
                   {role === 'seller'
                     ? `Så kan ${first} anmelde dig, og anmeldelsen kommer på din profil.`
@@ -279,7 +413,7 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
                 ) : last ? (
                   <Text variant="small" color={colors.ink}>
                     Knappen kommer frem {formatDateDa(last)}
-                    {a.lesson_count > 1 ? ', efter sidste lektion' : ''}.
+                    {a.lesson_count > 1 ? `, efter sidste ${W.one}` : ''}.
                   </Text>
                 ) : null}
               </View>
@@ -291,7 +425,7 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
             {/* Serie: aflys en enkelt lektion */}
             {upcomingLessons.length ? (
               <View style={styles.sub}>
-                <Text style={styles.subTitle}>Kommende lektioner</Text>
+                <Text style={styles.subTitle}>Kommende {W.many}</Text>
                 {upcomingSlots.map(({ date: d, start, end }) => (
                   <View key={d} style={styles.lessonRow}>
                     <Text style={styles.flex}>
@@ -299,7 +433,7 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
                       {start ? ` · ${formatTimeRange(start, end)}` : ''}
                     </Text>
                     {cancelDate === d ? (
-                      <Button title="Bekræft aflysning" size="sm" variant="ghost" loading={busy} onPress={() => run(() => cancelLesson(a.id, d, ''), `Lektionen ${formatDateDa(d)} er aflyst.`).then(() => setCancelDate(null))} />
+                      <Button title="Bekræft aflysning" size="sm" variant="ghost" loading={busy} onPress={() => run(() => cancelLesson(a.id, d, ''), `${W.One}en ${formatDateDa(d)} er aflyst.`).then(() => setCancelDate(null))} />
                     ) : (
                       <Pressable onPress={() => setCancelDate(d)}>
                         <Text variant="mono" style={styles.link}>
@@ -345,7 +479,7 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
               />
             </View>
             {a.status === 'accepted' && onProposeChange && !pendingChangeId ? (
-              <Text variant="small">Flyt dato eller tid, ret prisen eller antal lektioner. Aftalen gælder, indtil {first} siger ja til ændringen.</Text>
+              <Text variant="small">Flyt dato eller tid, ret prisen eller antal {W.many}. Aftalen gælder, indtil {first} siger ja til ændringen.</Text>
             ) : null}
           </View>
         ) : null}
@@ -466,6 +600,19 @@ const styles = StyleSheet.create({
   topLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   cardFull: { maxWidth: '100%', alignSelf: 'stretch' },
   doneInfo: { gap: 6, borderTopWidth: 1, borderTopColor: colors.soft, paddingTop: 12 },
+  extras: { borderWidth: 1, borderColor: colors.soft, backgroundColor: colors.paper, padding: 10, gap: 6 },
+  extraRow: { flexDirection: 'row', gap: 10 },
+  extraLabel: { width: 120 },
+  flex: { flex: 1 },
+  deliveryBox: { borderWidth: 1, borderColor: colors.soft, padding: 10, gap: 6 },
+  deliveryLabel: { fontFamily: fonts.bold },
+  revBox: { gap: 8, backgroundColor: colors.paper, padding: 10 },
+  checkItem: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 4 },
+  checkBox: { width: 20, height: 20, borderWidth: border, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card },
+  checkBoxOn: { backgroundColor: colors.green, borderColor: colors.green },
+  tick: { color: colors.paper, fontFamily: fonts.bold, fontSize: 13, lineHeight: 15 },
+  checkDone: { textDecorationLine: 'line-through', color: colors.muted },
+  addRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
   manage: { gap: 8, borderTopWidth: 1, borderTopColor: colors.soft, paddingTop: 12 },
   pending: { gap: 4, borderLeftWidth: 4, borderLeftColor: colors.ink, backgroundColor: colors.paper, padding: 10 },
   change: { borderLeftWidth: 4, borderLeftColor: colors.ink, backgroundColor: colors.paper, padding: 10, gap: 4 },
@@ -488,7 +635,6 @@ const styles = StyleSheet.create({
   subTitle: { fontFamily: fonts.bold },
   warn: { backgroundColor: colors.yellow, borderWidth: border, borderColor: colors.ink, padding: 10, gap: 4 },
   lessonRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  flex: { flex: 1 },
   notice: { backgroundColor: colors.green, padding: 10 },
   noticeText: { color: colors.paper, fontFamily: fonts.bold },
 });

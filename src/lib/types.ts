@@ -160,6 +160,13 @@ export type Agreement = {
   schedule?: 'weekly' | 'custom';
   /** Et ændringsforslag peger på den aftale, det skal erstatte (migration 0028) */
   replaces?: string | null;
+  /** Afdelingens egne felter: sted, spilletid, rettelser … (migration 0031) */
+  extra?: import('./agreementExtras').AgreementExtra;
+  /** Produktion: brugte rettelser */
+  revisions_used?: number;
+  /** Lægges på i appen fra agreement_deliveries og agreement_checklist */
+  deliveries?: import('./agreementExtras').Delivery[];
+  checklist?: import('./agreementExtras').ChecklistItem[];
   /** Lektionerne ved schedule = 'custom' – hentes fra agreement_lessons og lægges på i appen */
   lessons?: LessonSlot[];
   status: AgreementStatus;

@@ -6,7 +6,7 @@ import { colors, fonts } from '@/constants/theme';
 import { Text } from './Text';
 import { WhoDot } from './WhoDot';
 
-type Kind = 'proposed' | 'accepted' | 'declined' | 'cancelled' | 'done' | 'completed' | 'info';
+type Kind = 'proposed' | 'accepted' | 'declined' | 'cancelled' | 'done' | 'completed' | 'delivered' | 'revision' | 'info';
 
 const look: Record<Kind, { icon: keyof typeof Feather.glyphMap; color: string; bg: string }> = {
   proposed: { icon: 'file-text', color: colors.ink, bg: colors.card },
@@ -15,6 +15,8 @@ const look: Record<Kind, { icon: keyof typeof Feather.glyphMap; color: string; b
   completed: { icon: 'award', color: colors.green, bg: '#e6efe7' },
   declined: { icon: 'x-circle', color: colors.muted, bg: colors.card },
   cancelled: { icon: 'slash', color: colors.danger, bg: '#f6e4e2' },
+  delivered: { icon: 'package', color: colors.green, bg: '#e6efe7' },
+  revision: { icon: 'edit-3', color: colors.brown, bg: colors.card },
   info: { icon: 'info', color: colors.muted, bg: colors.card },
 };
 
@@ -31,6 +33,8 @@ function parse(body: string): { kind: Kind; head: string; rest: string } {
     [/^Aftale annulleret: /, 'cancelled', 'Aftale annulleret'],
     [/^Lektion aflyst: /, 'cancelled', 'Lektion aflyst'],
     [/^Markeret som udført: /, 'done', 'Markeret som udført'],
+    [/^Leveret: /, 'delivered', 'Leveret'],
+    [/^Rettelse ønsket /, 'revision', 'Rettelse ønsket'],
   ];
   for (const [re, kind, head] of rules) if (re.test(body)) return { kind, head, rest: body.replace(re, '') };
   if (body.startsWith('Aftalen er gennemført')) return { kind: 'completed', head: 'Aftalen er gennemført', rest: body.replace(/^Aftalen er gennemført[^–]*– ?/, '') };
