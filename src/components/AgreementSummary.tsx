@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { DepartmentKey } from '@/constants/departments';
 import { border, colors, fonts } from '@/constants/theme';
-import { agreementHeadline, formatTimeRange, lessonSlots, myRole, possessive, roleLine } from '@/lib/agreements';
+import { agreementHeadline, formatTimeRange, isWeekly, lessonSlots, myRole, possessive, roleLine } from '@/lib/agreements';
 import { formatDateDa, todayIso } from '@/lib/dates';
 import type { Agreement } from '@/lib/types';
 
@@ -100,7 +100,7 @@ export function AgreementSummary({
               <Text variant="label">Lektioner</Text>
               <Text style={styles.value}>{a.lesson_count}</Text>
               <Text variant="small" color={colors.ink}>
-                {a.schedule === 'custom' ? 'egne datoer' : 'én om ugen'}
+                {isWeekly(a) ? 'én om ugen' : 'forskellige tider'}
               </Text>
             </View>
           ) : null}

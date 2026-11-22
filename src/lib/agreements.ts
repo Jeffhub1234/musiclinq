@@ -1,7 +1,7 @@
 import { supabase } from './supabase';
 import type { DepartmentKey } from '@/constants/departments';
 
-import { formatDateDa } from './dates';
+import { addDaysIso as addDays, formatDateDa } from './dates';
 import type { Agreement, AgreementStatus } from './types';
 
 export const agreementStatusLabel: Record<AgreementStatus, string> = {
@@ -86,9 +86,17 @@ export type AgreementLike = Pick<
   'title' | 'description' | 'price' | 'payment_plan' | 'lesson_count' | 'date' | 'start_time' | 'end_time' | 'schedule' | 'lessons' | 'cancelled_dates'
 >;
 
-/** "2 lektioner · én om ugen" / "4 lektioner · egne datoer" */
-export function lessonsText(x: Pick<Agreement, 'lesson_count' | 'schedule'>): string {
-  return x.lesson_count > 1 ? `${x.lesson_count} lektioner · ${x.schedule === 'custom' ? 'egne datoer' : 'én om ugen'}` : '1 lektion';
+/** Ligger lektionerne samme tid hver uge? (også når de er gemt enkeltvis) */
+export function isWeekly(x: SlotSource): boolean {
+  if (x.schedule !== 'custom') return true;
+  const s = lessonSlots(x);
+  const hm = (t: string | null) => (t ? t.slice(0, 5) : '');
+  return s.every((l, i) => i === 0 || (l.date === addDays(s[0]!.date, i * 7) && hm(l.start) === hm(s[0]!.start) && hm(l.end) === hm(s[0]!.end)));
+}
+
+/** "2 lektioner · én om ugen" / "4 lektioner · forskellige tider" */
+export function lessonsText(x: SlotSource): string {
+  return x.lesson_count > 1 ? `${x.lesson_count} lektioner · ${isWeekly(x) ? 'én om ugen' : 'forskellige tider'}` : '1 lektion';
 }
 
 export function priceText(x: Pick<Agreement, 'price' | 'payment_plan' | 'lesson_count'>): string {
@@ -118,8 +126,8 @@ export function describeChanges(old: AgreementLike, next: AgreementLike): { labe
   add('Pris', priceText(old), priceText(next));
   add('Lektioner', lessonsText(old), lessonsText(next));
   add(next.lesson_count > 1 ? 'Første lektion' : 'Dato', whenText(old), whenText(next));
-  // Ved egne datoer kan andre lektioner end den første være flyttet
-  if (old.schedule === 'custom' || next.schedule === 'custom') add('Alle lektioner', allDates(old), allDates(next));
+  // Andre lektioner end den første kan være flyttet
+  if (!isWeekly(old) || !isWeekly(next)) add('Alle lektioner', allDates(old), allDates(next));
   if ((old.description ?? '').trim() !== (next.description ?? '').trim()) out.push({ label: 'Detaljer', before: 'før', after: 'ændret' });
   return out;
 }

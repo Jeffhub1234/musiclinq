@@ -8,6 +8,7 @@ import {
   agreementError,
   counterAgreement,
   describeChanges,
+  isWeekly,
   lessonSlots,
   lessonsText,
   priceText,
@@ -86,6 +87,18 @@ const ME = ME_COLOR;
 const OTHER = OTHER_COLOR;
 const isoRe = /^\d{4}-\d{2}-\d{2}$/;
 
+const hm = (t: string | null) => (t ? t.slice(0, 5) : '');
+
+/** Lektion 1 + én om ugen med samme tid – lektioner i `keep` (selv rettet) beholdes */
+function weeklyFrom(all: CustomLesson[], n: number, keep: Set<number>): CustomLesson[] {
+  const first = all[0] ?? { date: '', startTime: null, endTime: null };
+  return Array.from({ length: n }, (_, i) => {
+    if (i === 0) return first;
+    if (keep.has(i) && all[i]) return all[i]!;
+    return { date: isoRe.test(first.date) ? addDaysIso(first.date, i * 7) : '', startTime: first.startTime, endTime: first.endTime };
+  });
+}
+
 /** Gør listen n lang: behold det, der står, og fyld op med "en uge efter den forrige" og samme tid */
 function fillSlots(existing: CustomLesson[], n: number, firstDate: string, start: string, end: string): CustomLesson[] {
   const out: CustomLesson[] = existing.slice(0, n);
@@ -156,9 +169,23 @@ export function AgreementForm({
   const [endTime, setEndTime] = useState(defaults?.endTime?.slice(0, 5) ?? '');
   // Det, opslaget siger om prisen og udstyret, kommer med i aftalen – så I er enige om, hvad der er med
   // Flere lektioner: samme dag og tid hver uge – eller egen dato og tid til hver lektion
-  const [schedule, setSchedule] = useState<'weekly' | 'custom'>(defaults?.customLessons?.length ? 'custom' : 'weekly');
-  const [slots, setSlots] = useState<CustomLesson[]>(defaults?.customLessons ?? []);
-  const custom = isTeaching && lessons > 1 && schedule === 'custom';
+  const [slots, setSlots] = useState<CustomLesson[]>(() =>
+    defaults?.customLessons?.length
+      ? defaults.customLessons
+      : fillSlots([], defaults?.lessons ?? 1, defaults?.date ?? '', defaults?.startTime?.slice(0, 5) ?? '', defaults?.endTime?.slice(0, 5) ?? ''),
+  );
+  // Lektioner, man selv har rettet – de følger ikke med, når lektion 1 ændres
+  const [touched, setTouched] = useState<Set<number>>(() => {
+    // Fra en eksisterende aftale: kun lektioner, der afviger fra "samme tid hver uge", tæller som rettet
+    const given = defaults?.customLessons ?? [];
+    const weekly = weeklyFrom(given, given.length, new Set());
+    return new Set(
+      given
+        .map((l, i) => (i > 0 && (l.date !== weekly[i]?.date || hm(l.startTime) !== hm(weekly[i]?.startTime ?? null) || hm(l.endTime) !== hm(weekly[i]?.endTime ?? null)) ? i : -1))
+        .filter((i) => i > 0),
+    );
+  });
+  const custom = isTeaching && lessons > 1;
   const [description, setDescription] = useState(defaults?.description ?? (mode.kind === 'counter' ? '' : (listing?.details ?? '')));
   const [warnings, setWarnings] = useState<string[]>([]);
   // Hvornår er jeg og den anden optaget? Vises, mens man vælger – før forslaget sendes
@@ -200,7 +227,15 @@ export function AgreementForm({
 
   function pickLessons(n: number) {
     setLessons(n);
-    if (schedule === 'custom') setSlots(fillSlots(slots, n, date, startTime, endTime));
+    if (n > 1) {
+      // Fra én lektion til flere: lektion 1 er den dato og tid, der allerede står
+      const base = lessons === 1 ? [{ date, startTime: startTime || null, endTime: endTime || null }] : slots;
+      setSlots(weeklyFrom(base, n, touched));
+    } else if (slots[0]) {
+      setDate(slots[0].date);
+      setStartTime(slots[0].startTime ?? '');
+      setEndTime(slots[0].endTime ?? '');
+    }
     suggest(n, plan, hours);
   }
 
@@ -224,15 +259,21 @@ export function AgreementForm({
     if (hourly && s && e && s !== e) pickHours(durationHours(s, e));
   }
 
-  function pickSchedule(v: 'weekly' | 'custom') {
-    setSchedule(v);
+  function editSlot(i: number, patch: Partial<CustomLesson>) {
     setWarnings([]);
-    // Start med en uge mellem lektionerne og samme tid – så skal man kun rette dem, der er anderledes
-    if (v === 'custom') setSlots(fillSlots(slots, lessons, date, startTime, endTime));
+    if (i === 0) {
+      // Lektion 1 styrer resten: samme tid hver uge – undtagen dem, man selv har rettet
+      setSlots((all) => weeklyFrom([{ ...all[0]!, ...patch }, ...all.slice(1)], lessons, touched));
+      return;
+    }
+    setTouched((t) => new Set(t).add(i));
+    setSlots((all) => all.map((x, j) => (j === i ? { ...x, ...patch } : x)));
   }
 
-  function editSlot(i: number, patch: Partial<CustomLesson>) {
-    setSlots((all) => all.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+  // "Samme tid hver uge igen": nulstil alle rettelser ud fra lektion 1
+  function resetWeekly() {
+    setTouched(new Set());
+    setSlots((all) => weeklyFrom(all, lessons, new Set()));
     setWarnings([]);
   }
 
@@ -404,7 +445,7 @@ export function AgreementForm({
             {priceText(current)} · {current.lesson_count > 1 ? lessonsText(current) + ' · første ' : ''}
             {whenText(current)}
           </Text>
-          {current.schedule === 'custom' && current.lesson_count > 1 ? (
+          {current.lesson_count > 1 && !isWeekly(current) ? (
             <Text variant="small">
               {lessonSlots(current)
                 .map((s) => formatDateDa(s.date).replace(/ \d{4}$/, '') + (s.start ? ' ' + s.start.slice(0, 5) : ''))
@@ -440,22 +481,7 @@ export function AgreementForm({
             ))}
           </ChipRow>
           {lessons > 1 ? (
-            <>
-              <SegmentedTabs
-                segments={[
-                  { key: 'weekly', label: 'Samme dag og tid hver uge' },
-                  { key: 'custom', label: 'Vælg dato og tid til hver lektion' },
-                ]}
-                value={schedule}
-                onChange={pickSchedule}
-                wrap
-              />
-              <Text variant="small">
-                {schedule === 'weekly'
-                  ? 'Lektionerne kommer i kalenderen som hver sin dag, og I kan aflyse en enkelt lektion.'
-                  : 'Giv hver lektion sin egen dag og tid. Vi har foreslået en uge imellem – ret dem, der ikke passer.'}
-              </Text>
-            </>
+            <Text variant="small">Vælg dato og tid for lektion 1 – så lægges resten samme tid hver uge. Du kan rette hver lektion for sig.</Text>
           ) : null}
         </View>
       ) : null}
@@ -514,9 +540,21 @@ export function AgreementForm({
 
       {custom ? (
         <View style={styles.slots}>
+          {touched.size ? (
+            <Pressable onPress={resetWeekly} style={styles.reset}>
+              <Text variant="mono" style={styles.link}>
+                ↺ Samme tid hver uge igen (ud fra lektion 1)
+              </Text>
+            </Pressable>
+          ) : null}
           {slots.slice(0, lessons).map((l, i) => (
             <View key={i} style={styles.slot}>
-              <Text style={styles.slotTitle}>Lektion {i + 1}</Text>
+              <View style={styles.slotHead}>
+                <Text style={styles.slotTitle}>Lektion {i + 1}</Text>
+                {i > 0 ? (
+                  <Text variant="label">{touched.has(i) ? 'Rettet' : 'Samme tid som lektion 1, en uge senere'}</Text>
+                ) : null}
+              </View>
               <DateField label="Dato" value={l.date} onChange={(v) => editSlot(i, { date: v })} marks={marks} />
               <View style={styles.times}>
                 <TimeField label="Fra kl." value={l.startTime ?? ''} onChange={(v) => editSlot(i, { startTime: v || null })} />
@@ -785,6 +823,8 @@ const styles = StyleSheet.create({
   slots: { gap: 12 },
   slot: { borderTopWidth: 1, borderTopColor: colors.soft, paddingTop: 12, gap: 10 },
   slotTitle: { fontFamily: fonts.bold },
+  slotHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' },
+  reset: { alignSelf: 'flex-start' },
   dateInput: { borderBottomWidth: border, borderColor: colors.ink, fontFamily: fonts.regular, fontSize: 17, paddingVertical: 8, color: colors.ink, maxWidth: 240 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   link: { textDecorationLine: 'underline' },
