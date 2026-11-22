@@ -1,3 +1,4 @@
+import Feather from '@expo/vector-icons/Feather';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { DepartmentKey } from '@/constants/departments';
@@ -36,7 +37,14 @@ export function AgreementSummary({
   // Lukkede aftaler fylder kun én linje
   if (closed) {
     return (
-      <Pressable onPress={onOpen} style={({ hovered }: { hovered?: boolean }) => [styles.closed, hovered && styles.closedHover]}>
+      <Pressable
+        onPress={onOpen}
+        style={({ hovered }: { hovered?: boolean }) => [
+          styles.closed,
+          { borderLeftColor: a.status === 'cancelled' ? colors.danger : colors.muted },
+          hovered && styles.closedHover,
+        ]}>
+        <Feather name={a.status === 'cancelled' ? 'slash' : 'x-circle'} size={14} color={a.status === 'cancelled' ? colors.danger : colors.muted} />
         <Text variant="label" style={styles.closedText} numberOfLines={1}>
           {agreementHeadline(a)} · {a.title}
         </Text>
@@ -141,7 +149,8 @@ const styles = StyleSheet.create({
     gap: 10,
     borderWidth: 1,
     borderColor: colors.soft,
-    borderStyle: 'dashed',
+    borderLeftWidth: 4,
+    backgroundColor: colors.card,
     paddingHorizontal: 12,
     paddingVertical: 8,
     width: '100%',
@@ -149,5 +158,5 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   closedHover: { borderColor: colors.ink },
-  closedText: { flexShrink: 1 },
+  closedText: { flexShrink: 1, flex: 1 },
 });

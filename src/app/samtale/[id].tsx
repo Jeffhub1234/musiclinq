@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AgreementForm, type AgreementDefaults } from '@/components/AgreementForm';
 import { AgreementSummary } from '@/components/AgreementSummary';
 import { Avatar } from '@/components/Avatar';
+import { ChatEvent } from '@/components/ChatEvent';
 import { Text } from '@/components/Text';
 import { ME_COLOR, OTHER_COLOR, WhoDot } from '@/components/WhoDot';
 import { departmentByKey } from '@/constants/departments';
@@ -272,32 +273,40 @@ export default function ConversationScreen() {
                     />
                   </View>
                 ) : (
-                  <View style={styles.systemRow}>
-                    <WhoDot mine={mine} />
-                    <Text variant="label" style={styles.systemLine}>
-                      {mine ? 'Du' : first} · {m.body} · {clock(m.created_at)}
-                    </Text>
-                  </View>
+                  <ChatEvent
+                    body={m.body}
+                    who={first}
+                    mine={mine}
+                    time={clock(m.created_at)}
+                    onPress={m.agreement_id ? () => router.push({ pathname: '/aftale/[id]', params: { id: m.agreement_id! } }) : undefined}
+                  />
                 )
               ) : m.kind === 'offer' ? (
                 <View style={[styles.offer, mine ? styles.right : styles.left]}>
-                  <View style={styles.sender}>
-                    <WhoDot mine={mine} />
-                    <Text variant="label" color={colors.ink}>
-                      {mine ? 'Dit tilbud' : `Tilbud fra ${first}`} · {clock(m.created_at)}
+                  <View style={[styles.offerTop, { backgroundColor: mine ? ME_COLOR : OTHER_COLOR }]}>
+                    <Text variant="label" color={mine ? colors.paper : colors.ink}>
+                      {mine ? 'Dit tilbud' : `Tilbud fra ${first}`}
+                    </Text>
+                    <Text variant="label" color={mine ? colors.paper : colors.ink}>
+                      {clock(m.created_at)}
                     </Text>
                   </View>
-                  <Text style={styles.offerPrice}>{kr.format(m.offer_price ?? 0)} kr.</Text>
-                  {m.body ? <Text style={styles.offerBody}>{m.body}</Text> : null}
-                  {!mine && conv.listing_owner_id === me ? (
-                    <Pressable
-                      onPress={() => setAgreementForm({ title: conv.listing_title ?? '', price: m.offer_price, mode: { kind: 'offer', offerId: m.id } })}
-                      style={styles.offerAction}>
-                      <Text variant="label" color={colors.ink}>
-                        Acceptér tilbuddet →
-                      </Text>
-                    </Pressable>
-                  ) : null}
+                  <View style={styles.offerInner}>
+                    <Text variant="label">Pris</Text>
+                    <Text style={styles.offerPrice}>{kr.format(m.offer_price ?? 0)} kr.</Text>
+                    {m.body ? <Text style={styles.offerBody}>{m.body}</Text> : null}
+                    {!mine && conv.listing_owner_id === me ? (
+                      <Pressable
+                        onPress={() => setAgreementForm({ title: conv.listing_title ?? '', price: m.offer_price, mode: { kind: 'offer', offerId: m.id } })}
+                        style={({ hovered }: { hovered?: boolean }) => [styles.offerAction, hovered && styles.offerActionHover]}>
+                        <Text style={styles.offerActionText}>Acceptér tilbuddet →</Text>
+                      </Pressable>
+                    ) : !mine ? (
+                      <Text variant="small">Svar i samtalen, eller lav en aftale med “+ Lav aftale”.</Text>
+                    ) : (
+                      <Text variant="small">Venter på, at {first} svarer.</Text>
+                    )}
+                  </View>
                 </View>
               ) : (
                 <View style={[styles.msgRow, mine ? styles.rowMine : styles.rowTheirs, groupStart && styles.groupStart]}>
@@ -456,13 +465,15 @@ const styles = StyleSheet.create({
   legend: { flexDirection: 'row', gap: 16, paddingVertical: 6 },
   col: col,
   whoMine: { justifyContent: 'flex-end' },
-  systemRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginVertical: 10, paddingHorizontal: 8 },
-  offer: { maxWidth: '85%', minWidth: 220, backgroundColor: colors.card, borderWidth: border, borderColor: colors.ink, padding: 12, gap: 4, marginTop: 12 },
+  offer: { maxWidth: '85%', minWidth: 260, backgroundColor: colors.card, borderWidth: border, borderColor: colors.ink, marginTop: 12 },
+  offerTop: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingHorizontal: 12, paddingVertical: 6, borderBottomWidth: border, borderBottomColor: colors.ink },
+  offerInner: { padding: 12, gap: 4 },
   offerPrice: { fontFamily: fonts.condensed, fontSize: 28, lineHeight: 30 },
   offerBody: { marginTop: 4 },
-  offerAction: { borderTopWidth: 1, borderTopColor: colors.ink, marginTop: 8, paddingTop: 8 },
+  offerAction: { backgroundColor: colors.ink, paddingVertical: 10, paddingHorizontal: 14, marginTop: 10, alignItems: 'center' },
+  offerActionHover: { backgroundColor: colors.green },
+  offerActionText: { fontFamily: fonts.condensedBold, fontSize: 16, textTransform: 'uppercase', color: colors.paper },
   agreementWrap: { marginVertical: 12 },
-  systemLine: { color: colors.muted, flexShrink: 1, textAlign: 'center' },
   agreeBtn: { borderWidth: border, borderColor: colors.ink, backgroundColor: colors.yellow, paddingHorizontal: 12, justifyContent: 'center', minHeight: 46 },
   agreeBtnOn: { backgroundColor: colors.card },
   error: { ...col, paddingBottom: 6 },
