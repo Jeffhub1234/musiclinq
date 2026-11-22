@@ -198,7 +198,7 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
             label={a.lesson_count > 1 ? 'Første lektion' : 'Dato'}
             value={a.date ? formatDateDa(a.date) + (a.start_time ? ' · ' + formatTimeRange(a.start_time, a.end_time) : '') : 'Ikke sat'}
           />
-          {a.lesson_count > 1 ? <Fact label="Lektioner" value={`${a.lesson_count} · ${a.schedule === 'custom' ? 'egne datoer' : 'hver uge'}`} /> : null}
+          {a.lesson_count > 1 ? <Fact label="Lektioner" value={lessonsText(a)} /> : null}
         </View>
         {notice ? (
           <View style={styles.notice}>
@@ -253,23 +253,28 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
                 <DoneRow mine={false} label={first} done={!!theirDone} />
               </View>
             ) : null}
-            <Text variant="small">
-              {!myDone && !theirDone
-                ? role === 'seller'
-                  ? `Når arbejdet er lavet, trykker I begge “Markér som udført”. Så kan ${first} anmelde dig – og anmeldelsen kommer på din profil.`
-                  : `Når arbejdet er lavet, trykker I begge “Markér som udført”. Så kan du anmelde ${first} og hjælpe andre med at vælge.`
-                : null}
-            </Text>
-            {!myDone && canMarkDone ? (
-              <View style={styles.actions}>
-                <Button title="Markér som udført" size="sm" onPress={() => run(() => markAgreementDone(a.id))} loading={busy} />
+            {!myDone ? (
+              <View style={styles.doneInfo}>
+                <Text style={styles.subTitle}>Når {a.lesson_count > 1 ? 'forløbet' : 'arbejdet'} er færdigt</Text>
+                <Text variant="small">
+                  {a.lesson_count > 1
+                    ? `I trykker begge “Markér som udført” én gang, når sidste lektion er overstået – ikke efter hver lektion.`
+                    : 'I trykker begge “Markér som udført”, når arbejdet er lavet.'}{' '}
+                  {role === 'seller'
+                    ? `Så kan ${first} anmelde dig, og anmeldelsen kommer på din profil.`
+                    : `Så kan du anmelde ${first} og hjælpe andre med at vælge.`}
+                </Text>
+                {canMarkDone ? (
+                  <View style={styles.actions}>
+                    <Button title="Markér som udført" size="sm" onPress={() => run(() => markAgreementDone(a.id))} loading={busy} />
+                  </View>
+                ) : last ? (
+                  <Text variant="small" color={colors.ink}>
+                    Knappen kommer frem {formatDateDa(last)}
+                    {a.lesson_count > 1 ? ', efter sidste lektion' : ''}.
+                  </Text>
+                ) : null}
               </View>
-            ) : null}
-            {!myDone && !canMarkDone && last ? (
-              <Text variant="small">
-                Du kan markere den som udført fra {formatDateDa(last)}
-                {a.lesson_count > 1 ? ' (efter sidste lektion)' : ''}.
-              </Text>
             ) : null}
             {theirDone && !myDone ? (
               <Text variant="small">Gør du ikke indsigelse, bliver aftalen automatisk gennemført 7 dage efter.</Text>
@@ -424,6 +429,11 @@ function Fact({ label, value }: { label: string; value: string }) {
   );
 }
 
+/** "2 lektioner · én om ugen" / "4 lektioner · egne datoer" */
+function lessonsText(x: Agreement): string {
+  return `${x.lesson_count} lektioner · ${x.schedule === 'custom' ? 'egne datoer' : 'én om ugen'}`;
+}
+
 /** Hvad er forskellen på den gamle og den nye aftale? */
 function changes(old: Agreement, next: Agreement): { label: string; before: string; after: string }[] {
   const price = (x: Agreement) =>
@@ -434,7 +444,7 @@ function changes(old: Agreement, next: Agreement): { label: string; before: stri
         : `${kr.format(x.price)} kr.`;
   const when = (x: Agreement) =>
     x.date ? formatDateDa(x.date) + (x.start_time ? ' · ' + formatTimeRange(x.start_time, x.end_time) : '') : 'ikke sat';
-  const lessons = (x: Agreement) => (x.lesson_count > 1 ? `${x.lesson_count} · ${x.schedule === 'custom' ? 'egne datoer' : 'hver uge'}` : '1');
+  const lessons = (x: Agreement) => (x.lesson_count > 1 ? lessonsText(x) : '1 lektion');
   const out: { label: string; before: string; after: string }[] = [];
   const add = (label: string, b: string, n: string) => {
     if (b !== n) out.push({ label, before: b, after: n });
@@ -472,6 +482,7 @@ const styles = StyleSheet.create({
   card: { borderWidth: border, borderColor: colors.ink, backgroundColor: colors.card, width: '100%', maxWidth: 460, alignSelf: 'center' },
   topLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   cardFull: { maxWidth: '100%', alignSelf: 'stretch' },
+  doneInfo: { gap: 6, borderTopWidth: 1, borderTopColor: colors.soft, paddingTop: 12 },
   manage: { gap: 8, borderTopWidth: 1, borderTopColor: colors.soft, paddingTop: 12 },
   pending: { gap: 4, borderLeftWidth: 4, borderLeftColor: colors.ink, backgroundColor: colors.paper, padding: 10 },
   change: { borderLeftWidth: 4, borderLeftColor: colors.ink, backgroundColor: colors.paper, padding: 10, gap: 4 },

@@ -88,7 +88,7 @@ export function AgreementSummary({
         <Text style={styles.title}>{a.title}</Text>
         <Text variant="small" color={colors.ink}>
           {when} · {price}
-          {a.lesson_count > 1 ? ` · ${a.lesson_count} lektioner` : ''}
+          {a.lesson_count > 1 ? ` · ${a.lesson_count} lektioner${a.schedule === 'custom' ? '' : ', én om ugen'}` : ''}
         </Text>
         {action ? (
           <View style={styles.action}>
