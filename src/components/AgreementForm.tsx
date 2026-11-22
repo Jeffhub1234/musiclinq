@@ -22,11 +22,9 @@ import { fetchMyBusy, fetchOtherBusyDates, myClashes, myDay, timesOverlap, type 
 import { addDaysIso, formatDateDa, todayIso } from '@/lib/dates';
 
 import {
-  defaultDeliveries,
   seriesWords,
   setAgreementExtras,
   type AgreementExtra,
-  type DeliveryDraft,
 } from '@/lib/agreementExtras';
 import type { Agreement } from '@/lib/types';
 
@@ -53,10 +51,8 @@ export type AgreementDefaults = {
   /** Egen dato og tid til hver lektion (i stedet for samme tid hver uge) */
   customLessons?: CustomLesson[] | null;
   description?: string;
-  /** Afdelingens felter, leveringer og tjekliste (migration 0031) */
+  /** Afdelingens felter (migration 0031) */
   extra?: AgreementExtra;
-  deliveries?: DeliveryDraft[];
-  checklist?: string[];
   /** Hvad formularen gør: nyt forslag, acceptér et tilbud eller foreslå en ændring */
   mode?:
     | { kind: 'new' }
@@ -214,10 +210,9 @@ export function AgreementForm({
   // 'weekly' = vælg første lektion, resten lægges automatisk uge for uge (kan rettes enkeltvis). 'manual' = vælg selv for hver lektion
   const [schedule, setSchedule] = useState<'weekly' | 'manual'>('weekly');
   const [extra, setExtra] = useState<AgreementExtra>(
-    () => defaults?.extra ?? (dept === 'produktion' ? { revisions: 2, paySplit: 'half' } : dept === 'band' && mode.kind === 'new' ? { trial: false } : {}),
+    () => defaults?.extra ?? {},
   );
   const setX = (patch: Partial<AgreementExtra>) => setExtra((e) => ({ ...e, ...patch }));
-  const [deliveries, setDeliveries] = useState<DeliveryDraft[]>(() => defaults?.deliveries ?? (dept === 'produktion' ? defaultDeliveries() : []));
   const [description, setDescription] = useState(defaults?.description ?? (mode.kind === 'counter' ? '' : (listing?.details ?? '')));
   const [warnings, setWarnings] = useState<string[]>([]);
   // Hvornår er jeg og den anden optaget? Vises, mens man vælger – før forslaget sendes
@@ -368,7 +363,7 @@ export function AgreementForm({
               : await proposeAgreement({ conversationId, role, ...fields });
       if (typeof newId === 'string' && dept) {
         // Afdelingens felter, leveringer og tjekliste (virker først, når migration 0031 er kørt)
-        await setAgreementExtras(newId, extra, deliveries, []).catch(() => {});
+        await setAgreementExtras(newId, extra, [], []).catch(() => {});
       }
       onDone(typeof newId === 'string' ? newId : undefined);
     } catch (e) {
@@ -423,7 +418,7 @@ export function AgreementForm({
               : await proposeAgreement({ conversationId, role, ...fields });
       if (typeof newId === 'string' && dept) {
         // Afdelingens felter, leveringer og tjekliste (virker først, når migration 0031 er kørt)
-        await setAgreementExtras(newId, extra, deliveries, []).catch(() => {});
+        await setAgreementExtras(newId, extra, [], []).catch(() => {});
       }
       onDone(typeof newId === 'string' ? newId : undefined);
     } catch (e) {
@@ -716,80 +711,14 @@ export function AgreementForm({
         </View>
       ) : null}
 
-      {/* ---------- Produktion: leveringer i stedet for datoer ---------- */}
+      {/* ---------- Produktion: skriv det, der passer til netop jeres opgave ---------- */}
       {dept === 'produktion' ? (
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Levering</Text>
-          {listing?.unit === 'song' || listing?.unit === 'beat' ? (
-            <View style={styles.field}>
-              <Text variant="label">Antal {listing.unit === 'beat' ? 'beats' : 'numre'}</Text>
-              <ChipRow>
-                {[1, 2, 3, 4, 5, 10].map((n) => (
-                  <Chip
-                    key={n}
-                    label={String(n)}
-                    selected={(extra.tracks ?? 1) === n}
-                    onPress={() => {
-                      setX({ tracks: n });
-                      if (!priceTouched && unitPrice != null) setPrice(String(unitPrice * n));
-                    }}
-                  />
-                ))}
-              </ChipRow>
-            </View>
-          ) : null}
-          <View style={styles.field}>
-            <Text variant="label">Leveringer</Text>
-            <Text variant="small">Hver levering kan markeres som leveret – med et link til filerne.</Text>
-            {deliveries.map((d, i) => (
-              <View key={i} style={styles.delivery}>
-                <View style={styles.flex}>
-                  <Input
-                    label={`Levering ${i + 1}`}
-                    value={d.label}
-                    onChangeText={(t) => setDeliveries((all) => all.map((x, j) => (j === i ? { ...x, label: t } : x)))}
-                  />
-                </View>
-                <DateField label="Deadline (valgfri)" value={d.due} optional onChange={(v) => setDeliveries((all) => all.map((x, j) => (j === i ? { ...x, due: v } : x)))} />
-                {deliveries.length > 1 ? (
-                  <Pressable onPress={() => setDeliveries((all) => all.filter((_, j) => j !== i))}>
-                    <Text variant="mono" style={styles.link}>
-                      Fjern
-                    </Text>
-                  </Pressable>
-                ) : null}
-              </View>
-            ))}
-            {deliveries.length < 8 ? (
-              <Pressable onPress={() => setDeliveries((all) => [...all, { label: all.length ? 'Rettelser' : 'Levering', due: '' }])}>
-                <Text variant="mono" style={styles.link}>
-                  + Tilføj levering
-                </Text>
-              </Pressable>
-            ) : null}
-          </View>
-          <View style={styles.field}>
-            <Text variant="label">Rettelser inkluderet</Text>
-            <ChipRow>
-              {[0, 1, 2, 3, -1].map((n) => (
-                <Chip key={n} label={n < 0 ? 'Ubegrænset' : String(n)} selected={extra.revisions === n} onPress={() => setX({ revisions: n })} />
-              ))}
-            </ChipRow>
-            <Text variant="small">Køberen beder om en rettelse på aftalen. I kan begge se, hvor mange der er brugt.</Text>
-          </View>
-          <View style={styles.field}>
-            <Text variant="label">Betaling</Text>
-            <SegmentedTabs
-              segments={[
-                { key: 'half', label: 'Halvdelen nu, resten ved levering' },
-                { key: 'full', label: 'Alt ved levering' },
-              ]}
-              value={extra.paySplit ?? 'full'}
-              onChange={(v) => setX({ paySplit: v })}
-              wrap
-            />
-          </View>
-          <Input label="Kreditering (valgfri)" value={extra.credit ?? ''} onChangeText={(t) => setX({ credit: t })} placeholder="Fx “Prod. by Jonathan Holm”" />
+          <Text style={styles.sectionTitle}>Om opgaven (alt er valgfrit)</Text>
+          <Input label="Hvad leveres" value={extra.deliverables ?? ''} onChangeText={(t) => setX({ deliverables: t })} multiline placeholder="Fx 4 sange mixet og mastret som WAV" />
+          <Input label="Rettelser" value={extra.revisionsText ?? ''} onChangeText={(t) => setX({ revisionsText: t })} placeholder="Fx 2 rettelser er med" />
+          <Input label="Betaling" value={extra.payText ?? ''} onChangeText={(t) => setX({ payText: t })} placeholder="Fx halvdelen nu, resten ved levering" />
+          <Input label="Kreditering" value={extra.credit ?? ''} onChangeText={(t) => setX({ credit: t })} placeholder="Fx “Prod. by Jonathan Holm”" />
         </View>
       ) : null}
 

@@ -104,7 +104,6 @@ export function continueSeries(ag: Agreement): AgreementDefaults {
     plan: ag.payment_plan,
     description: ag.description,
     extra: ag.extra,
-    checklist: ag.checklist?.map((c) => c.label),
     mode: { kind: 'new' },
   };
 }
@@ -123,8 +122,6 @@ export function fromAgreement(ag: Agreement, mode: NonNullable<AgreementDefaults
     customLessons: ag.lesson_count > 1 ? lessonSlots(ag).map((x) => ({ date: x.date, startTime: x.start?.slice(0, 5) ?? null, endTime: x.end?.slice(0, 5) ?? null })) : null,
     description: ag.description,
     extra: ag.extra,
-    deliveries: ag.deliveries?.map((d) => ({ label: d.label, due: d.due ?? '' })),
-    checklist: ag.checklist?.map((c) => c.label),
     mode,
   };
 }

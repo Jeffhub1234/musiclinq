@@ -212,20 +212,6 @@ export default function ConversationScreen() {
         </Pressable>
       ) : null}
 
-      {/* Forklaring på farverne i samtalen */}
-      <View style={styles.legendBar}>
-        <View style={[styles.col, styles.legend]}>
-          <View style={styles.sender}>
-            <WhoDot mine />
-            <Text variant="label">Dig</Text>
-          </View>
-          <View style={styles.sender}>
-            <WhoDot mine={false} />
-            <Text variant="label">{first}</Text>
-          </View>
-        </View>
-      </View>
-
       <ScrollView
         ref={scroll}
         style={[styles.flex, styles.bg]}
@@ -465,9 +451,6 @@ const styles = StyleSheet.create({
   left: { alignSelf: 'flex-start' },
   right: { alignSelf: 'flex-end' },
   sender: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  legendBar: { backgroundColor: colors.paper, borderBottomWidth: 1, borderBottomColor: colors.soft },
-  legend: { flexDirection: 'row', gap: 16, paddingVertical: 6 },
-  col: col,
   whoMine: { justifyContent: 'flex-end' },
   offer: { maxWidth: '85%', minWidth: 260, backgroundColor: colors.card, borderWidth: border, borderColor: colors.ink, marginTop: 12 },
   offerTop: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingHorizontal: 12, paddingVertical: 6, borderBottomWidth: border, borderBottomColor: colors.ink },

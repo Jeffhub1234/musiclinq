@@ -18,7 +18,11 @@ export type AgreementExtra = {
   wishes?: string;
   contact?: string;
   dress?: string;
-  // Produktion
+  // Produktion – fri tekst
+  deliverables?: string;
+  revisionsText?: string;
+  payText?: string;
+  // Produktion – fra ældre aftaler
   tracks?: number;
   /** Antal rettelser inkluderet – null/undefined = ikke aftalt, -1 = ubegrænset */
   revisions?: number;
@@ -51,12 +55,6 @@ export const setAgreementExtras = (id: string, extra: AgreementExtra, deliveries
 export const markDelivered = (id: string, link: string) => rpc('mark_delivered', { delivery: id, link });
 export const requestRevision = (id: string, note: string) => rpc('request_revision', { agreement: id, note });
 
-/** Leveringer, der passer til produktion */
-export const defaultDeliveries = (): DeliveryDraft[] => [
-  { label: 'Første udkast', due: '' },
-  { label: 'Endelig levering', due: '' },
-];
-
 /** Ord for én enhed i et forløb: lektion i undervisning, øvegang i band */
 export function seriesWords(dept: DepartmentKey | null | undefined) {
   return dept === 'band'
@@ -84,7 +82,10 @@ export function extraFacts(dept: DepartmentKey | null | undefined, x: AgreementE
     add('Kontakt på dagen', x.contact);
     add('Påklædning', x.dress);
   }
-  if (dept === 'produktion' || x.tracks || x.revisions != null) {
+  if (dept === 'produktion' || x.tracks || x.revisions != null || x.deliverables) {
+    add('Leveres', x.deliverables);
+    add('Rettelser', x.revisionsText);
+    add('Betaling', x.payText);
     add('Antal', x.tracks && x.tracks > 1 ? `${x.tracks} numre` : '');
     add('Rettelser', x.revisions == null ? '' : x.revisions < 0 ? 'Ubegrænset' : x.revisions === 0 ? 'Ingen inkluderet' : `${x.revisions} inkluderet`);
     add('Betaling', x.paySplit === 'half' ? 'Halvdelen nu, resten ved levering' : x.paySplit === 'full' ? 'Alt ved levering' : '');
