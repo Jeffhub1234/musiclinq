@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Linking, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
@@ -35,6 +35,15 @@ export default function PublicProfileScreen() {
   const [listings, setListings] = useState<FeedListing[]>([]);
   const [reviews, setReviews] = useState<PublicReview[]>([]);
   const [trust, setTrust] = useState<Trust | null>(null);
+  // Vis kun opslag fra én afdeling (fra knappen på afdelingskortet)
+  const [deptFilter, setDeptFilter] = useState<string | null>(null);
+  function showDept(key: string) {
+    setDeptFilter(key);
+    // På web: rul ned til opslagene
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      setTimeout(() => document.getElementById('profil-opslag')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+    }
+  }
   const [allReviews, setAllReviews] = useState(false);
   const [contacting, setContacting] = useState(false);
 
@@ -149,9 +158,20 @@ export default function PublicProfileScreen() {
                             </View>
                           ))}
                         </View>
-                        <Text variant="label" color={colors.soft} style={styles.deptWhy}>
-                          {why}
-                        </Text>
+                        <Pressable
+                          onPress={() => open && showDept(s.department)}
+                          disabled={!open}
+                          style={({ hovered }: { hovered?: boolean }) => [styles.deptWhy, styles.deptWhyRow, hovered && open > 0 && styles.deptWhyHover]}
+                          accessibilityRole="link">
+                          <Text variant="label" color={colors.soft}>
+                            {why}
+                          </Text>
+                          {open ? (
+                            <Text variant="label" color={colors.yellow}>
+                              Se opslag →
+                            </Text>
+                          ) : null}
+                        </Pressable>
                       </View>
                     );
                   })}
@@ -260,9 +280,20 @@ export default function PublicProfileScreen() {
         </Section>
 
         {/* Opslag */}
+        <View nativeID="profil-opslag" />
         <Section title="Opslag" count={listings.length} color={colors.green} action={own ? { label: 'Mine opslag', onPress: () => router.push('/profil/opslag') } : undefined}>
+          {deptFilter ? (
+            <View style={styles.filterRow}>
+              <Text variant="label">Viser kun {departmentByKey[deptFilter as keyof typeof departmentByKey]?.name.toLowerCase() ?? deptFilter}</Text>
+              <Pressable onPress={() => setDeptFilter(null)}>
+                <Text variant="mono" style={styles.filterClear}>
+                  Vis alle opslag
+                </Text>
+              </Pressable>
+            </View>
+          ) : null}
           {listings.length ? (
-            <ListingGrid listings={listings} />
+            <ListingGrid listings={deptFilter ? listings.filter((l) => l.department === deptFilter) : listings} />
           ) : (
             <Empty
               text={own ? 'Du har ingen aktive opslag.' : `${first} har ingen aktive opslag lige nu.`}
@@ -385,6 +416,10 @@ const styles = StyleSheet.create({
   deptCard: { width: 264, borderWidth: 1, borderColor: '#3a3833', borderTopWidth: 4, padding: 12, gap: 12 },
   deptCardFull: { width: '100%' },
   deptBadge: { paddingHorizontal: 8, paddingVertical: 3, alignSelf: 'flex-start' },
+  deptWhyRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  deptWhyHover: { opacity: 0.8 },
+  filterRow: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 12, flexWrap: 'wrap' },
+  filterClear: { textDecorationLine: 'underline' },
   deptWhy: { borderTopWidth: 1, borderTopColor: '#3a3833', paddingTop: 8 },
   deptNums: { flexDirection: 'row' },
   deptNum: { flex: 1 },
