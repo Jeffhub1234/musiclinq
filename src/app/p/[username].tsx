@@ -43,12 +43,18 @@ export default function PublicProfileScreen() {
   const reviewsY = useRef(0);
   useEffect(() => {
     if (vis !== 'anmeldelser' || !trust) return;
-    const t = setTimeout(() => {
-      // Web: browseren ruller hele siden. App: rul rulleflade til den målte position
-      if (Platform.OS === 'web' && typeof document !== 'undefined') document.getElementById('profil-anmeldelser')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      else scrollRef.current?.scrollTo({ y: Math.max(0, bodyY.current + reviewsY.current - 12), animated: true });
-    }, 600);
-    return () => clearTimeout(t);
+    // Billeder og afspillere i porteføljen får først deres højde, når de er hentet – og skubber anmeldelserne ned.
+    // Derfor rulles der igen et par gange de første sekunder, så man ender det rigtige sted.
+    const go = (smooth: boolean) => {
+      // Web: browseren ruller hele siden. App: rul rullefladen til den målte position
+      if (Platform.OS === 'web' && typeof document !== 'undefined') {
+        document.getElementById('profil-anmeldelser')?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
+      } else {
+        scrollRef.current?.scrollTo({ y: Math.max(0, bodyY.current + reviewsY.current - 12), animated: smooth });
+      }
+    };
+    const timers = [setTimeout(() => go(true), 500), setTimeout(() => go(false), 1500), setTimeout(() => go(false), 2800)];
+    return () => timers.forEach(clearTimeout);
   }, [vis, trust]);
   function showDept(key: string) {
     setDeptFilter(key);
