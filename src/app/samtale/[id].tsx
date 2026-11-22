@@ -294,6 +294,7 @@ export default function ConversationScreen() {
                         reloadMessages();
                       }}
                       otherId={conv.other_id}
+                      department={listing?.department ?? null}
                       onBookMore={listing?.department === 'undervisning' ? (ag) => setAgreementForm(continueSeries(ag)) : undefined}
                       onCounter={(ag) =>
                         setAgreementForm({

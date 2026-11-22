@@ -1,4 +1,6 @@
 import { supabase } from './supabase';
+import type { DepartmentKey } from '@/constants/departments';
+
 import type { Agreement, AgreementStatus } from './types';
 
 export const agreementStatusLabel: Record<AgreementStatus, string> = {
@@ -56,6 +58,23 @@ export function agreementError(e: unknown): string {
   if (/[æøå]|aftale|anmeld|part|frist|samtale|tilbud|dato|lektion|forslag/i.test(msg)) return msg;
   if (msg.includes('duplicate key')) return 'Du har allerede anmeldt denne aftale.';
   return 'Det lykkedes ikke. Prøv igen.';
+}
+
+/** "Du underviser Jonathan" / "Jonathan spiller for dig" – hvem gør hvad, i afdelingens sprog */
+export function roleLine(role: 'seller' | 'buyer', otherFirst: string, dept?: DepartmentKey | null): string {
+  const o = otherFirst;
+  switch (dept) {
+    case 'undervisning':
+      return role === 'seller' ? `Du underviser ${o}` : `${o} underviser dig`;
+    case 'livemusik':
+      return role === 'seller' ? `Du spiller for ${o}` : `${o} spiller for dig`;
+    case 'produktion':
+      return role === 'seller' ? `Du laver det for ${o}` : `${o} laver det for dig`;
+    case 'band':
+      return role === 'seller' ? `Du spiller med ${o}` : `${o} spiller med jer`;
+    default:
+      return role === 'seller' ? `Du udfører for ${o}` : `${o} udfører for dig`;
+  }
 }
 
 export function myRole(a: Agreement, me: string): 'buyer' | 'seller' {

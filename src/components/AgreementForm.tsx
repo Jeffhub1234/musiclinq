@@ -3,7 +3,7 @@ import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import type { DepartmentKey, PriceUnit } from '@/constants/departments';
 import { border, colors, fonts } from '@/constants/theme';
-import { acceptOffer, agreementError, counterAgreement, proposeAgreement, type CustomLesson, type PaymentPlan } from '@/lib/agreements';
+import { acceptOffer, agreementError, counterAgreement, proposeAgreement, roleLine, type CustomLesson, type PaymentPlan } from '@/lib/agreements';
 import { fetchMyBusy, fetchOtherBusyDates, myClashes, myDay, timesOverlap, type Busy } from '@/lib/busy';
 import { addDaysIso, formatDateDa, todayIso } from '@/lib/dates';
 
@@ -334,7 +334,7 @@ export function AgreementForm({
 
       {/* Rollen følger af opslaget – kun i samtaler uden opslag skal man vælge */}
       {listing ? (
-        <Text variant="label">{listing.myRole === 'seller' ? 'Du udfører opgaven' : 'Du køber opgaven'}</Text>
+        <Text variant="label">{roleLine(listing.myRole, otherFirst, listing.department)}</Text>
       ) : (
         <SegmentedTabs
           segments={[

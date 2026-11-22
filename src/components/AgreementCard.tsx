@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import type { DepartmentKey } from '@/constants/departments';
 import { border, colors, fonts } from '@/constants/theme';
 import {
   formatTimeRange,
@@ -12,6 +13,7 @@ import {
   lessonSlots,
   markAgreementDone,
   myRole,
+  roleLine,
   respondAgreement,
   submitReview,
 } from '@/lib/agreements';
@@ -44,10 +46,12 @@ type Props = {
   /** Mit søger-opslag, der kan markeres som fundet, når aftalen er gennemført */
   listingToClose?: { id: string } | null;
   otherId?: string | null;
+  /** Opslagets afdeling – til "Jonathan underviser dig" */
+  department?: DepartmentKey | null;
 };
 
 // Aftalen som kort i samtalen – med de knapper, der giver mening for status og min rolle
-export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged, onCounter, onBookMore, reviewedBefore, listingToClose, otherId }: Props) {
+export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged, onCounter, onBookMore, reviewedBefore, listingToClose, otherId, department }: Props) {
   const [warnAccept, setWarnAccept] = useState<string[] | null>(null);
   const [cancelDate, setCancelDate] = useState<string | null>(null);
   const [closed, setClosed] = useState(false);
@@ -139,7 +143,7 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
           </Text>
         </View>
         <Text variant="label" color={toneText}>
-          {role === 'seller' ? 'Du udfører' : 'Du køber'}
+          {roleLine(role, first, department)}
         </Text>
       </View>
 

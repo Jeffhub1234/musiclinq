@@ -9,7 +9,7 @@ import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { departmentByKey } from '@/constants/departments';
 import { border, colors, fonts } from '@/constants/theme';
-import { agreementStatusLabel, formatTimeRange, hhmm } from '@/lib/agreements';
+import { agreementStatusLabel, formatTimeRange, hhmm, roleLine } from '@/lib/agreements';
 import { useSession } from '@/lib/auth';
 import { isoDate, monthNames } from '@/lib/dates';
 import { supabase } from '@/lib/supabase';
@@ -295,7 +295,7 @@ export default function ScheduleScreen() {
                       <View style={styles.flex}>
                         <Text style={styles.agendaTitle}>{r.title}</Text>
                         <Text variant="small">
-                          {r.my_role === 'seller' ? 'Du udfører for' : 'Du køber af'} {r.other_name}
+                          {roleLine(r.my_role, r.other_name.split(' ')[0] ?? r.other_name, r.department)}
                           {r.status === 'proposed' ? ' · afventer svar' : ''}
                         </Text>
                       </View>

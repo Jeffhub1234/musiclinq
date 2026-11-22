@@ -6,14 +6,19 @@ import { PageHead } from '@/components/PageHead';
 import { Screen } from '@/components/Screen';
 import { SegmentedTabs } from '@/components/SegmentedTabs';
 import { Text } from '@/components/Text';
+import type { DepartmentKey } from '@/constants/departments';
 import { border, colors, fonts, narrowWidth, pagePadding } from '@/constants/theme';
-import { agreementStatusLabel } from '@/lib/agreements';
+import { agreementStatusLabel, roleLine } from '@/lib/agreements';
 import { useSession } from '@/lib/auth';
 import { formatDateDa } from '@/lib/dates';
 import { supabase } from '@/lib/supabase';
 import type { Agreement } from '@/lib/types';
 
-type Row = Agreement & { buyer: { name: string } | null; seller: { name: string } | null };
+type Row = Agreement & {
+  buyer: { name: string } | null;
+  seller: { name: string } | null;
+  listing: { department: DepartmentKey } | null;
+};
 type Filter = 'aktive' | 'afsluttede';
 
 const kr = new Intl.NumberFormat('da-DK', { maximumFractionDigits: 0 });
@@ -31,7 +36,7 @@ export default function AgreementsScreen() {
       let active = true;
       supabase
         .from('agreements')
-        .select('*, buyer:profiles!agreements_buyer_id_fkey(name), seller:profiles!agreements_seller_id_fkey(name)')
+        .select('*, buyer:profiles!agreements_buyer_id_fkey(name), seller:profiles!agreements_seller_id_fkey(name), listing:listings(department)')
         .order('updated_at', { ascending: false })
         .then(({ data }) => {
           if (active) setRows((data as Row[]) ?? []);
@@ -66,7 +71,7 @@ export default function AgreementsScreen() {
       <View style={styles.list}>
         {shown.map((a) => {
           const iSell = a.seller_id === me;
-          const other = iSell ? a.buyer?.name : a.seller?.name;
+          const other = (iSell ? a.buyer?.name : a.seller?.name) ?? 'Slettet bruger';
           return (
             <Pressable
               key={a.id}
@@ -74,7 +79,7 @@ export default function AgreementsScreen() {
               style={({ hovered }: { hovered?: boolean }) => [styles.row, hovered && styles.rowHover]}>
               <View style={styles.flex}>
                 <Text variant="label">
-                  {agreementStatusLabel[a.status]} · {iSell ? `Du udfører for ${other}` : `Du køber af ${other}`}
+                  {agreementStatusLabel[a.status]} · {roleLine(iSell ? 'seller' : 'buyer', other.split(' ')[0] ?? other, a.listing?.department)}
                 </Text>
                 <Text style={styles.title}>{a.title}</Text>
                 <Text variant="small">
