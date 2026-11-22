@@ -175,6 +175,7 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
         {/* Afventer svar */}
         {a.status === 'proposed' && !proposedByMe ? (
           <>
+            <Turn mine text={`Din tur – ${first} venter på dit svar`} />
             {warnAccept?.length ? (
               <View style={styles.warn}>
                 <Text style={styles.subTitle}>Er du sikker?</Text>
@@ -192,14 +193,18 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
             </View>
           </>
         ) : null}
-        {a.status === 'proposed' && proposedByMe ? <Text variant="small">Venter på, at {first} svarer.</Text> : null}
+        {a.status === 'proposed' && proposedByMe ? <Turn mine={false} text={`${/[sxz]$/i.test(first) ? first + '’' : first + 's'} tur – venter på svar`} /> : null}
 
         {/* Aftalt: markér udført */}
         {a.status === 'accepted' ? (
           <>
+            {canMarkDone || myDone || theirDone ? (
+              <View style={styles.doneBox}>
+                <DoneRow mine label="Dig" done={!!myDone} />
+                <DoneRow mine={false} label={first} done={!!theirDone} />
+              </View>
+            ) : null}
             <Text variant="small">
-              {myDone && !theirDone ? `Du har markeret den som udført. Venter på ${first}.` : null}
-              {!myDone && theirDone ? `${first} har markeret den som udført.` : null}
               {!myDone && !theirDone
                 ? role === 'seller'
                   ? `Når arbejdet er lavet, trykker I begge “Markér som udført”. Så kan ${first} anmelde dig – og anmeldelsen kommer på din profil.`
@@ -346,9 +351,34 @@ function Fact({ label, value }: { label: string; value: string }) {
   );
 }
 
+// "Din tur" / "Jonathans tur" med farven på den, der skal handle
+function Turn({ mine, text }: { mine: boolean; text: string }) {
+  return (
+    <View style={styles.turn}>
+      <WhoDot mine={mine} />
+      <Text style={styles.turnText}>{text}</Text>
+    </View>
+  );
+}
+
+// Én linje pr. person: har de markeret aftalen som udført?
+function DoneRow({ mine, label, done }: { mine: boolean; label: string; done: boolean }) {
+  return (
+    <View style={styles.turn}>
+      <WhoDot mine={mine} />
+      <Text variant="small" color={colors.ink}>
+        {label}: {done ? '✓ markeret som udført' : 'ikke markeret endnu'}
+      </Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   card: { borderWidth: border, borderColor: colors.ink, backgroundColor: colors.card, width: '100%', maxWidth: 460, alignSelf: 'center' },
   topLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  turn: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  turnText: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 20 },
+  doneBox: { gap: 4, borderWidth: 1, borderColor: colors.soft, backgroundColor: colors.paper, padding: 10 },
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 8, borderBottomWidth: border, borderBottomColor: colors.ink },
   body: { padding: 14, gap: 10 },
   title: { fontFamily: fonts.condensed, fontSize: 22, lineHeight: 24 },

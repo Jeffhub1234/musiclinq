@@ -8,7 +8,7 @@ import { AgreementCard } from '@/components/AgreementCard';
 import { AgreementForm, type AgreementDefaults, type ListingContext } from '@/components/AgreementForm';
 import { Avatar } from '@/components/Avatar';
 import { Text } from '@/components/Text';
-import { WhoDot } from '@/components/WhoDot';
+import { ME_COLOR, OTHER_COLOR, WhoDot } from '@/components/WhoDot';
 import { departmentByKey } from '@/constants/departments';
 import { border, colors, fonts, pagePadding } from '@/constants/theme';
 import { useSession } from '@/lib/auth';
@@ -206,9 +206,12 @@ export default function ConversationScreen() {
             onPress={() => router.push({ pathname: '/p/[username]', params: { username: conv.other_username! } })}>
             <Avatar name={conv.other_name} url={conv.other_avatar_url} size={38} />
             <View style={styles.flexShrink}>
-              <Text style={styles.whoName} numberOfLines={1}>
-                {conv.other_name}
-              </Text>
+              <View style={styles.sender}>
+                <WhoDot mine={false} light />
+                <Text style={styles.whoName} numberOfLines={1}>
+                  {conv.other_name}
+                </Text>
+              </View>
               {conv.other_username ? (
                 <Text variant="label" color={colors.soft}>
                   Se profil →
@@ -489,8 +492,8 @@ const styles = StyleSheet.create({
   bubbleCol: { maxWidth: '78%', gap: 3 },
   bubble: { paddingVertical: 10, paddingHorizontal: 14, borderWidth: border },
   bubbleText: { fontSize: 16, lineHeight: 22 },
-  mine: { backgroundColor: colors.ink, borderColor: colors.ink },
-  theirs: { backgroundColor: colors.card, borderColor: colors.ink },
+  mine: { backgroundColor: colors.ink, borderColor: colors.ink, borderRightWidth: 5, borderRightColor: ME_COLOR },
+  theirs: { backgroundColor: colors.card, borderColor: colors.ink, borderLeftWidth: 5, borderLeftColor: OTHER_COLOR },
   time: { color: colors.muted, fontSize: 11 },
   left: { alignSelf: 'flex-start' },
   right: { alignSelf: 'flex-end' },

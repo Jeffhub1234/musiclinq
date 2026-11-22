@@ -6,6 +6,7 @@ import { Avatar } from '@/components/Avatar';
 import { LoginPrompt } from '@/components/LoginPrompt';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
+import { OTHER_COLOR, WhoDot } from '@/components/WhoDot';
 import { border, colors, fonts, narrowWidth, pagePadding } from '@/constants/theme';
 import { useSession } from '@/lib/auth';
 import { formatClock } from '@/lib/messages';
@@ -100,10 +101,14 @@ export default function MessagesScreen() {
                     {c.listing_title}
                   </Text>
                 ) : null}
-                <Text variant="small" numberOfLines={1} style={c.unread && styles.unreadText}>
-                  {c.last_sender_id === userId ? 'Dig: ' : ''}
-                  {c.last_message_preview}
-                </Text>
+                {/* Blå = du skrev sidst, gul = den anden skrev sidst (måske skal du svare) */}
+                <View style={styles.preview}>
+                  {c.last_sender_id ? <WhoDot mine={c.last_sender_id === userId} /> : null}
+                  <Text variant="small" numberOfLines={1} style={[styles.previewText, c.unread && styles.unreadText]}>
+                    {c.last_sender_id === userId ? 'Dig: ' : ''}
+                    {c.last_message_preview}
+                  </Text>
+                </View>
               </View>
               {c.unread ? <View style={styles.dot} /> : null}
             </Pressable>
@@ -128,5 +133,7 @@ const styles = StyleSheet.create({
   bold: { fontFamily: fonts.bold },
   time: { color: colors.muted, fontSize: 12 },
   unreadText: { color: colors.ink, fontFamily: fonts.semibold },
-  dot: { width: 10, height: 10, backgroundColor: colors.accent },
+  dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: OTHER_COLOR, borderWidth: 1, borderColor: colors.ink },
+  preview: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  previewText: { flexShrink: 1 },
 });
