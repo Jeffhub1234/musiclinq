@@ -4,7 +4,7 @@ import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import type { DepartmentKey, PriceUnit } from '@/constants/departments';
 import { border, colors, fonts } from '@/constants/theme';
 import { acceptOffer, agreementError, counterAgreement, proposeAgreement, type CustomLesson, type PaymentPlan } from '@/lib/agreements';
-import { fetchMyBusy, fetchOtherBusyDates, myClashes, otherHeadsUp, type Busy } from '@/lib/busy';
+import { fetchMyBusy, fetchOtherBusyDates, myClashes, myDay, otherHeadsUp, timesOverlap, type Busy } from '@/lib/busy';
 import { addDaysIso, formatDateDa, todayIso } from '@/lib/dates';
 
 import { Button } from './Button';
@@ -149,15 +149,14 @@ export function AgreementForm({
   }, [otherId, ignoreId]);
   const marks = useMemo(
     () => [
-      { dates: otherDates, color: colors.yellow, label: `${otherFirst} har noget andet den dag – kan godt have tid` },
-      { dates: new Set(myBusy.map((b) => b.date)), color: colors.accent, label: 'Du har selv en aftale' },
+      { dates: otherDates, color: colors.yellow, label: `${otherFirst} har noget` },
+      { dates: new Set(myBusy.map((b) => b.date)), color: colors.accent, label: 'Du har en aftale' },
     ],
     [otherDates, myBusy, otherFirst],
   );
   // Mine egne aftaler kan jeg se tidspunkt på – den andens kun som "andre aftaler den dag"
   const notesFor = (d: string, s: string | null, e: string | null) => (isoRe.test(d) ? myClashes(d, s, e, myBusy) : []);
-  const headsUpFor = (dates: string[]) =>
-    dates.filter((d) => isoRe.test(d)).map((d) => otherHeadsUp(d, otherDates, otherFirst)).filter((x): x is string => !!x);
+  const headsUpFor = (dates: string[]) => otherHeadsUp(dates.filter((d) => isoRe.test(d)), otherDates, otherFirst);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -438,7 +437,7 @@ export function AgreementForm({
                 <TimeField label="Fra kl." value={l.startTime ?? ''} onChange={(v) => editSlot(i, { startTime: v || null })} />
                 <TimeField label="Til kl." value={l.endTime ?? ''} onChange={(v) => editSlot(i, { endTime: v || null })} />
               </View>
-              <Clashes notes={notesFor(l.date, l.startTime, l.endTime)} headsUp={headsUpFor([l.date])} />
+              <DayPlan date={l.date} start={l.startTime} end={l.endTime} mine={myBusy} headsUp={headsUpFor([l.date])} />
             </View>
           ))}
         </View>
@@ -461,7 +460,14 @@ export function AgreementForm({
         <TimeField label="Til kl." value={endTime} onChange={(v) => setTimes(startTime, v)} />
       </View>
       {overnight ? <Text variant="small">Slutter næste dag kl. {endTime}.</Text> : null}
-      <Clashes notes={weeklyNotes} headsUp={weeklyHeadsUp} />
+      <DayPlan
+        date={date}
+        start={startTime || null}
+        end={endTime || null}
+        mine={myBusy}
+        headsUp={weeklyHeadsUp}
+        later={weeklyDates.slice(1).flatMap((d) => notesFor(d, startTime || null, endTime || null))}
+      />
         </>
       )}
       <Input label="Detaljer (valgfri)" value={description} onChangeText={setDescription} multiline placeholder="Fx sted, hvad der er med i prisen, hvad I skal øve på." />
@@ -508,27 +514,64 @@ export function AgreementForm({
 }
 
 // Vises med det samme, når en valgt tid rammer en anden aftale
-// Mine egne sammenstød (rødt) og en blød besked om, at den anden har andre aftaler den dag (blåt)
-function Clashes({ notes, headsUp }: { notes: string[]; headsUp: string[] }) {
-  if (!notes.length && !headsUp.length) return null;
+// Min dag med tider (overlap markeret) + én kort linje om den anden – kun at hun/han har noget den dag
+function DayPlan({
+  date,
+  start,
+  end,
+  mine,
+  headsUp,
+  later = [],
+}: {
+  date: string;
+  start: string | null;
+  end: string | null;
+  mine: Busy[];
+  headsUp: string | null;
+  /** Sammenstød i senere lektioner (samme tid hver uge) */
+  later?: string[];
+}) {
+  const day = isoRe.test(date) ? myDay(date, mine) : [];
+  if (!day.length && !headsUp && !later.length) return null;
   return (
     <View style={styles.clashes}>
-      {notes.length ? (
+      {day.length ? (
+        <View style={styles.day}>
+          <Text variant="label">Din dag · {formatDateDa(date)}</Text>
+          {day.map((b, i) => {
+            const clash = timesOverlap(start, end, b.start, b.end);
+            return (
+              <View key={i} style={styles.dayRow}>
+                <Text variant="mono" style={styles.dayTime}>
+                  {b.start ? `${b.start.slice(0, 5)}${b.end ? `–${b.end.slice(0, 5)}` : ''}` : 'Hele dagen'}
+                </Text>
+                <Text variant="small" color={colors.ink} style={styles.flex}>
+                  {b.title}
+                </Text>
+                {clash && start ? (
+                  <Text variant="label" color={colors.danger}>
+                    Overlapper
+                  </Text>
+                ) : null}
+              </View>
+            );
+          })}
+        </View>
+      ) : null}
+      {later.length ? (
         <View style={styles.clash}>
-          {notes.map((n) => (
+          {later.map((n) => (
             <Text key={n} variant="small" color={colors.ink}>
               ⚠ {n}
             </Text>
           ))}
         </View>
       ) : null}
-      {headsUp.length ? (
+      {headsUp ? (
         <View style={[styles.clash, styles.headsUp]}>
-          {headsUp.map((n) => (
-            <Text key={n} variant="small" color={colors.ink}>
-              {n}
-            </Text>
-          ))}
+          <Text variant="small" color={colors.ink}>
+            {headsUp}
+          </Text>
         </View>
       ) : null}
     </View>
@@ -612,6 +655,10 @@ const styles = StyleSheet.create({
   warn: { backgroundColor: colors.yellow, borderWidth: border, borderColor: colors.ink, padding: 12, gap: 4 },
   warnTitle: { fontFamily: fonts.bold },
   clashes: { gap: 8 },
+  day: { borderWidth: 1, borderColor: colors.soft, backgroundColor: colors.paper, padding: 10, gap: 6 },
+  dayRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  dayTime: { width: 96, fontSize: 13 },
+  flex: { flex: 1 },
   headsUp: { borderLeftColor: colors.yellow },
   clash: { borderLeftWidth: 4, borderLeftColor: colors.danger, backgroundColor: colors.paper, paddingVertical: 8, paddingHorizontal: 10, gap: 4 },
 });

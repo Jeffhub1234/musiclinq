@@ -58,7 +58,15 @@ export function myClashes(date: string, start: string | null, end: string | null
     .map((b) => `Du har allerede “${b.title ?? 'en aftale'}” ${formatDateDa(date)}${range(b)}.`);
 }
 
-/** Blød besked: den anden har andre aftaler den dag – spørg, om tidspunktet passer */
-export function otherHeadsUp(date: string, otherDates: Set<string>, otherFirst: string): string | null {
-  return otherDates.has(date) ? `Bare så du ved det: ${otherFirst} har noget andet i kalenderen ${formatDateDa(date)}, men kan sagtens have tid. Spørg, hvis du er i tvivl.` : null;
+/** Kort, blød besked: den anden har noget andet de(n) dag(e) – kun datoer, aldrig tidspunkter */
+export function otherHeadsUp(dates: string[], otherDates: Set<string>, otherFirst: string): string | null {
+  const hit = dates.filter((d) => otherDates.has(d));
+  if (!hit.length) return null;
+  const when = dates.length === 1 ? 'den dag' : hit.map(formatDateDa).join(', ');
+  return `${otherFirst} har noget andet ${when} – spørg, om tiden passer.`;
+}
+
+/** Mine aftaler en given dag, sorteret efter tid */
+export function myDay(date: string, mine: Busy[]): Busy[] {
+  return mine.filter((x) => x.date === date).sort((a, b) => (a.start ?? '').localeCompare(b.start ?? ''));
 }
