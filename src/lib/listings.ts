@@ -12,6 +12,13 @@ export function categoriesText(l: { subcategory: string; subcategories?: string[
   return all.length > 1 ? `${all[0]} +${all.length - 1}` : (all[0] ?? '');
 }
 
+/** Band: "Fast medlem" / "Til et enkelt job" / "Fast eller enkelt job" */
+export const commitmentLabel: Record<'fast' | 'job' | 'begge', string> = {
+  fast: 'Fast medlem',
+  job: 'Til et enkelt job',
+  begge: 'Fast eller enkelt job',
+};
+
 export function formatPrice(
   l: Pick<Listing, 'type' | 'price' | 'price_unit' | 'price_from' | 'department'> & { lesson_minutes?: number | null; price_unit_label?: string | null },
 ): string {

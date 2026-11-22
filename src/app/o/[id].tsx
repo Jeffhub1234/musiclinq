@@ -18,7 +18,7 @@ import { colors, fonts } from '@/constants/theme';
 import { useSession } from '@/lib/auth';
 import { formatDateDa } from '@/lib/dates';
 import { useFavorites } from '@/lib/favorites';
-import { categoriesText, formatPlace, formatPrice, isExpired, statusLabel, timeAgo, typeLabel } from '@/lib/listings';
+import { categoriesText, commitmentLabel, formatPlace, formatPrice, isExpired, statusLabel, timeAgo, typeLabel } from '@/lib/listings';
 import { startConversation } from '@/lib/messages';
 import { logEvent } from '@/lib/events';
 import { supabase } from '@/lib/supabase';
@@ -215,6 +215,7 @@ export default function ListingScreen() {
             </View>
             <View style={styles.factsGrid}>
               <Fact label={listing.type === 'offer' ? 'Ydelse' : 'Søger'} value={categoriesText(listing, true)} />
+              {listing.department === 'band' && listing.commitment ? <Fact label="Fast eller job" value={commitmentLabel[listing.commitment]} /> : null}
               <Fact label={listing.type === 'offer' ? 'Pris' : 'Budget'} value={formatPrice(listing).replace(/^Budget: /, '')} />
               <Fact label="Hvor" value={formatPlace(listing)} />
               {listing.event_date ? <Fact label="Dato" value={formatDateDa(listing.event_date)} /> : null}

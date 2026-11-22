@@ -6,7 +6,7 @@ import { departmentByKey } from '@/constants/departments';
 import { border, colors, fonts } from '@/constants/theme';
 import { formatDateDa } from '@/lib/dates';
 import { useFavorites } from '@/lib/favorites';
-import { categoriesText, formatPlace, formatPrice, statusLabel, typeLabel } from '@/lib/listings';
+import { categoriesText, commitmentLabel, formatPlace, formatPrice, statusLabel, typeLabel } from '@/lib/listings';
 import type { FeedListing } from '@/lib/types';
 
 import { Avatar } from './Avatar';
@@ -42,6 +42,13 @@ export function ListingCard({ listing, showStatus }: { listing: FeedListing; sho
               {typeLabel[listing.type]}
             </Text>
           </View>
+          {listing.department === 'band' && listing.commitment ? (
+            <View style={[styles.pill, { backgroundColor: colors.ink }]}>
+              <Text variant="label" color={colors.paper}>
+                {commitmentLabel[listing.commitment]}
+              </Text>
+            </View>
+          ) : null}
           {showStatus && listing.status !== 'active' ? (
             <View style={[styles.pill, { backgroundColor: colors.yellow }]}>
               <Text variant="label" color={colors.ink}>

@@ -54,6 +54,8 @@ export function ListingForm({ existing, initialType, department: departmentProp 
   const [images, setImages] = useState<string[]>(existing?.images ?? []);
   const [priceUnit, setPriceUnit] = useState<PriceUnit | null>(existing?.price_unit ?? null);
   const [unitLabel, setUnitLabel] = useState(existing?.price_unit_label ?? '');
+  // Band: fast medlem, enkelt job (vikar) eller begge dele
+  const [commitment, setCommitment] = useState<'fast' | 'job' | 'begge'>(existing?.commitment ?? 'begge');
   const [price, setPrice] = useState(existing?.price != null ? String(existing.price) : '');
   const [negotiable, setNegotiable] = useState(existing ? existing.price === null && existing.price_unit !== 'none' : false);
   const [priceFrom, setPriceFrom] = useState(existing?.price_from ?? false);
@@ -149,6 +151,7 @@ export function ListingForm({ existing, initialType, department: departmentProp 
       department: dept.key,
       subcategory,
       subcategories,
+      commitment: department === 'band' ? commitment : null,
       title: title.trim(),
       description: description.trim(),
       genres,
@@ -239,6 +242,33 @@ export function ListingForm({ existing, initialType, department: departmentProp 
         </Text>
         {fieldError('category')}
       </Step>
+
+      {/* Band: er det fast, eller bare til et enkelt job? */}
+      {isBand ? (
+        <Step n={next()} title={type === 'offer' ? 'Hvad er du åben for?' : 'Fast eller til et enkelt job?'} color={color}>
+          <SegmentedTabs
+            segments={[
+              { key: 'fast', label: 'Fast medlem' },
+              { key: 'job', label: 'Til et enkelt job' },
+              { key: 'begge', label: 'Begge dele' },
+            ]}
+            value={commitment}
+            onChange={setCommitment}
+            wrap
+          />
+          <Text variant="small">
+            {commitment === 'job'
+              ? type === 'offer'
+                ? 'Du kan hyres til enkelte koncerter, bryllupper eller indspilninger.'
+                : 'Fx en vikar til én koncert, et bryllup eller en indspilning.'
+              : commitment === 'fast'
+                ? type === 'offer'
+                  ? 'Du leder efter et band at være fast med i.'
+                  : 'I leder efter et nyt medlem, der skal være med fast.'
+                : 'Både som fast medlem og til enkelte jobs.'}
+          </Text>
+        </Step>
+      ) : null}
 
       {/* Når man søger musik til et arrangement, er datoen det vigtigste – derfor tidligt */}
       {showDate ? (
