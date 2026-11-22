@@ -81,7 +81,7 @@ export function trustChecks(t: Trust): TrustCheck[] {
       title:
         t.portfolio_count > 0
           ? `${plural(t.portfolio_count, 'ting', 'ting')} i porteføljen${t.audio_count ? ` · ${plural(t.audio_count, 'lydklip', 'lydklip')}` : ''}`
-          : 'Ingen portefølje endnu',
+          : 'Ingen lydklip, billeder eller videoer i porteføljen',
       detail: 'Hør og se, hvad personen har lavet, før I skriver sammen.',
       fix: '/profil/portefolje',
       fixLabel: 'Tilføj lydklip, billeder eller links',
@@ -89,8 +89,11 @@ export function trustChecks(t: Trust): TrustCheck[] {
     {
       key: 'links',
       ok: t.link_count > 0,
-      title: t.link_count > 0 ? 'Links til Spotify, YouTube m.m.' : 'Ingen links til andre profiler',
-      detail: 'Musik og profiler andre steder, man kan tjekke.',
+      title:
+        t.link_count > 0
+          ? `${plural(t.link_count, 'link', 'links')} til fx Spotify, YouTube eller Instagram`
+          : 'Ingen links til Spotify, YouTube, Instagram e.l.',
+      detail: 'Musik og profiler andre steder, så man kan høre mere og se, at personen er ægte.',
       fix: '/profil/rediger',
       fixLabel: 'Tilføj links på din profil',
     },
