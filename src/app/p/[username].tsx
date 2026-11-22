@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Linking, Platform, Pressable, StyleSheet, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
@@ -37,11 +37,19 @@ export default function PublicProfileScreen() {
   const [trust, setTrust] = useState<Trust | null>(null);
   // Vis kun opslag fra én afdeling (fra knappen på afdelingskortet)
   const [deptFilter, setDeptFilter] = useState<string | null>(null);
+  // "Se anmeldelser" fra Min profil: rul ned til anmeldelserne, når alt er hentet og tegnet
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const bodyY = useRef(0);
+  const reviewsY = useRef(0);
   useEffect(() => {
-    if (vis !== 'anmeldelser' || !profile || Platform.OS !== 'web' || typeof document === 'undefined') return;
-    const t = setTimeout(() => document.getElementById('profil-anmeldelser')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 400);
+    if (vis !== 'anmeldelser' || !trust) return;
+    const t = setTimeout(() => {
+      // Web: browseren ruller hele siden. App: rul rulleflade til den målte position
+      if (Platform.OS === 'web' && typeof document !== 'undefined') document.getElementById('profil-anmeldelser')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      else scrollRef.current?.scrollTo({ y: Math.max(0, bodyY.current + reviewsY.current - 12), animated: true });
+    }, 600);
     return () => clearTimeout(t);
-  }, [vis, profile]);
+  }, [vis, trust]);
   function showDept(key: string) {
     setDeptFilter(key);
     // På web: rul ned til opslagene
@@ -57,7 +65,9 @@ export default function PublicProfileScreen() {
     (async () => {
       const { data: p } = await supabase
         .from('profiles')
-        .select('id, username, name, avatar_url, headline, bio, postal_code, city, region, genres, links, rating_avg, rating_count, hidden, created_at')
+        .select(
+          'id, username, name, avatar_url, headline, bio, postal_code, city, region, genres, links, rating_avg, rating_count, hidden, created_at',
+        )
         .eq('username', username)
         .maybeSingle();
       if (!active) return;
@@ -113,7 +123,7 @@ export default function PublicProfileScreen() {
   }
 
   return (
-    <Screen fullBleed>
+    <Screen fullBleed scrollRef={scrollRef}>
       <View style={styles.hero}>
         <Container>
           <View style={[styles.head, wide && styles.headWide]}>
@@ -135,7 +145,10 @@ export default function PublicProfileScreen() {
                 </View>
               ) : null}
               <View style={styles.statsRow}>
-                <Stat value={profile.rating_count > 0 ? `★ ${profile.rating_avg?.toFixed(1).replace('.', ',')}` : '★ –'} label={profile.rating_count === 1 ? '1 anmeldelse' : `${profile.rating_count} anmeldelser`} />
+                <Stat
+                  value={profile.rating_count > 0 ? `★ ${profile.rating_avg?.toFixed(1).replace('.', ',')}` : '★ –'}
+                  label={profile.rating_count === 1 ? '1 anmeldelse' : `${profile.rating_count} anmeldelser`}
+                />
                 <Stat value={String(items.length)} label="i porteføljen" />
                 <Stat value={String(listings.length)} label={listings.length === 1 ? 'aktivt opslag' : 'aktive opslag'} />
               </View>
@@ -146,11 +159,11 @@ export default function PublicProfileScreen() {
                     const dept = s.department === 'andet' ? null : departmentByKey[s.department];
                     const open = listings.filter((l) => l.department === s.department).length;
                     // Hvorfor afdelingen står her: aktive opslag og/eller aftaler
-                    const why = open
-                      ? `${open} ${open === 1 ? 'aktivt opslag' : 'aktive opslag'} her`
-                      : 'Ingen opslag lige nu';
+                    const why = open ? `${open} ${open === 1 ? 'aktivt opslag' : 'aktive opslag'} her` : 'Ingen opslag lige nu';
                     return (
-                      <View key={s.department} style={[styles.deptCard, !wide && styles.deptCardFull, { borderTopColor: dept?.color ?? colors.soft }]}>
+                      <View
+                        key={s.department}
+                        style={[styles.deptCard, !wide && styles.deptCardFull, { borderTopColor: dept?.color ?? colors.soft }]}>
                         <View style={[styles.deptBadge, { backgroundColor: dept?.color ?? colors.soft }]}>
                           <Text variant="label" color={colors.paper}>
                             {dept?.name ?? 'Andet'}
@@ -166,7 +179,11 @@ export default function PublicProfileScreen() {
                         <Pressable
                           onPress={() => open && showDept(s.department)}
                           disabled={!open}
-                          style={({ hovered }: { hovered?: boolean }) => [styles.deptWhy, styles.deptWhyRow, hovered && open > 0 && styles.deptWhyHover]}
+                          style={({ hovered }: { hovered?: boolean }) => [
+                            styles.deptWhy,
+                            styles.deptWhyRow,
+                            hovered && open > 0 && styles.deptWhyHover,
+                          ]}
                           accessibilityRole="link">
                           <Text variant="label" color={colors.soft}>
                             {why}
@@ -207,113 +224,135 @@ export default function PublicProfileScreen() {
         </Container>
       </View>
 
-      <Container>
-        {/* Beskrivelsen først – tryghed i siden (stor skærm) eller under (lille skærm) */}
-        <View style={[styles.intro, wide && styles.introWide]}>
-          <View style={styles.flex}>
-            {profile.bio ? <Text style={styles.bio}>{profile.bio}</Text> : null}
+      <View onLayout={(e) => (bodyY.current = e.nativeEvent.layout.y)}>
+        <Container>
+          {/* Beskrivelsen først – tryghed i siden (stor skærm) eller under (lille skærm) */}
+          <View style={[styles.intro, wide && styles.introWide]}>
+            <View style={styles.flex}>
+              {profile.bio ? <Text style={styles.bio}>{profile.bio}</Text> : null}
 
-        {profile.genres?.length ? (
-          <View style={styles.block}>
-            <Text variant="label" style={styles.blockLabel}>
-              Genrer
-            </Text>
-            <ChipRow>
-              {profile.genres.map((g) => (
-                <Chip key={g} label={g} />
-              ))}
-            </ChipRow>
-          </View>
-        ) : null}
+              {profile.genres?.length ? (
+                <View style={styles.block}>
+                  <Text variant="label" style={styles.blockLabel}>
+                    Genrer
+                  </Text>
+                  <ChipRow>
+                    {profile.genres.map((g) => (
+                      <Chip key={g} label={g} />
+                    ))}
+                  </ChipRow>
+                </View>
+              ) : null}
 
-        {links.length ? (
-          <View style={styles.block}>
-            <Text variant="label" style={styles.blockLabel}>
-              Find mig på
-            </Text>
-            <ChipRow>
-              {links.map((f) => (
-                <Chip key={f.key} label={`${f.label} ↗`} onPress={() => Linking.openURL(profile.links[f.key]!)} color={colors.accent} />
-              ))}
-            </ChipRow>
-          </View>
-        ) : null}
-          </View>
-          {trust ? (
-            <View style={[styles.trustSmall, wide && styles.trustSide]}>
-              <TrustPanel trust={trust} name={first} own={own} compact />
+              {links.length ? (
+                <View style={styles.block}>
+                  <Text variant="label" style={styles.blockLabel}>
+                    Find mig på
+                  </Text>
+                  <ChipRow>
+                    {links.map((f) => (
+                      <Chip key={f.key} label={`${f.label} ↗`} onPress={() => Linking.openURL(profile.links[f.key]!)} color={colors.accent} />
+                    ))}
+                  </ChipRow>
+                </View>
+              ) : null}
             </View>
-          ) : null}
-        </View>
-
-        {/* Portefølje */}
-        <Section title="Portefølje" count={items.length} color={colors.accent} action={own ? { label: 'Redigér portefølje', onPress: () => router.push('/profil/portefolje') } : undefined}>
-          {items.length ? (
-            <PortfolioList items={items} columns={wide ? 2 : 1} />
-          ) : (
-            <Empty
-              text={own ? 'Din portefølje er tom. Lydklip, billeder og links viser andre, hvad du kan.' : `${first} har ikke lagt noget i porteføljen endnu.`}
-              action={own ? { label: '+ Tilføj til portefølje', onPress: () => router.push('/profil/portefolje') } : undefined}
-            />
-          )}
-        </Section>
-
-        {/* Anmeldelser */}
-        <View nativeID="profil-anmeldelser" />
-        <Section title="Anmeldelser" count={profile.rating_count} color={colors.yellow} action={own ? { label: 'Mine aftaler', onPress: () => router.push('/profil/aftaler') } : undefined}>
-          {reviews.length ? (
-            <View style={[styles.reviews, wide && styles.reviewsWide]}>
-              <RatingSummary avg={profile.rating_avg ?? 0} count={profile.rating_count} reviews={reviews} />
-              <View style={styles.flex}>
-                <ReviewList reviews={shownReviews} />
-                {reviews.length > 3 ? (
-                  <Button
-                    title={allReviews ? 'Vis færre anmeldelser' : `Vis alle ${reviews.length} anmeldelser`}
-                    variant="ghost"
-                    size="sm"
-                    onPress={() => setAllReviews((v) => !v)}
-                    style={styles.more}
-                  />
-                ) : null}
+            {trust ? (
+              <View style={[styles.trustSmall, wide && styles.trustSide]}>
+                <TrustPanel trust={trust} name={first} own={own} compact />
               </View>
-            </View>
-          ) : (
-            <Empty
-              text={own ? 'Du har ingen anmeldelser endnu. De kommer, når du har gennemført aftaler her på Musiclinq.' : `${first} har ingen anmeldelser endnu.`}
-              action={own ? { label: 'Se mine aftaler', onPress: () => router.push('/profil/aftaler') } : undefined}
-            />
-          )}
-        </Section>
+            ) : null}
+          </View>
 
-        {/* Opslag */}
-        <View nativeID="profil-opslag" />
-        <Section title="Opslag" count={listings.length} color={colors.green} action={own ? { label: 'Mine opslag', onPress: () => router.push('/profil/opslag') } : undefined}>
-          {deptFilter ? (
-            <View style={styles.filterRow}>
-              <Text variant="label">Viser kun {departmentByKey[deptFilter as keyof typeof departmentByKey]?.name.toLowerCase() ?? deptFilter}</Text>
-              <Pressable onPress={() => setDeptFilter(null)}>
-                <Text variant="mono" style={styles.filterClear}>
-                  Vis alle opslag
-                </Text>
-              </Pressable>
+          {/* Portefølje */}
+          <Section
+            title="Portefølje"
+            count={items.length}
+            color={colors.accent}
+            action={own ? { label: 'Redigér portefølje', onPress: () => router.push('/profil/portefolje') } : undefined}>
+            {items.length ? (
+              <PortfolioList items={items} columns={wide ? 2 : 1} />
+            ) : (
+              <Empty
+                text={
+                  own
+                    ? 'Din portefølje er tom. Lydklip, billeder og links viser andre, hvad du kan.'
+                    : `${first} har ikke lagt noget i porteføljen endnu.`
+                }
+                action={own ? { label: '+ Tilføj til portefølje', onPress: () => router.push('/profil/portefolje') } : undefined}
+              />
+            )}
+          </Section>
+
+          {/* Anmeldelser */}
+          <View nativeID="profil-anmeldelser" onLayout={(e) => (reviewsY.current = e.nativeEvent.layout.y)} />
+          <Section
+            title="Anmeldelser"
+            count={profile.rating_count}
+            color={colors.yellow}
+            action={own ? { label: 'Mine aftaler', onPress: () => router.push('/profil/aftaler') } : undefined}>
+            {reviews.length ? (
+              <View style={[styles.reviews, wide && styles.reviewsWide]}>
+                <RatingSummary avg={profile.rating_avg ?? 0} count={profile.rating_count} reviews={reviews} />
+                <View style={styles.flex}>
+                  <ReviewList reviews={shownReviews} />
+                  {reviews.length > 3 ? (
+                    <Button
+                      title={allReviews ? 'Vis færre anmeldelser' : `Vis alle ${reviews.length} anmeldelser`}
+                      variant="ghost"
+                      size="sm"
+                      onPress={() => setAllReviews((v) => !v)}
+                      style={styles.more}
+                    />
+                  ) : null}
+                </View>
+              </View>
+            ) : (
+              <Empty
+                text={
+                  own
+                    ? 'Du har ingen anmeldelser endnu. De kommer, når du har gennemført aftaler her på Musiclinq.'
+                    : `${first} har ingen anmeldelser endnu.`
+                }
+                action={own ? { label: 'Se mine aftaler', onPress: () => router.push('/profil/aftaler') } : undefined}
+              />
+            )}
+          </Section>
+
+          {/* Opslag */}
+          <View nativeID="profil-opslag" />
+          <Section
+            title="Opslag"
+            count={listings.length}
+            color={colors.green}
+            action={own ? { label: 'Mine opslag', onPress: () => router.push('/profil/opslag') } : undefined}>
+            {deptFilter ? (
+              <View style={styles.filterRow}>
+                <Text variant="label">Viser kun {departmentByKey[deptFilter as keyof typeof departmentByKey]?.name.toLowerCase() ?? deptFilter}</Text>
+                <Pressable onPress={() => setDeptFilter(null)}>
+                  <Text variant="mono" style={styles.filterClear}>
+                    Vis alle opslag
+                  </Text>
+                </Pressable>
+              </View>
+            ) : null}
+            {listings.length ? (
+              <ListingGrid listings={deptFilter ? listings.filter((l) => l.department === deptFilter) : listings} />
+            ) : (
+              <Empty
+                text={own ? 'Du har ingen aktive opslag.' : `${first} har ingen aktive opslag lige nu.`}
+                action={own ? { label: '+ Opret et opslag', onPress: () => router.push('/profil/opslag/ny') } : undefined}
+              />
+            )}
+          </Section>
+
+          {!own ? (
+            <View style={styles.report}>
+              <ReportButton targetType="profile" targetId={profile.id} />
             </View>
           ) : null}
-          {listings.length ? (
-            <ListingGrid listings={deptFilter ? listings.filter((l) => l.department === deptFilter) : listings} />
-          ) : (
-            <Empty
-              text={own ? 'Du har ingen aktive opslag.' : `${first} har ingen aktive opslag lige nu.`}
-              action={own ? { label: '+ Opret et opslag', onPress: () => router.push('/profil/opslag/ny') } : undefined}
-            />
-          )}
-        </Section>
-
-        {!own ? (
-          <View style={styles.report}>
-            <ReportButton targetType="profile" targetId={profile.id} />
-          </View>
-        ) : null}
-      </Container>
+        </Container>
+      </View>
     </Screen>
   );
 }
@@ -442,7 +481,15 @@ const styles = StyleSheet.create({
   block: { marginTop: 20 },
   blockLabel: { marginBottom: 8 },
   section: { marginTop: 40 },
-  sectionHead: { flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: border, borderBottomColor: colors.ink, paddingBottom: 10, marginBottom: 18 },
+  sectionHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderBottomWidth: border,
+    borderBottomColor: colors.ink,
+    paddingBottom: 10,
+    marginBottom: 18,
+  },
   sectionMark: { width: 14, height: 14, borderWidth: border, borderColor: colors.ink },
   sectionTitle: { flexShrink: 1 },
   count: { backgroundColor: colors.ink, paddingHorizontal: 8, paddingVertical: 2 },

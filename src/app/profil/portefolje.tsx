@@ -141,9 +141,12 @@ export default function PortfolioScreen() {
         title="Min portefølje"
         right={
           profile?.username ? (
-            <Text variant="mono" style={styles.guideLink} onPress={() => router.push({ pathname: '/p/[username]', params: { username: profile.username! } })}>
-              Se min offentlige profil →
-            </Text>
+            <Button
+              title="Se min offentlige profil →"
+              size="sm"
+              variant="yellow"
+              onPress={() => router.push({ pathname: '/p/[username]', params: { username: profile.username! } })}
+            />
           ) : undefined
         }
       />

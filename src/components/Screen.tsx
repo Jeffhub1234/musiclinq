@@ -7,6 +7,7 @@ import {
   StyleSheet,
   useWindowDimensions,
   View,
+  type ScrollViewInstance,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
@@ -21,6 +22,8 @@ import { Text } from './Text';
 
 type Props = {
   children: React.ReactNode;
+  /** Til at rulle siden programmatisk (fx ned til anmeldelser) */
+  scrollRef?: React.Ref<ScrollViewInstance>;
   /** Mørk baggrund (blæk) i stedet for papir */
   dark?: boolean;
   /** Skjul den lille mørke topbjælke med logoet (bruges på telefonen) */
@@ -34,7 +37,7 @@ type Props = {
   flushFooter?: boolean;
 };
 
-export function Screen({ children, dark, noTopBar, fullBleed, contentStyle, centered, flushFooter }: Props) {
+export function Screen({ children, dark, noTopBar, fullBleed, contentStyle, centered, flushFooter, scrollRef }: Props) {
   const insets = useSafeAreaInsets();
   const segments = useSegments();
   const bg = dark ? colors.ink : colors.paper;
@@ -48,6 +51,7 @@ export function Screen({ children, dark, noTopBar, fullBleed, contentStyle, cent
       {Platform.OS !== 'web' && !noTopBar ? <TopBar inset={insets.top} showBack={!inTabs} /> : null}
       {Platform.OS === 'web' && !noTopBar && !inTabs ? <WebHeader /> : null}
       <ScrollView
+        ref={scrollRef}
         style={styles.flex}
         contentContainerStyle={[
           styles.scroll,
