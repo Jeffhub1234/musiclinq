@@ -13,6 +13,7 @@ import { DateField } from './DateField';
 import { Input } from './Input';
 import { SegmentedTabs } from './SegmentedTabs';
 import { Text } from './Text';
+import { ME_COLOR, OTHER_COLOR } from './WhoDot';
 
 const kr = new Intl.NumberFormat('da-DK', { maximumFractionDigits: 1 });
 
@@ -61,9 +62,9 @@ function durationHours(start: string, end: string): number {
 }
 
 const hourChips = [1, 2, 3, 4, 5, 6];
-/** Blå = mig, gul = den anden – i kalenderen og i boksen "Den dag" */
-const ME = colors.accent;
-const OTHER = colors.yellow;
+/** Blå = mig, gul = den anden – samme som i resten af samtalen */
+const ME = ME_COLOR;
+const OTHER = OTHER_COLOR;
 const isoRe = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Gør listen n lang: behold det, der står, og fyld op med "en uge efter den forrige" og samme tid */

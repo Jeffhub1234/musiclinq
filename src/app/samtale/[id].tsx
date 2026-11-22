@@ -8,6 +8,7 @@ import { AgreementCard } from '@/components/AgreementCard';
 import { AgreementForm, type AgreementDefaults, type ListingContext } from '@/components/AgreementForm';
 import { Avatar } from '@/components/Avatar';
 import { Text } from '@/components/Text';
+import { WhoDot } from '@/components/WhoDot';
 import { departmentByKey } from '@/constants/departments';
 import { border, colors, fonts, pagePadding } from '@/constants/theme';
 import { useSession } from '@/lib/auth';
@@ -314,15 +315,21 @@ export default function ConversationScreen() {
                     />
                   </View>
                 ) : (
-                  <Text variant="label" center style={styles.systemLine}>
-                    {mine ? 'Du' : first} · {m.body} · {clock(m.created_at)}
-                  </Text>
+                  <View style={styles.systemRow}>
+                    <WhoDot mine={mine} />
+                    <Text variant="label" style={styles.systemLine}>
+                      {mine ? 'Du' : first} · {m.body} · {clock(m.created_at)}
+                    </Text>
+                  </View>
                 )
               ) : m.kind === 'offer' ? (
                 <View style={[styles.offer, mine ? styles.right : styles.left]}>
-                  <Text variant="label" color={colors.ink}>
-                    {mine ? 'Dit tilbud' : `Tilbud fra ${first}`} · {clock(m.created_at)}
-                  </Text>
+                  <View style={styles.sender}>
+                    <WhoDot mine={mine} />
+                    <Text variant="label" color={colors.ink}>
+                      {mine ? 'Dit tilbud' : `Tilbud fra ${first}`} · {clock(m.created_at)}
+                    </Text>
+                  </View>
                   <Text style={styles.offerPrice}>{kr.format(m.offer_price ?? 0)} kr.</Text>
                   {m.body ? <Text style={styles.offerBody}>{m.body}</Text> : null}
                   {!mine && conv.listing_owner_id === me ? (
@@ -347,9 +354,12 @@ export default function ConversationScreen() {
                       </Text>
                     </View>
                     {groupEnd ? (
-                      <Text variant="mono" style={[styles.time, mine && styles.timeMine]}>
-                        {clock(m.created_at)}
-                      </Text>
+                      <View style={[styles.sender, mine && styles.whoMine]}>
+                        <WhoDot mine={mine} />
+                        <Text variant="mono" style={styles.time}>
+                          {clock(m.created_at)}
+                        </Text>
+                      </View>
                     ) : null}
                   </View>
                 </View>
@@ -482,15 +492,17 @@ const styles = StyleSheet.create({
   mine: { backgroundColor: colors.ink, borderColor: colors.ink },
   theirs: { backgroundColor: colors.card, borderColor: colors.ink },
   time: { color: colors.muted, fontSize: 11 },
-  timeMine: { textAlign: 'right' },
   left: { alignSelf: 'flex-start' },
   right: { alignSelf: 'flex-end' },
-  offer: { maxWidth: '85%', minWidth: 220, backgroundColor: colors.yellow, borderWidth: border, borderColor: colors.ink, padding: 12, gap: 4, marginTop: 12 },
+  sender: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  whoMine: { justifyContent: 'flex-end' },
+  systemRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginVertical: 10, paddingHorizontal: 8 },
+  offer: { maxWidth: '85%', minWidth: 220, backgroundColor: colors.card, borderWidth: border, borderColor: colors.ink, padding: 12, gap: 4, marginTop: 12 },
   offerPrice: { fontFamily: fonts.condensed, fontSize: 28, lineHeight: 30 },
   offerBody: { marginTop: 4 },
   offerAction: { borderTopWidth: 1, borderTopColor: colors.ink, marginTop: 8, paddingTop: 8 },
   agreementWrap: { marginVertical: 12 },
-  systemLine: { marginVertical: 10, color: colors.muted },
+  systemLine: { color: colors.muted, flexShrink: 1, textAlign: 'center' },
   agreeBtn: { borderWidth: border, borderColor: colors.ink, backgroundColor: colors.yellow, paddingHorizontal: 12, justifyContent: 'center', minHeight: 46 },
   agreeBtnOn: { backgroundColor: colors.card },
   error: { ...col, paddingBottom: 6 },

@@ -25,6 +25,7 @@ import { Button } from './Button';
 import { Input } from './Input';
 import { Stars } from './Stars';
 import { Text } from './Text';
+import { WhoDot } from './WhoDot';
 
 const kr = new Intl.NumberFormat('da-DK', { maximumFractionDigits: 0 });
 
@@ -123,15 +124,20 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
   }
 
   const tone =
-    a.status === 'completed' ? colors.green : a.status === 'accepted' ? colors.accent : a.status === 'proposed' ? colors.yellow : colors.soft;
+    a.status === 'completed' ? colors.green : a.status === 'accepted' ? colors.ink : colors.soft;
   const toneText = a.status === 'proposed' || a.status === 'declined' || a.status === 'cancelled' ? colors.ink : colors.paper;
+  const darkTop = toneText === colors.paper;
 
   return (
     <View style={styles.card}>
       <View style={[styles.top, { backgroundColor: tone }]}>
-        <Text variant="label" color={toneText}>
-          Aftale · {agreementStatusLabel[a.status]}
-        </Text>
+        <View style={styles.topLeft}>
+          {/* Hvem foreslog aftalen: blå = dig, gul = den anden */}
+          <WhoDot mine={proposedByMe} light={darkTop} />
+          <Text variant="label" color={toneText}>
+            Aftale · {agreementStatusLabel[a.status]}
+          </Text>
+        </View>
         <Text variant="label" color={toneText}>
           {role === 'seller' ? 'Du udfører' : 'Du køber'}
         </Text>
@@ -342,7 +348,8 @@ function Fact({ label, value }: { label: string; value: string }) {
 
 const styles = StyleSheet.create({
   card: { borderWidth: border, borderColor: colors.ink, backgroundColor: colors.card, width: '100%', maxWidth: 460, alignSelf: 'center' },
-  top: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 12, paddingVertical: 8, borderBottomWidth: border, borderBottomColor: colors.ink },
+  topLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 8, borderBottomWidth: border, borderBottomColor: colors.ink },
   body: { padding: 14, gap: 10 },
   title: { fontFamily: fonts.condensed, fontSize: 22, lineHeight: 24 },
   facts: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 24, rowGap: 10 },
