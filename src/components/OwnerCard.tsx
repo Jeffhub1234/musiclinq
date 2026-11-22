@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { border, colors, fonts } from '@/constants/theme';
 import { useSession } from '@/lib/auth';
@@ -83,28 +83,6 @@ export function OwnerCard({
           </View>
         )}
 
-        {extra?.bio ? (
-          <View style={styles.about}>
-            <Text variant="label">Om {first}</Text>
-            <Text numberOfLines={6} style={styles.bio}>
-              {extra.bio}
-            </Text>
-            {openProfile && extra.bio.length > 220 ? (
-              <Pressable onPress={openProfile}>
-                <Text variant="mono" style={styles.readMore}>
-                  Læs mere på profilen →
-                </Text>
-              </Pressable>
-            ) : null}
-          </View>
-        ) : extra && own ? (
-          <Pressable onPress={() => router.push('/profil/rediger')} style={styles.missing}>
-            <Text variant="small">Du har ingen beskrivelse på din profil. Den vises her på dine opslag.</Text>
-            <Text variant="mono" style={styles.readMore}>
-              Skriv en beskrivelse →
-            </Text>
-          </Pressable>
-        ) : null}
         {since && !trust ? <Text variant="mono" style={styles.since}>På Musiclinq siden {since}</Text> : null}
 
         {openProfile ? <Button title={`Se ${first}s profil`} variant="ghost" size="sm" full onPress={openProfile} /> : null}
@@ -123,9 +101,5 @@ const styles = StyleSheet.create({
   rating: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   ratingText: { fontFamily: fonts.bold, fontSize: 14 },
   trust: { borderTopWidth: 1, borderTopColor: colors.soft, paddingTop: 12 },
-  about: { gap: 6, borderTopWidth: 1, borderTopColor: colors.soft, paddingTop: 12 },
-  bio: { color: colors.ink, fontSize: 15, lineHeight: 22 },
-  readMore: { textDecorationLine: 'underline', color: colors.muted, fontSize: 12 },
-  missing: { gap: 6, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.muted, padding: 10 },
   since: { color: colors.muted, fontSize: 12 },
 });

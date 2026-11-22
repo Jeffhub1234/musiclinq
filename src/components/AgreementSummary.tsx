@@ -46,14 +46,12 @@ export function AgreementSummary({
   }
 
   const next = lessonSlots(a).find((s) => s.date >= today && !(a.cancelled_dates ?? []).includes(s.date));
-  const when = next
-    ? `${a.lesson_count > 1 ? 'Næste lektion: ' : ''}${formatDateDa(next.date)}${next.start ? ' · ' + formatTimeRange(next.start, next.end) : ''}`
-    : a.date
-      ? formatDateDa(a.date)
-      : 'Ingen dato';
+  const whenLabel = a.lesson_count > 1 ? (next ? 'Næste lektion' : 'Første lektion') : 'Dato';
+  const whenDate = next ? formatDateDa(next.date) : a.date ? formatDateDa(a.date) : 'Ikke sat';
+  const whenTime = next?.start ? formatTimeRange(next.start, next.end) : !next && a.start_time ? formatTimeRange(a.start_time, a.end_time) : '';
   const price =
     a.price == null
-      ? 'Pris aftales'
+      ? 'Aftales'
       : a.payment_plan === 'per_lesson' && a.lesson_count > 1
         ? `${kr.format(Math.round(a.price / a.lesson_count))} kr. pr. lektion`
         : `${kr.format(a.price)} kr.`;
@@ -86,10 +84,27 @@ export function AgreementSummary({
       </View>
       <View style={styles.body}>
         <Text style={styles.title}>{a.title}</Text>
-        <Text variant="small" color={colors.ink}>
-          {when} · {price}
-          {a.lesson_count > 1 ? ` · ${a.lesson_count} lektioner${a.schedule === 'custom' ? '' : ', én om ugen'}` : ''}
-        </Text>
+        {/* Tydelige felter i stedet for én lang linje */}
+        <View style={styles.facts}>
+          <View style={styles.fact}>
+            <Text variant="label">{whenLabel}</Text>
+            <Text style={styles.value}>{whenDate}</Text>
+            {whenTime ? <Text variant="small" color={colors.ink}>{whenTime}</Text> : null}
+          </View>
+          <View style={styles.fact}>
+            <Text variant="label">Pris</Text>
+            <Text style={styles.value}>{price}</Text>
+          </View>
+          {a.lesson_count > 1 ? (
+            <View style={styles.fact}>
+              <Text variant="label">Lektioner</Text>
+              <Text style={styles.value}>{a.lesson_count}</Text>
+              <Text variant="small" color={colors.ink}>
+                {a.schedule === 'custom' ? 'egne datoer' : 'én om ugen'}
+              </Text>
+            </View>
+          ) : null}
+        </View>
         {action ? (
           <View style={styles.action}>
             <WhoDot mine={action.mine} />
@@ -113,6 +128,9 @@ const styles = StyleSheet.create({
   doneDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#3fbf6a', borderWidth: 1, borderColor: colors.paper },
   body: { padding: 14, gap: 6 },
   title: { fontFamily: fonts.condensed, fontSize: 20, lineHeight: 24 },
+  facts: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 22, rowGap: 10, marginTop: 4 },
+  fact: { gap: 1, minWidth: 90 },
+  value: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 22, color: colors.ink },
   action: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
   actionText: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 20 },
   open: { alignSelf: 'flex-end', color: colors.ink, marginTop: 4 },

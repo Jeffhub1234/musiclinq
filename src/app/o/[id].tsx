@@ -255,6 +255,42 @@ export default function ListingScreen() {
             <Text style={styles.description}>{listing.description || 'Ingen beskrivelse.'}</Text>
           </View>
 
+          {/* Personen bag opslaget – med deres egen beskrivelse fra profilen */}
+          {ownerExtra?.bio || own ? (
+            <View style={styles.section}>
+              <Text variant="h3">Om {listing.owner_name.split(' ')[0]}</Text>
+              <Pressable
+                onPress={() => listing.owner_username && router.push({ pathname: '/p/[username]', params: { username: listing.owner_username } })}
+                disabled={!listing.owner_username}
+                style={styles.aboutHead}>
+                <Avatar name={listing.owner_name} url={listing.owner_avatar_url} size={48} />
+                <View style={styles.flex}>
+                  <Text style={styles.aboutName}>{listing.owner_name}</Text>
+                  {ownerExtra?.headline || ownerExtra?.city ? (
+                    <Text variant="small">{[ownerExtra?.headline, ownerExtra?.city].filter(Boolean).join(' · ')}</Text>
+                  ) : null}
+                </View>
+              </Pressable>
+              {ownerExtra?.bio ? (
+                <Text style={styles.description}>{ownerExtra.bio}</Text>
+              ) : (
+                <Pressable onPress={() => router.push('/profil/rediger')}>
+                  <Text variant="small">Du har ingen beskrivelse på din profil. Den vises her på dine opslag.</Text>
+                  <Text variant="mono" style={styles.aboutLink}>
+                    Skriv en beskrivelse →
+                  </Text>
+                </Pressable>
+              )}
+              {listing.owner_username ? (
+                <Pressable onPress={() => router.push({ pathname: '/p/[username]', params: { username: listing.owner_username! } })}>
+                  <Text variant="mono" style={styles.aboutLink}>
+                    Se hele profilen, portefølje og anmeldelser →
+                  </Text>
+                </Pressable>
+              ) : null}
+            </View>
+          ) : null}
+
           {listing.videos?.length ? (
             <View style={styles.section}>
               <Text variant="label">Video</Text>
@@ -304,6 +340,9 @@ const styles = StyleSheet.create({
   heroOwnerLabel: { opacity: 0.85 },
   heroOwnerName: { fontFamily: fonts.condensed, fontSize: 22, lineHeight: 24, color: colors.paper },
   section: { gap: 10, maxWidth: 720 },
+  aboutHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  aboutName: { fontFamily: fonts.bold, fontSize: 17 },
+  aboutLink: { textDecorationLine: 'underline', marginTop: 4 },
   description: { fontSize: 17, lineHeight: 26 },
   facts: { borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.card, maxWidth: 720 },
   factsHead: { paddingHorizontal: 14, paddingVertical: 8, borderBottomWidth: 2, borderBottomColor: colors.ink },
