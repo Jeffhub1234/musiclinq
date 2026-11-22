@@ -4,7 +4,6 @@ import { Platform, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Input } from '@/components/Input';
-import { PageHead } from '@/components/PageHead';
 import { Screen } from '@/components/Screen';
 import { SegmentedTabs } from '@/components/SegmentedTabs';
 import { Text } from '@/components/Text';
@@ -53,7 +52,9 @@ export default function FeedbackScreen() {
   if (sent) {
     return (
       <Screen contentStyle={styles.content}>
-        <PageHead title="Tak!" back="/" backLabel="Forside" />
+        <Text variant="h1" style={styles.title}>
+          Tak!
+        </Text>
         <View style={styles.thanks}>
           <Text variant="h3">Vi har fået din besked</Text>
           <Text>Tak fordi du hjælper med at gøre Musiclinq bedre. Vi læser alt, der bliver sendt.</Text>
@@ -75,7 +76,9 @@ export default function FeedbackScreen() {
 
   return (
     <Screen contentStyle={styles.content}>
-      <PageHead title="Ønsker & idéer" back="/" backLabel="Tilbage" />
+      <Text variant="h1" style={styles.title}>
+        {'Ønsker & idéer'}
+      </Text>
       <Text>
         Musiclinq er helt nyt, og vi bygger det sammen med jer. Hvad ville gøre det bedre for dig? Skriv ønsker, idéer og ting, du gerne vil have ændret –
         eller fortæl os, hvis noget ikke virker. Vi læser alt.
@@ -119,6 +122,7 @@ export default function FeedbackScreen() {
 }
 
 const styles = StyleSheet.create({
+  title: { marginBottom: 4 },
   content: { maxWidth: narrowWidth + pagePadding * 2, gap: 16 },
   thanks: { borderWidth: border, borderColor: colors.ink, backgroundColor: colors.card, padding: 18, gap: 10 },
   actions: { flexDirection: 'row', gap: 10, flexWrap: 'wrap', marginTop: 6 },

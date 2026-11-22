@@ -1,6 +1,7 @@
 import { TabList, TabSlot, TabTrigger, Tabs, type TabListProps, type TabTriggerSlotProps } from 'expo-router/ui';
-import { useRouter } from 'expo-router';
-import { Platform, Pressable, StyleSheet, useWindowDimensions, View, type PressableStateCallbackType } from 'react-native';
+import { usePathname, useRouter } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Animated, Platform, Pressable, StyleSheet, useWindowDimensions, View, type PressableStateCallbackType } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Feather from '@expo/vector-icons/Feather';
@@ -26,9 +27,12 @@ export default function TabsLayout() {
   const compact = useCompactWeb();
   const top = isWeb && !compact;
 
+  // Rækkefølgen i bundmenuen – så markeringen kan glide hen til den aktive fane
+  const routes = session ? ['/', '/beskeder', '/kalender', '/mig', '/feedback'] : ['/', '/mig', '/feedback', '/signup'];
+
   const bar = (
     <TabList asChild>
-      <Bar>
+      <Bar routes={routes}>
         <TabTrigger name="index" href="/" asChild>
           <Tab icon="home">Forside</Tab>
         </TabTrigger>
@@ -46,7 +50,11 @@ export default function TabsLayout() {
         <TabTrigger name="mig" href="/mig" asChild>
           <Tab icon={session ? 'user' : 'log-in'}>{session ? 'Min profil' : 'Log ind'}</Tab>
         </TabTrigger>
-        <FeedbackTab />
+        <TabTrigger name="feedback" href="/feedback" asChild>
+          <Tab icon="star" short="Ønsker">
+            {'Ønsker & idéer'}
+          </Tab>
+        </TabTrigger>
         {!session ? <SignupTab /> : null}
       </Bar>
     </TabList>
@@ -70,9 +78,19 @@ export default function TabsLayout() {
 type ViewRef = React.ComponentProps<typeof View>['ref'];
 type PressableRef = React.ComponentProps<typeof Pressable>['ref'];
 
-function Bar({ children, ref, ...rest }: TabListProps & { ref?: ViewRef }) {
+function Bar({ children, ref, routes, ...rest }: TabListProps & { ref?: ViewRef; routes: string[] }) {
   const insets = useSafeAreaInsets();
   const compact = useCompactWeb();
+  const pathname = usePathname();
+  const active = routes.findIndex((r) => (r === '/' ? pathname === '/' : pathname.startsWith(r)));
+  const [width, setWidth] = useState(0);
+  const [x] = useState(() => new Animated.Value(0));
+  const cell = width / routes.length;
+  // Markeringen glider til den aktive fane i stedet for at springe
+  useEffect(() => {
+    if (!width || active < 0) return;
+    Animated.spring(x, { toValue: active * cell, useNativeDriver: !isWeb, speed: 18, bounciness: 5 }).start();
+  }, [active, cell, width, x]);
   if (isWeb && !compact) {
     return (
       <View {...rest} ref={ref as ViewRef} style={styles.webBar}>
@@ -84,36 +102,16 @@ function Bar({ children, ref, ...rest }: TabListProps & { ref?: ViewRef }) {
     );
   }
   return (
-    <View {...rest} ref={ref as ViewRef} style={[styles.nativeBar, { paddingBottom: Math.max(insets.bottom, 10) }]}>
+    <View
+      {...rest}
+      ref={ref as ViewRef}
+      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+      style={[styles.nativeBar, { paddingBottom: Math.max(insets.bottom, 10) }]}>
+      {width > 0 && active >= 0 ? (
+        <Animated.View pointerEvents="none" style={[styles.slider, { width: cell, transform: [{ translateX: x }] }]} />
+      ) : null}
       {children}
     </View>
-  );
-}
-
-// Ønsker & idéer (feedback): ønsker, idéer og fejl – ligger altid i menuen, mens Musiclinq er nyt
-function FeedbackTab() {
-  const router = useRouter();
-  const compact = useCompactWeb();
-  if (isWeb && !compact) {
-    return (
-      <Pressable
-        onPress={() => router.push('/feedback')}
-        style={({ hovered }: PressableStateCallbackType & { hovered?: boolean }) => [styles.pill, hovered && styles.pillActive]}
-        accessibilityRole="link">
-        <Text variant="label" color={colors.paper} style={styles.pillText}>
-          {'Ønsker & idéer'}
-        </Text>
-      </Pressable>
-    );
-  }
-  return (
-    <Pressable onPress={() => router.push('/feedback')} style={styles.nativeTab} accessibilityRole="link">
-      <Feather name="star" size={20} color={colors.paper} />
-      <Text variant="label" color={colors.paper} style={styles.nativeTabText} numberOfLines={1}>
-        Ønsker
-      </Text>
-      <View style={styles.dot} />
-    </Pressable>
   );
 }
 
@@ -149,12 +147,21 @@ function Tab({
   hidden,
   ref,
   icon,
+  short,
   ...props
-}: TabTriggerSlotProps & { children: string; highlight?: boolean; badge?: number; hidden?: boolean; icon?: keyof typeof Feather.glyphMap }) {
+}: TabTriggerSlotProps & {
+  children: string;
+  highlight?: boolean;
+  badge?: number;
+  hidden?: boolean;
+  icon?: keyof typeof Feather.glyphMap;
+  /** Kort navn i bundmenuen */
+  short?: string;
+}) {
   const compact = useCompactWeb();
   if (hidden) return null;
   // I bundmenuen er der ikke plads til "Min …" – der står "Kalender" og "Profil"
-  const text = isWeb && !compact ? children : children.replace(/^Min /, '');
+  const text = isWeb && !compact ? children : (short ?? children.replace(/^Min /, ''));
   const label = badge ? `${text} · ${badge > 9 ? "9+" : badge}` : text;
   if (isWeb && !compact) {
     const active = isFocused || highlight;
@@ -174,7 +181,7 @@ function Tab({
     );
   }
   return (
-    <Pressable {...props} ref={ref as PressableRef} style={[styles.nativeTab, isFocused && styles.nativeTabOn]}>
+    <Pressable {...props} ref={ref as PressableRef} style={styles.nativeTab}>
       {icon ? <Feather name={icon} size={20} color={isFocused || highlight || badge ? colors.yellow : colors.paper} /> : null}
       <Text
         variant="label"
@@ -240,7 +247,8 @@ const styles = StyleSheet.create({
     borderTopColor: colors.inkLine,
   },
   nativeTab: { flex: 1, alignItems: 'center', gap: 4, paddingVertical: 6, marginHorizontal: 2 },
-  nativeTabOn: { backgroundColor: colors.inkLine },
+  // Markeringen bag den aktive fane – glider mellem fanerne
+  slider: { position: 'absolute', left: 0, top: 6, bottom: 6, backgroundColor: colors.inkLine, borderTopWidth: 2, borderTopColor: colors.yellow },
   nativeTabText: { fontSize: 11, letterSpacing: 0.6 },
   dot: { width: 6, height: 6, backgroundColor: 'transparent' },
   dotActive: { backgroundColor: colors.yellow },
