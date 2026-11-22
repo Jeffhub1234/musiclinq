@@ -101,7 +101,7 @@ export function Calendar({ value, onSelect, allowPast, marks = [] }: Props) {
                 <Text style={[styles.dayText, past && styles.dayTextPast, selected && styles.dayTextSelected]}>{date.getDate()}</Text>
                 <View style={styles.dots}>
                   {dots.map((d) => (
-                    <View key={d.label} style={[styles.dot, { backgroundColor: selected ? colors.paper : d.color }]} />
+                    <View key={d.label} style={[styles.dot, { backgroundColor: d.color }, selected && { borderColor: colors.paper }]} />
                   ))}
                 </View>
               </Pressable>
