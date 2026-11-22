@@ -97,8 +97,12 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
   const midReview = a.status === 'accepted' && a.lesson_count > 3 && passedLessons >= 3;
   const reviewOpen = a.status === 'completed' || midReview;
   // Fortsæt forløbet, når kun den sidste lektion er tilbage (og mindst én har været) – ikke med det samme ved korte forløb
+  // Book mere: ved én lektion først når den er overstået – ved et forløb når kun sidste lektion er tilbage
+  const single = a.lesson_count <= 1;
   const showBookMore =
-    !!onBookMore && (a.status === 'completed' || (a.status === 'accepted' && passedLessons >= 1 && upcomingLessons.length <= 1));
+    !!onBookMore &&
+    (a.status === 'completed' ||
+      (a.status === 'accepted' && (single ? !!a.date && a.date < today : passedLessons >= 1 && upcomingLessons.length <= 1)));
 
   // Advar om dobbeltbooking, før man accepterer
   async function accept() {
@@ -402,10 +406,12 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
 
         {showBookMore ? (
           <View style={styles.sub}>
-            <Text style={styles.subTitle}>{a.status === 'completed' ? 'Fortsæt undervisningen?' : 'Forløbet er ved at slutte'}</Text>
-            <Text variant="small">Lav et nyt forslag med samme tid og pris, der starter ugen efter sidste lektion.</Text>
+            <Text style={styles.subTitle}>{single ? 'Book en ny lektion?' : a.status === 'completed' ? 'Fortsæt undervisningen?' : 'Forløbet er ved at slutte'}</Text>
+            <Text variant="small">
+              {single ? 'Lav et nyt forslag med samme tid og pris en uge senere.' : 'Lav et nyt forslag med samme tid og pris, der starter ugen efter sidste lektion.'}
+            </Text>
             <View style={styles.actions}>
-              <Button title="Book flere lektioner" size="sm" variant="ghost" onPress={() => onBookMore?.(a)} />
+              <Button title={single ? 'Book en ny lektion' : 'Book flere lektioner'} size="sm" variant="ghost" onPress={() => onBookMore?.(a)} />
             </View>
           </View>
         ) : null}
