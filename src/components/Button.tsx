@@ -4,7 +4,7 @@ import { border, colors, fonts } from '@/constants/theme';
 
 import { Text } from './Text';
 
-type Variant = 'primary' | 'accent' | 'yellow' | 'ghost' | 'ghostLight';
+type Variant = 'primary' | 'accent' | 'yellow' | 'ghost' | 'ghostLight' | 'danger';
 type Size = 'md' | 'sm';
 
 type Props = Omit<PressableProps, 'style' | 'children'> & {
@@ -93,6 +93,15 @@ const looks: Record<
     text: colors.ink,
     hoverBg: colors.ink,
     hoverBorder: colors.ink,
+    hoverText: colors.paper,
+  },
+  // Til at annullere og afvise – tydelig, men ikke en hovedhandling
+  danger: {
+    bg: 'transparent',
+    border: colors.danger,
+    text: colors.danger,
+    hoverBg: colors.danger,
+    hoverBorder: colors.danger,
     hoverText: colors.paper,
   },
   // Til mørke flader

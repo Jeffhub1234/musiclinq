@@ -219,4 +219,6 @@ export type ScheduleRow = {
   my_role: 'buyer' | 'seller';
   other_name: string;
   department: import('@/constants/departments').DepartmentKey | null;
+  /** Forslaget er en ændring af en eksisterende aftale (migration 0029) */
+  is_change?: boolean;
 };

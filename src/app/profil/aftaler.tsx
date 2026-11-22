@@ -75,7 +75,7 @@ export default function AgreementsScreen() {
           return (
             <Pressable
               key={a.id}
-              onPress={() => router.push({ pathname: '/samtale/[id]', params: { id: a.conversation_id } })}
+              onPress={() => router.push({ pathname: '/aftale/[id]', params: { id: a.id } })}
               style={({ hovered }: { hovered?: boolean }) => [styles.row, hovered && styles.rowHover]}>
               <View style={styles.flex}>
                 <Text variant="label">

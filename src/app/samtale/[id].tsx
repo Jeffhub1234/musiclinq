@@ -4,21 +4,20 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AgreementCard } from '@/components/AgreementCard';
-import { AgreementForm, type AgreementDefaults, type ListingContext } from '@/components/AgreementForm';
+import { AgreementForm, type AgreementDefaults } from '@/components/AgreementForm';
+import { AgreementSummary } from '@/components/AgreementSummary';
 import { Avatar } from '@/components/Avatar';
 import { Text } from '@/components/Text';
 import { ME_COLOR, OTHER_COLOR, WhoDot } from '@/components/WhoDot';
 import { departmentByKey } from '@/constants/departments';
 import { border, colors, fonts, pagePadding } from '@/constants/theme';
 import { useSession } from '@/lib/auth';
-import { lessonSlots } from '@/lib/agreements';
+import { listingContextFor, useConversationAgreements } from '@/lib/agreementData';
 import { confirmAsync } from '@/lib/confirm';
-import { addDaysIso, todayIso } from '@/lib/dates';
 import { formatPrice, typeLabel } from '@/lib/listings';
 import { markRead, sendText } from '@/lib/messages';
 import { supabase } from '@/lib/supabase';
-import type { Agreement, ConversationRow, FeedListing, LessonSlot, Message } from '@/lib/types';
+import type { ConversationRow, FeedListing, Message } from '@/lib/types';
 import { useUnread } from '@/lib/unread';
 
 const kr = new Intl.NumberFormat('da-DK', { maximumFractionDigits: 0 });
@@ -55,36 +54,11 @@ export default function ConversationScreen() {
   const scrolledCount = useRef(-1);
   // Når aftaleformularen åbnes: rul én gang op til toppen af den
   const formScrolled = useRef(false);
-  const [agreements, setAgreements] = useState<Record<string, Agreement>>({});
-  const [reviewed, setReviewed] = useState<Set<string>>(new Set());
-  // Har jeg anmeldt den anden før (fra en tidligere aftale)? Så erstatter en ny anmeldelse den gamle
-  const [reviewedBefore, setReviewedBefore] = useState(false);
+  const { agreements, reviewed, reload: loadAgreements } = useConversationAgreements(id, me);
   const [agreementForm, setAgreementForm] = useState<AgreementDefaults | null>(null);
   useEffect(() => {
     if (!agreementForm) formScrolled.current = false;
   }, [agreementForm]);
-
-  const loadAgreements = useCallback(async () => {
-    const { data } = await supabase.from('agreements').select('*').eq('conversation_id', id);
-    let list = (data as Agreement[]) ?? [];
-    // Forløb med egne datoer: hent lektionerne og læg dem på aftalen
-    const custom = list.filter((a) => a.schedule === 'custom').map((a) => a.id);
-    if (custom.length) {
-      const { data: ls } = await supabase.from('agreement_lessons').select('*').in('agreement_id', custom).order('lesson_no');
-      const slots = (ls as LessonSlot[]) ?? [];
-      list = list.map((a) => (a.schedule === 'custom' ? { ...a, lessons: slots.filter((x) => x.agreement_id === a.id) } : a));
-    }
-    setAgreements(Object.fromEntries(list.map((a) => [a.id, a])));
-    if (list.length && me) {
-      const { data: r } = await supabase.from('reviews').select('agreement_id').eq('from_profile_id', me).in('agreement_id', list.map((a) => a.id));
-      setReviewed(new Set(((r as { agreement_id: string }[]) ?? []).map((x) => x.agreement_id)));
-      const sellerIds = [...new Set(list.filter((a) => a.buyer_id === me).map((a) => a.seller_id))];
-      if (sellerIds.length) {
-        const { count } = await supabase.from('reviews').select('id', { count: 'exact', head: true }).eq('from_profile_id', me).in('to_profile_id', sellerIds);
-        setReviewedBefore((count ?? 0) > 0);
-      }
-    }
-  }, [id, me]);
 
   const reloadMessages = useCallback(async () => {
     const { data } = await supabase.from('messages').select('*').eq('conversation_id', id).order('created_at');
@@ -178,17 +152,8 @@ export default function ConversationScreen() {
 
   const first = conv.other_name.split(' ')[0] ?? conv.other_name;
   const dept = listing ? departmentByKey[listing.department] : null;
-  // Rolle og pris i aftaleformularen følger opslaget
-  const listingContext: ListingContext | null = listing
-    ? {
-        priceText: formatPrice(listing).replace(/^Budget: /, ''),
-        unitPrice: listing.price,
-        unit: listing.price_unit,
-        department: listing.department,
-        details: listingDetails(listing),
-        myRole: (listing.profile_id === me) === (listing.type === 'offer') ? 'seller' : 'buyer',
-      }
-    : null;
+
+  const listingContext = listingContextFor(listing, me);
 
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -283,26 +248,13 @@ export default function ConversationScreen() {
               {m.kind === 'agreement' ? (
                 firstMessageFor[m.agreement_id ?? ''] === m.id && agreements[m.agreement_id ?? ''] ? (
                   <View style={styles.agreementWrap}>
-                    <AgreementCard
+                    <AgreementSummary
                       agreement={agreements[m.agreement_id!]!}
                       me={me!}
                       otherName={conv.other_name}
-                      reviewed={reviewed.has(m.agreement_id!)}
-                      reviewedBefore={reviewedBefore}
-                      onChanged={() => {
-                        loadAgreements();
-                        reloadMessages();
-                      }}
-                      otherId={conv.other_id}
                       department={listing?.department ?? null}
-                      onBookMore={listing?.department === 'undervisning' ? (ag) => setAgreementForm(continueSeries(ag)) : undefined}
-                      onCounter={(ag) => setAgreementForm(fromAgreement(ag, { kind: 'counter', agreementId: ag.id }))}
-                      onProposeChange={(ag) => setAgreementForm(fromAgreement(ag, { kind: 'change', agreementId: ag.id }))}
-                      pendingChange={Object.values(agreements).some((x) => x.replaces === m.agreement_id && x.status === 'proposed')}
-                      replacing={agreements[m.agreement_id!]?.replaces ? (agreements[agreements[m.agreement_id!]!.replaces!] ?? null) : null}
-                      listingToClose={
-                        listing && listing.type === 'request' && listing.profile_id === me && listing.status === 'active' ? { id: listing.id } : null
-                      }
+                      reviewed={reviewed.has(m.agreement_id!)}
+                      onOpen={() => router.push({ pathname: '/aftale/[id]', params: { id: m.agreement_id! } })}
                     />
                   </View>
                 ) : (
@@ -517,49 +469,3 @@ const styles = StyleSheet.create({
   sendOff: { opacity: 0.5 },
   sendText: { fontFamily: fonts.condensedBold, fontSize: 18, textTransform: 'uppercase', color: colors.paper },
 });
-
-// Det fra opslaget, der hører med i en aftale – så begge kan se, hvad prisen dækker
-function listingDetails(l: FeedListing): string {
-  const parts: string[] = [];
-  if (l.lesson_minutes && l.department === 'undervisning') parts.push(`Lektioner á ${l.lesson_minutes} min.`);
-  if (l.price_note) parts.push(l.price_note);
-  if (l.department === 'livemusik' && l.own_gear) parts.push(l.type === 'offer' ? 'Medbringer eget lydanlæg.' : 'Musikerne medbringer selv lydanlæg.');
-  if (l.department === 'livemusik' && l.gear_needs) parts.push((l.type === 'offer' ? 'Behov på stedet: ' : 'På stedet: ') + l.gear_needs);
-  return parts.join('\n');
-}
-
-// "Book flere lektioner": samme tid, pris og betalingsform – starter ugen efter sidste lektion
-function continueSeries(ag: Agreement): AgreementDefaults {
-  const today = todayIso();
-  // Ugen efter sidste lektion – med samme tid som den sidste lektion
-  const last = lessonSlots(ag).at(-1);
-  let next = last ? addDaysIso(last.date, 7) : null;
-  while (next && next < today) next = addDaysIso(next, 7);
-  return {
-    title: ag.title,
-    price: ag.price,
-    date: next,
-    startTime: last?.start ?? ag.start_time,
-    endTime: last?.end ?? ag.end_time,
-    lessons: ag.lesson_count,
-    plan: ag.payment_plan,
-    description: ag.description,
-    mode: { kind: 'new' },
-  };
-}
-
-// Formularens udgangspunkt ud fra en eksisterende aftale (ændringsforslag)
-function fromAgreement(ag: Agreement, mode: NonNullable<AgreementDefaults['mode']>): AgreementDefaults {
-  return {
-    title: ag.title,
-    price: ag.price,
-    date: ag.date,
-    startTime: ag.start_time,
-    endTime: ag.end_time,
-    lessons: ag.lesson_count,
-    plan: ag.payment_plan,
-    customLessons: ag.schedule === 'custom' ? lessonSlots(ag).map((x) => ({ date: x.date, startTime: x.start, endTime: x.end })) : null,
-    description: ag.description,
-    mode,
-  };
-}

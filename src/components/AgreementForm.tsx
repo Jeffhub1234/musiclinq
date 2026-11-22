@@ -105,7 +105,8 @@ export function AgreementForm({
   otherId?: string | null;
   /** Den andens navn – til "Maja er optaget …" */
   otherName?: string;
-  onDone: () => void;
+  /** Kaldes med id på den nye aftale */
+  onDone: (newId?: string) => void;
   onCancel: () => void;
 }) {
   const mode = defaults?.mode ?? { kind: 'new' };
@@ -248,11 +249,15 @@ export function AgreementForm({
       plan: isTeaching && lessons > 1 ? plan : ('total' as PaymentPlan),
     };
     try {
-      if (mode.kind === 'offer') await acceptOffer(mode.offerId, fields);
-      else if (mode.kind === 'counter') await counterAgreement(mode.agreementId, fields);
-      else if (mode.kind === 'change') await proposeChange(mode.agreementId, fields);
-      else await proposeAgreement({ conversationId, role, ...fields });
-      onDone();
+      const newId =
+        mode.kind === 'offer'
+          ? await acceptOffer(mode.offerId, fields)
+          : mode.kind === 'counter'
+            ? await counterAgreement(mode.agreementId, fields)
+            : mode.kind === 'change'
+              ? await proposeChange(mode.agreementId, fields)
+              : await proposeAgreement({ conversationId, role, ...fields });
+      onDone(typeof newId === 'string' ? newId : undefined);
     } catch (e) {
       setError(agreementError(e));
       setBusy(false);
@@ -294,11 +299,15 @@ export function AgreementForm({
       customLessons: sorted,
     };
     try {
-      if (mode.kind === 'offer') await acceptOffer(mode.offerId, fields);
-      else if (mode.kind === 'counter') await counterAgreement(mode.agreementId, fields);
-      else if (mode.kind === 'change') await proposeChange(mode.agreementId, fields);
-      else await proposeAgreement({ conversationId, role, ...fields });
-      onDone();
+      const newId =
+        mode.kind === 'offer'
+          ? await acceptOffer(mode.offerId, fields)
+          : mode.kind === 'counter'
+            ? await counterAgreement(mode.agreementId, fields)
+            : mode.kind === 'change'
+              ? await proposeChange(mode.agreementId, fields)
+              : await proposeAgreement({ conversationId, role, ...fields });
+      onDone(typeof newId === 'string' ? newId : undefined);
     } catch (e) {
       setError(agreementError(e));
       setBusy(false);

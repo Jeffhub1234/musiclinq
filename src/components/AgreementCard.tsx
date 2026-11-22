@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -6,6 +7,9 @@ import { border, colors, fonts } from '@/constants/theme';
 import {
   formatTimeRange,
   agreementError,
+  agreementHeadline,
+  possessive,
+  REPLACED_REASON,
   cancelAgreement,
   cancelLesson,
   lastDate,
@@ -50,14 +54,20 @@ type Props = {
   department?: DepartmentKey | null;
   /** Aftale på plads: åbn formularen til at foreslå en ændring */
   onProposeChange?: (a: Agreement) => void;
-  /** Der ligger allerede et ubesvaret ændringsforslag til denne aftale */
-  pendingChange?: boolean;
+  /** Ubesvaret ændringsforslag til denne aftale */
+  pendingChangeId?: string | null;
+  /** Den aftale, der har erstattet denne */
+  replacedById?: string | null;
   /** Ændringsforslag: den aftale, det skal erstatte – så vi kan vise, hvad der er ændret */
   replacing?: Agreement | null;
+  /** Fyld hele bredden (på aftalens egen skærm) */
+  full?: boolean;
 };
 
 // Aftalen som kort i samtalen – med de knapper, der giver mening for status og min rolle
-export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged, onCounter, onBookMore, reviewedBefore, listingToClose, otherId, department, onProposeChange, pendingChange, replacing }: Props) {
+export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged, onCounter, onBookMore, reviewedBefore, listingToClose, otherId, department, onProposeChange, pendingChangeId, replacedById, replacing, full }: Props) {
+  const router = useRouter();
+  const go = (id: string) => router.push({ pathname: '/aftale/[id]', params: { id } });
   const [warnAccept, setWarnAccept] = useState<string[] | null>(null);
   const [cancelDate, setCancelDate] = useState<string | null>(null);
   const [closed, setClosed] = useState(false);
@@ -138,14 +148,14 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
   const darkTop = toneText === colors.paper;
 
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, full && styles.cardFull]}>
       <View style={[styles.top, { backgroundColor: tone }]}>
         <View style={styles.topLeft}>
           {/* Hvem foreslog aftalen: blå = dig, gul = den anden */}
           {/* Forslag: hvem foreslog (blå/gul). På plads: grøn */}
           {a.status === 'accepted' ? <View style={styles.doneDot} /> : a.status === 'proposed' ? <WhoDot mine={proposedByMe} light={darkTop} /> : null}
           <Text variant="label" color={toneText}>
-            {headText(a)}
+            {agreementHeadline(a)}
           </Text>
         </View>
         <Text variant="label" color={toneText}>
@@ -169,6 +179,11 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
             <Text variant="small">
               Den nuværende aftale gælder, indtil {proposedByMe ? first : 'du'} siger ja.
             </Text>
+            <Pressable onPress={() => go(a.replaces!)}>
+              <Text variant="mono" style={styles.link}>
+                Se den nuværende aftale →
+              </Text>
+            </Pressable>
           </View>
         ) : null}
         <Text style={styles.title}>{a.title}</Text>
@@ -197,8 +212,14 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
             : 'Betaling aftaler I selv – Musiclinq holder ikke på pengene.'}
         </Text>
 
-        {a.status === 'cancelled' && a.cancel_reason && a.cancel_reason !== REPLACED ? <Text variant="small">Begrundelse: {a.cancel_reason}</Text> : null}
-        {a.status === 'cancelled' && a.cancel_reason === REPLACED ? <Text variant="small">Aftalen er ændret – se den nye aftale længere nede.</Text> : null}
+        {a.status === 'cancelled' && a.cancel_reason && a.cancel_reason !== REPLACED_REASON ? <Text variant="small">Begrundelse: {a.cancel_reason}</Text> : null}
+        {a.status === 'cancelled' && a.cancel_reason === REPLACED_REASON ? (
+          <Pressable onPress={() => replacedById && go(replacedById)} disabled={!replacedById}>
+            <Text variant="small" color={colors.ink} style={replacedById ? styles.link : undefined}>
+              Aftalen er ændret. {replacedById ? 'Se den nye aftale →' : ''}
+            </Text>
+          </Pressable>
+        ) : null}
 
         {/* Afventer svar */}
         {a.status === 'proposed' && !proposedByMe ? (
@@ -221,7 +242,7 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
             </View>
           </>
         ) : null}
-        {a.status === 'proposed' && proposedByMe ? <Turn mine={false} text={`${/[sxz]$/i.test(first) ? first + '’' : first + 's'} tur – venter på svar`} /> : null}
+        {a.status === 'proposed' && proposedByMe ? <Turn mine={false} text={`${possessive(first)} tur – venter på svar`} /> : null}
 
         {/* Aftalt: markér udført */}
         {a.status === 'accepted' ? (
@@ -283,35 +304,46 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
           </>
         ) : null}
 
-        {/* Foreslå en ændring til en aftale, der er på plads */}
-        {a.status === 'accepted' && onProposeChange && !cancelling ? (
-          pendingChange ? (
-            <Text variant="small">Der er foreslået en ændring – se forslaget længere nede.</Text>
-          ) : (
-            <Pressable onPress={() => onProposeChange(a)}>
-              <Text variant="mono" style={styles.link}>
-                Foreslå ændring (dato, tid, pris …)
-              </Text>
-            </Pressable>
-          )
-        ) : null}
-
-        {/* Annullér */}
-        {(a.status === 'accepted' || (a.status === 'proposed' && proposedByMe)) && !cancelling ? (
-          <Pressable onPress={() => setCancelling(true)}>
+        {/* Ændringsforslag venter */}
+        {a.status === 'accepted' && pendingChangeId ? (
+          <Pressable onPress={() => go(pendingChangeId)} style={styles.pending}>
+            <Text variant="small" color={colors.ink}>
+              Der er foreslået en ændring til aftalen.
+            </Text>
             <Text variant="mono" style={styles.link}>
-              {a.status === 'proposed' ? 'Træk forslaget tilbage' : 'Annullér aftalen'}
+              Se ændringsforslaget →
             </Text>
           </Pressable>
+        ) : null}
+
+        {/* Ændre eller annullere: rigtige knapper, så man kan finde dem */}
+        {(a.status === 'accepted' || (a.status === 'proposed' && proposedByMe)) && !cancelling ? (
+          <View style={styles.manage}>
+            <Text variant="label">Skal noget ændres?</Text>
+            <View style={styles.actions}>
+              {a.status === 'accepted' && onProposeChange && !pendingChangeId ? (
+                <Button title="Foreslå ændring" size="sm" variant="ghost" onPress={() => onProposeChange(a)} />
+              ) : null}
+              <Button
+                title={a.status === 'proposed' ? 'Træk forslaget tilbage' : 'Annullér aftalen'}
+                size="sm"
+                variant="danger"
+                onPress={() => setCancelling(true)}
+              />
+            </View>
+            {a.status === 'accepted' && onProposeChange && !pendingChangeId ? (
+              <Text variant="small">Flyt dato eller tid, ret prisen eller antal lektioner. Aftalen gælder, indtil {first} siger ja til ændringen.</Text>
+            ) : null}
+          </View>
         ) : null}
         {cancelling ? (
           <View style={styles.sub}>
             <Input label="Begrundelse (valgfri)" value={reason} onChangeText={setReason} placeholder="Fx “datoen passer ikke alligevel”" />
             <View style={styles.actions}>
               <Button
-                title="Annullér aftalen"
+                title={a.status === 'proposed' ? 'Ja, træk forslaget tilbage' : 'Ja, annullér aftalen'}
                 size="sm"
-                variant="ghost"
+                variant="danger"
                 onPress={() => run(() => cancelAgreement(a.id, reason), `Aftalen er annulleret. ${first} har fået besked her i samtalen og på mail.`)}
                 loading={busy}
               />
@@ -392,14 +424,6 @@ function Fact({ label, value }: { label: string; value: string }) {
   );
 }
 
-const REPLACED = 'Erstattet af en ændring';
-
-function headText(a: Agreement): string {
-  if (a.status === 'proposed' && a.replaces) return 'Ændringsforslag · venter på svar';
-  if (a.status === 'cancelled' && a.cancel_reason === REPLACED) return 'Erstattet af en ændring';
-  return headLabel[a.status];
-}
-
 /** Hvad er forskellen på den gamle og den nye aftale? */
 function changes(old: Agreement, next: Agreement): { label: string; before: string; after: string }[] {
   const price = (x: Agreement) =>
@@ -421,14 +445,6 @@ function changes(old: Agreement, next: Agreement): { label: string; before: stri
   add('Lektioner', lessons(old), lessons(next));
   return out;
 }
-
-const headLabel: Record<Agreement['status'], string> = {
-  proposed: 'Forslag · venter på svar',
-  accepted: 'Aftale på plads ✓',
-  completed: 'Gennemført ✓',
-  declined: 'Forslag afvist',
-  cancelled: 'Aftale annulleret',
-};
 
 // "Din tur" / "Jonathans tur" med farven på den, der skal handle
 function Turn({ mine, text }: { mine: boolean; text: string }) {
@@ -455,6 +471,9 @@ function DoneRow({ mine, label, done }: { mine: boolean; label: string; done: bo
 const styles = StyleSheet.create({
   card: { borderWidth: border, borderColor: colors.ink, backgroundColor: colors.card, width: '100%', maxWidth: 460, alignSelf: 'center' },
   topLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  cardFull: { maxWidth: '100%', alignSelf: 'stretch' },
+  manage: { gap: 8, borderTopWidth: 1, borderTopColor: colors.soft, paddingTop: 12 },
+  pending: { gap: 4, borderLeftWidth: 4, borderLeftColor: colors.ink, backgroundColor: colors.paper, padding: 10 },
   change: { borderLeftWidth: 4, borderLeftColor: colors.ink, backgroundColor: colors.paper, padding: 10, gap: 4 },
   before: { textDecorationLine: 'line-through', color: colors.muted },
   after: { fontFamily: fonts.bold, color: colors.ink },

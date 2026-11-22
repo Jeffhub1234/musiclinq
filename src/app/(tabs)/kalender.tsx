@@ -82,7 +82,7 @@ export default function ScheduleScreen() {
         .then((s) => {
         if (!active) return;
         // Hver lektion i en serie er sin egen række – giv dem et unikt id
-        setRows(((s.data as ScheduleRow[]) ?? []).map((x) => ({ ...x, id: x.lesson_count > 1 ? `${x.id}#${x.lesson_no}` : x.id, title: x.lesson_count > 1 ? `${x.title} (${x.lesson_no}/${x.lesson_count})` : x.title })));
+        setRows(((s.data as ScheduleRow[]) ?? []).map((x) => ({ ...x, id: x.lesson_count > 1 ? `${x.id}#${x.lesson_no}` : x.id, title: (x.lesson_count > 1 ? `${x.title} (${x.lesson_no}/${x.lesson_count})` : x.title) + (x.is_change && x.status === 'proposed' ? ' (ændringsforslag)' : '') })));
       });
       return () => {
         active = false;
@@ -123,7 +123,8 @@ export default function ScheduleScreen() {
       ? `${first.getDate()}.–${last.getDate()}. ${monthNames[first.getMonth()]} ${first.getFullYear()}`
       : `${first.getDate()}. ${monthNames[first.getMonth()]} – ${last.getDate()}. ${monthNames[last.getMonth()]}`;
 
-  const open = (r: ScheduleRow) => router.push({ pathname: '/samtale/[id]', params: { id: r.conversation_id } });
+  // Åbn aftalens egen skærm (lektioner i en serie har id'et "aftale#nr")
+  const open = (r: ScheduleRow) => router.push({ pathname: '/aftale/[id]', params: { id: r.id.split('#')[0]! } });
 
   // Spring til ugen med den næste aftale fra i dag
   async function goToNext() {

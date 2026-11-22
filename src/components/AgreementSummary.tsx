@@ -1,0 +1,135 @@
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import type { DepartmentKey } from '@/constants/departments';
+import { border, colors, fonts } from '@/constants/theme';
+import { agreementHeadline, formatTimeRange, lessonSlots, myRole, possessive, roleLine } from '@/lib/agreements';
+import { formatDateDa, todayIso } from '@/lib/dates';
+import type { Agreement } from '@/lib/types';
+
+import { Text } from './Text';
+import { WhoDot } from './WhoDot';
+
+const kr = new Intl.NumberFormat('da-DK', { maximumFractionDigits: 0 });
+
+// Aftalen som et kort i samtalen: det vigtigste + hvad der skal ske nu. Tryk for at åbne aftalen.
+export function AgreementSummary({
+  agreement: a,
+  me,
+  otherName,
+  department,
+  reviewed,
+  onOpen,
+}: {
+  agreement: Agreement;
+  me: string;
+  otherName: string;
+  department?: DepartmentKey | null;
+  reviewed: boolean;
+  onOpen: () => void;
+}) {
+  const role = myRole(a, me);
+  const first = otherName.split(' ')[0] ?? otherName;
+  const proposedByMe = a.proposed_by === me;
+  const closed = a.status === 'declined' || a.status === 'cancelled';
+  const today = todayIso();
+
+  // Lukkede aftaler fylder kun én linje
+  if (closed) {
+    return (
+      <Pressable onPress={onOpen} style={({ hovered }: { hovered?: boolean }) => [styles.closed, hovered && styles.closedHover]}>
+        <Text variant="label" style={styles.closedText} numberOfLines={1}>
+          {agreementHeadline(a)} · {a.title}
+        </Text>
+        <Text variant="label">Se →</Text>
+      </Pressable>
+    );
+  }
+
+  const next = lessonSlots(a).find((s) => s.date >= today && !(a.cancelled_dates ?? []).includes(s.date));
+  const when = next
+    ? `${a.lesson_count > 1 ? 'Næste lektion: ' : ''}${formatDateDa(next.date)}${next.start ? ' · ' + formatTimeRange(next.start, next.end) : ''}`
+    : a.date
+      ? formatDateDa(a.date)
+      : 'Ingen dato';
+  const price =
+    a.price == null
+      ? 'Pris aftales'
+      : a.payment_plan === 'per_lesson' && a.lesson_count > 1
+        ? `${kr.format(Math.round(a.price / a.lesson_count))} kr. pr. lektion`
+        : `${kr.format(a.price)} kr.`;
+
+  // Hvad skal der ske nu – og hvem skal gøre det?
+  let action: { mine: boolean; text: string } | null = null;
+  if (a.status === 'proposed') action = proposedByMe ? { mine: false, text: `${possessive(first)} tur – venter på svar` } : { mine: true, text: 'Din tur – åbn for at svare' };
+  else if (a.status === 'completed' && role === 'buyer' && !reviewed) action = { mine: true, text: `Skriv en anmeldelse af ${first}` };
+
+  const dark = a.status === 'accepted';
+  const tone = a.status === 'completed' ? colors.green : dark ? colors.ink : colors.soft;
+  const toneText = a.status === 'proposed' ? colors.ink : colors.paper;
+
+  return (
+    <Pressable
+      onPress={onOpen}
+      accessibilityRole="button"
+      accessibilityLabel={`Åbn aftalen ${a.title}`}
+      style={({ hovered }: { hovered?: boolean }) => [styles.card, hovered && styles.cardHover]}>
+      <View style={[styles.top, { backgroundColor: tone }]}>
+        <View style={styles.topLeft}>
+          {a.status === 'accepted' ? <View style={styles.doneDot} /> : a.status === 'proposed' ? <WhoDot mine={proposedByMe} /> : null}
+          <Text variant="label" color={toneText}>
+            {agreementHeadline(a)}
+          </Text>
+        </View>
+        <Text variant="label" color={toneText} numberOfLines={1} style={styles.role}>
+          {roleLine(role, first, department)}
+        </Text>
+      </View>
+      <View style={styles.body}>
+        <Text style={styles.title}>{a.title}</Text>
+        <Text variant="small" color={colors.ink}>
+          {when} · {price}
+          {a.lesson_count > 1 ? ` · ${a.lesson_count} lektioner` : ''}
+        </Text>
+        {action ? (
+          <View style={styles.action}>
+            <WhoDot mine={action.mine} />
+            <Text style={styles.actionText}>{action.text}</Text>
+          </View>
+        ) : null}
+        <Text variant="label" style={styles.open}>
+          Åbn aftalen →
+        </Text>
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { borderWidth: border, borderColor: colors.ink, backgroundColor: colors.card, width: '100%', maxWidth: 460, alignSelf: 'center' },
+  cardHover: { transform: [{ translateY: -2 }], shadowColor: colors.ink, shadowOffset: { width: 4, height: 4 }, shadowOpacity: 1, shadowRadius: 0 },
+  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 8, borderBottomWidth: border, borderBottomColor: colors.ink },
+  topLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  role: { flexShrink: 1, textAlign: 'right' },
+  doneDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#3fbf6a', borderWidth: 1, borderColor: colors.paper },
+  body: { padding: 14, gap: 6 },
+  title: { fontFamily: fonts.condensed, fontSize: 20, lineHeight: 24 },
+  action: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
+  actionText: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 20 },
+  open: { alignSelf: 'flex-end', color: colors.ink, marginTop: 4 },
+  closed: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    borderWidth: 1,
+    borderColor: colors.soft,
+    borderStyle: 'dashed',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    width: '100%',
+    maxWidth: 460,
+    alignSelf: 'center',
+  },
+  closedHover: { borderColor: colors.ink },
+  closedText: { flexShrink: 1 },
+});

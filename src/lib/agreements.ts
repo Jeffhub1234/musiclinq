@@ -77,6 +77,26 @@ export function roleLine(role: 'seller' | 'buyer', otherFirst: string, dept?: De
   }
 }
 
+export const REPLACED_REASON = 'Erstattet af en ændring';
+
+const headLabel: Record<AgreementStatus, string> = {
+  proposed: 'Forslag · venter på svar',
+  accepted: 'Aftale på plads ✓',
+  completed: 'Gennemført ✓',
+  declined: 'Forslag afvist',
+  cancelled: 'Aftale annulleret',
+};
+
+/** Kortets overskrift: "Aftale på plads ✓", "Ændringsforslag · venter på svar" … */
+export function agreementHeadline(a: Agreement): string {
+  if (a.status === 'proposed' && a.replaces) return 'Ændringsforslag · venter på svar';
+  if (a.status === 'cancelled' && a.cancel_reason === REPLACED_REASON) return 'Erstattet af en ændring';
+  return headLabel[a.status];
+}
+
+/** "Jonathans" / "Jens'" */
+export const possessive = (name: string) => (/[sxz]$/i.test(name) ? `${name}’` : `${name}s`);
+
 export function myRole(a: Agreement, me: string): 'buyer' | 'seller' {
   return a.buyer_id === me ? 'buyer' : 'seller';
 }
