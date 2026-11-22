@@ -149,8 +149,8 @@ export function AgreementForm({
   }, [otherId, ignoreId]);
   const marks = useMemo(
     () => [
-      { dates: otherDates, color: colors.yellow, label: `${otherFirst} har andre aftaler den dag` },
-      { dates: new Set(myBusy.map((b) => b.date)), color: colors.accent, label: 'Du har en aftale den dag' },
+      { dates: otherDates, color: colors.yellow, label: `${otherFirst} har noget andet den dag – kan godt have tid` },
+      { dates: new Set(myBusy.map((b) => b.date)), color: colors.accent, label: 'Du har selv en aftale' },
     ],
     [otherDates, myBusy, otherFirst],
   );

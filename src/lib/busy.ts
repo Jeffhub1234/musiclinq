@@ -60,5 +60,5 @@ export function myClashes(date: string, start: string | null, end: string | null
 
 /** Blød besked: den anden har andre aftaler den dag – spørg, om tidspunktet passer */
 export function otherHeadsUp(date: string, otherDates: Set<string>, otherFirst: string): string | null {
-  return otherDates.has(date) ? `${otherFirst} har også andre aftaler ${formatDateDa(date)}. Spørg lige, om tidspunktet passer.` : null;
+  return otherDates.has(date) ? `Bare så du ved det: ${otherFirst} har noget andet i kalenderen ${formatDateDa(date)}, men kan sagtens have tid. Spørg, hvis du er i tvivl.` : null;
 }
