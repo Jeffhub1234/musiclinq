@@ -709,11 +709,9 @@ export function AgreementForm({
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Om jobbet (alt er valgfrit)</Text>
           <Input label="Sted og adresse" value={extra.venue ?? ''} onChangeText={(t) => setX({ venue: t })} placeholder="Fx Restaurant Havnen, Nyhavn 12, København K" />
-          <Input label="Ankomst og lydprøve" value={extra.arrival ?? ''} onChangeText={(t) => setX({ arrival: t })} placeholder="Fx kl. 17:00, lydprøve kl. 18" />
-          <Input label="Spilletid" value={extra.playtime ?? ''} onChangeText={(t) => setX({ playtime: t })} placeholder="Fx 3 sæt á 45 min. fra kl. 21" />
           <Input label="Hvad er med i prisen" value={typeof extra.included === 'string' ? extra.included : (extra.included ?? []).join(', ')} onChangeText={(t) => setX({ included: t })} placeholder="Fx lydanlæg og lys" />
           <Input label="Betaling og aflysning" value={extra.terms ?? ''} onChangeText={(t) => setX({ terms: t })} multiline placeholder="Fx 30 % betales nu, resten efter jobbet. Halv pris ved aflysning under 14 dage før." />
-          <Input label="Ønsker til aftenen" value={extra.wishes ?? ''} onChangeText={(t) => setX({ wishes: t })} multiline placeholder="Fx første dans, påklædning, sange der ikke skal spilles" />
+          <Input label="Ønsker til aftenen" value={extra.wishes ?? ''} onChangeText={(t) => setX({ wishes: t })} multiline placeholder="Fx mødetid, første dans, påklædning, sange der ikke skal spilles" />
           <Input label="Kontakt på dagen" value={extra.contact ?? ''} onChangeText={(t) => setX({ contact: t })} placeholder="Fx Maja, 12 34 56 78" />
         </View>
       ) : null}
