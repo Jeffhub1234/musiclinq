@@ -116,19 +116,34 @@ export function describeChanges(old: AgreementLike, next: AgreementLike): { labe
   const add = (label: string, b: string, n: string) => {
     if (b !== n) out.push({ label, before: b, after: n });
   };
-  const allDates = (x: AgreementLike) =>
-    x.lesson_count > 1
-      ? lessonSlots(x)
-          .map((s) => formatDateDa(s.date).replace(/ \d{4}$/, '') + (s.start ? ' ' + s.start.slice(0, 5) : ''))
-          .join(', ')
-      : '';
   add('Hvad', old.title, next.title);
   add('Pris', priceText(old), priceText(next));
-  add('Lektioner', lessonsText(old), lessonsText(next));
-  add(next.lesson_count > 1 ? 'Første lektion' : 'Dato', whenText(old), whenText(next));
-  // Andre lektioner end den første kan være flyttet
-  if (!isWeekly(old) || !isWeekly(next)) add('Alle lektioner', allDates(old), allDates(next));
-  if ((old.description ?? '').trim() !== (next.description ?? '').trim()) out.push({ label: 'Detaljer', before: 'før', after: 'ændret' });
+
+  // Én lektion (eller én aftale): bare datoen
+  if (old.lesson_count <= 1 && next.lesson_count <= 1) {
+    add('Dato', whenText(old), whenText(next));
+  } else {
+    add('Antal lektioner', String(old.lesson_count), String(next.lesson_count));
+    // Lektion for lektion – kun dem, der faktisk er flyttet
+    const short = (x?: { date: string; start: string | null; end: string | null }) =>
+      x ? formatDateDa(x.date).replace(/ \d{4}$/, '') + (x.start ? ` kl. ${x.start.slice(0, 5)}` : '') : '';
+    const os = lessonSlots(old);
+    const ns = lessonSlots(next);
+    const moved: number[] = [];
+    for (let i = 0; i < Math.min(os.length, ns.length); i++) if (short(os[i]) !== short(ns[i])) moved.push(i);
+    const allMovedTogether = moved.length > 1 && moved.length === Math.min(os.length, ns.length) && isWeekly(next);
+    if (allMovedTogether) {
+      // Første lektion er flyttet, og resten følger med
+      add('Første lektion', short(os[0]), short(ns[0]));
+      out.push({ label: 'De andre', before: '', after: 'flytter med – samme tid hver uge' });
+    } else {
+      for (const i of moved.slice(0, 4)) add(`Lektion ${i + 1}`, short(os[i]), short(ns[i]));
+      if (moved.length > 4) out.push({ label: '…', before: '', after: `og ${moved.length - 4} lektioner mere er flyttet` });
+    }
+    for (let i = os.length; i < ns.length; i++) out.push({ label: `Lektion ${i + 1}`, before: '', after: `ny – ${short(ns[i])}` });
+    for (let i = ns.length; i < os.length; i++) out.push({ label: `Lektion ${i + 1}`, before: short(os[i]), after: 'fjernes' });
+  }
+  if ((old.description ?? '').trim() !== (next.description ?? '').trim()) out.push({ label: 'Detaljer', before: '', after: 'teksten er ændret' });
   return out;
 }
 

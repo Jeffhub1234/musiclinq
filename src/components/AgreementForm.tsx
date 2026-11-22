@@ -684,11 +684,14 @@ export function AgreementForm({
                   {c.label}
                 </Text>
                 <View style={styles.flex}>
-                  <Text variant="small" style={styles.diffBefore}>
-                    {c.before}
-                  </Text>
+                  {c.before ? (
+                    <Text variant="small" style={styles.diffBefore}>
+                      {c.before}
+                    </Text>
+                  ) : null}
                   <Text variant="small" style={styles.diffAfter}>
-                    → {c.after}
+                    {c.before ? '→ ' : ''}
+                    {c.after}
                   </Text>
                 </View>
               </View>

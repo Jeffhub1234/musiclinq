@@ -177,7 +177,9 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
             {replacing
               ? describeChanges(replacing, a).map((c) => (
                   <Text key={c.label} variant="small" color={colors.ink}>
-                    {c.label}: <Text variant="small" style={styles.before}>{c.before}</Text> → <Text variant="small" style={styles.after}>{c.after}</Text>
+                    {c.label}: {c.before ? <Text variant="small" style={styles.before}>{c.before}</Text> : null}
+                    {c.before ? ' → ' : ''}
+                    <Text variant="small" style={styles.after}>{c.after}</Text>
                   </Text>
                 ))
               : null}
