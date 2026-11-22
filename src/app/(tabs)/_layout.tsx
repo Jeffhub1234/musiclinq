@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Feather from '@expo/vector-icons/Feather';
 
+import { FeedbackFab } from '@/components/FeedbackFab';
 import { Logo } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { border, colors, maxWidth, pagePadding } from '@/constants/theme';
@@ -51,7 +52,7 @@ export default function TabsLayout() {
           <Tab icon={session ? 'user' : 'log-in'}>{session ? 'Min profil' : 'Log ind'}</Tab>
         </TabTrigger>
         <TabTrigger name="feedback" href="/feedback" asChild>
-          <Tab icon="star" short="Ønsker">
+          <Tab icon="star" short="Ønsker" hidden={top}>
             {'Ønsker & idéer'}
           </Tab>
         </TabTrigger>
@@ -71,6 +72,7 @@ export default function TabsLayout() {
       ) : null}
       <TabSlot style={styles.flex} />
       {!top ? bar : null}
+      {top ? <FeedbackFab /> : null}
     </Tabs>
   );
 }

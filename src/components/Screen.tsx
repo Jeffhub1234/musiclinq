@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, fonts, maxWidth, pagePadding } from '@/constants/theme';
 import { useSession } from '@/lib/auth';
 
+import { FeedbackFab } from './FeedbackFab';
 import { Footer } from './Footer';
 import { Text } from './Text';
 
@@ -58,6 +59,8 @@ export function Screen({ children, dark, noTopBar, fullBleed, contentStyle, cent
         {/* Footer på alle almindelige sider (ikke login-skærmene) */}
         {!noTopBar ? <Footer flush={flushFooter} /> : null}
       </ScrollView>
+      {/* Ønsker & idéer – lille knap nederst til højre (kun på computer) */}
+      {!noTopBar && !inTabs ? <FeedbackFab /> : null}
     </KeyboardAvoidingView>
   );
 }
@@ -92,13 +95,11 @@ const linksIn = [
   { label: 'Beskeder', href: '/beskeder' },
   { label: 'Min kalender', href: '/kalender' },
   { label: 'Min profil', href: '/mig' },
-  { label: 'Ønsker & idéer', href: '/feedback' },
 ] as const;
 
 const linksOut = [
   { label: 'Forside', href: '/' },
   { label: 'Log ind', href: '/login' },
-  { label: 'Ønsker & idéer', href: '/feedback' },
 ] as const;
 
 // Samme bjælke som på fanerne, til sider udenfor (profil, redigér, portefølje …)
