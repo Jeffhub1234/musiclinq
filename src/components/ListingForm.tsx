@@ -98,7 +98,7 @@ export function ListingForm({ existing, initialType, department: departmentProp 
   // Video: dem der tilbyder noget – og bands, der søger en musiker (de vil gerne høre bandet)
   const showVideos = type === 'offer' || isBand;
   // Forslag til prisbeskrivelsen afhænger af, om man tilbyder eller søger, og om prisen aftales
-  const noteSuggestions = (type === 'offer' ? (negotiable ? priceDealSuggestions : priceNoteSuggestions) : negotiable ? budgetDealSuggestions : budgetNoteSuggestions)[dept.key];
+  const noteSuggestions = priceHints(dept.key, subcategories, effectiveUnit ?? null, type, negotiable);
   const fieldError = (at: ErrorField) => (errorAt === at && error ? <FieldError text={error} /> : null);
   // Trinene nummereres i den rækkefølge, de vises
   let stepNo = 0;
@@ -364,15 +364,24 @@ export function ListingForm({ existing, initialType, department: departmentProp 
               onChangeText={setPriceNote}
               maxLength={300}
               multiline={dept.key === 'produktion'}
-              placeholder={noteSuggestions[0]}
+              placeholder={noteSuggestions.length ? `Fx “${noteSuggestions.slice(0, 2).join('. ')}”` : undefined}
             />
-            {noteSuggestions.length > 1 ? (
+            {noteSuggestions.length ? (
               <View style={styles.field}>
-                <Text variant="small">Forslag – tryk for at bruge:</Text>
+                <Text variant="small">Tryk for at tilføje – tryk igen for at fjerne:</Text>
                 <ChipRow>
-                  {noteSuggestions.map((sug) => (
-                    <Chip key={sug} label={sug} onPress={() => setPriceNote(sug)} color={colors.muted} />
-                  ))}
+                  {noteSuggestions.map((sug) => {
+                    const on = priceNote.includes(sug);
+                    return (
+                      <Chip
+                        key={sug}
+                        label={on ? `✓ ${sug}` : `+ ${sug}`}
+                        selected={on}
+                        onPress={() => setPriceNote(on ? removePhrase(priceNote, sug) : addPhrase(priceNote, sug))}
+                        color={colors.muted}
+                      />
+                    );
+                  })}
                 </ChipRow>
               </View>
             ) : null}
@@ -542,39 +551,70 @@ const styles = StyleSheet.create({
   boxMark: { color: colors.paper, fontFamily: fonts.bold, fontSize: 13, lineHeight: 15 },
 });
 
-// Forslag til prisbeskrivelse pr. afdeling – det første bruges som eksempel i feltet
-const priceNoteSuggestions: Record<DepartmentKey, string[]> = {
-  undervisning: ['Første lektion halv pris', 'Rabat ved 10 lektioner', 'Prisen er inkl. noder og materialer'],
-  livemusik: ['Inkl. 2 × 45 min. musik', 'Kørsel over 50 km: 3 kr. pr. km', 'Pris for solo – duo og band efter aftale'],
-  produktion: [
-    'Fx 500 kr. pr. mix, 1.500 kr. for mix og master af en EP',
-    'Beats fra 800 kr. – eksklusive rettigheder efter aftale',
-    'Prisen afhænger af antal spor og hvor meget der skal rettes',
-    'Inkl. 2 rettelser – derefter 300 kr. pr. time',
-  ],
-  band: ['Honorar pr. koncert', 'Ingen betaling for øv – honorar fra koncerter deles ligeligt'],
-};
+// ---------- Forslag til prisbeskrivelsen ----------
+// Korte byggeklodser, der passer til det, man har valgt – et tryk tilføjer dem til teksten.
 
-// Forslag, når prisen aftales: hvad afhænger den af?
-const priceDealSuggestions: Record<DepartmentKey, string[]> = {
-  undervisning: ['Niveau og antal lektioner', 'Om timerne er online eller hos dig', 'Rabat ved forløb'],
-  livemusik: ['Antal timer og afstand', 'Størrelsen på arrangementet og antal musikere', 'Om vi medbringer lydanlæg'],
-  produktion: ['Antal spor og hvor meget der skal rettes', 'Om det er et beat, en sang eller en hel EP', 'Antal rettelser og deadline'],
-  band: ['Antal koncerter og øvegange', 'Om det er en enkelt koncert eller fast'],
+const addPhrase = (text: string, p: string) => {
+  const t = text.trim().replace(/[.,;]$/, '');
+  return t ? `${t}. ${p}` : p;
 };
+const removePhrase = (text: string, p: string) =>
+  text
+    .split(/\.\s*/)
+    .map((x) => x.trim())
+    .filter((x) => x && x !== p)
+    .join('. ');
 
-// Forslag til dem, der søger: hvad dækker budgettet?
-const budgetNoteSuggestions: Record<DepartmentKey, string[]> = {
-  undervisning: ['Gerne et forløb på 10 lektioner', 'Budgettet kan strække sig lidt'],
-  livemusik: ['Ca. 3 timers musik', 'Inkl. kørsel', 'Budgettet kan strække sig lidt'],
-  produktion: ['For mix og master af én sang', 'Budgettet kan strække sig lidt'],
-  band: ['Honorar pr. koncert', 'Ingen betaling for øv – honorar fra koncerter deles ligeligt'],
-};
+function priceHints(dept: DepartmentKey, subs: string[], unit: string | null, type: 'offer' | 'request', negotiable: boolean): string[] {
+  const has = (...names: string[]) => subs.some((s) => names.includes(s));
+  const out: string[] = [];
 
-// Forslag til dem, der søger, når budgettet aftales
-const budgetDealSuggestions: Record<DepartmentKey, string[]> = {
-  undervisning: ['Antal lektioner', 'Om timerne kan foregå online'],
-  livemusik: ['Antal timer og musikere', 'Om I selv medbringer lydanlæg'],
-  produktion: ['Hvor meget der skal laves', 'Hvornår det skal være færdigt'],
-  band: ['Antal koncerter', 'Om det er en enkelt koncert eller fast'],
-};
+  if (dept === 'undervisning') {
+    if (type === 'offer') {
+      out.push('Første lektion halv pris', 'Rabat ved 10 lektioner', 'Samme pris online');
+      if (has('Sang', 'Klaver', 'Guitar')) out.push('Noder og materialer er med');
+      if (has('Produktion')) out.push('Brug dit eget program');
+    } else {
+      out.push('Gerne et forløb', 'Gerne online', 'Begynder');
+    }
+  }
+
+  if (dept === 'livemusik') {
+    const dj = has('DJ');
+    const tech = has('Lydtekniker');
+    if (type === 'offer') {
+      if (dj) out.push('Lyd og lys er med', 'Spiller op til 5 timer', 'Tillæg efter kl. 02');
+      else if (tech) out.push('Eget udstyr er med', 'Opsætning og nedtagning er med');
+      else out.push(unit === 'hour' ? 'Minimum 2 timer' : '3 × 45 min. musik', 'Lydanlæg er med', 'Tillæg efter midnat');
+      out.push('Kørsel betales ekstra');
+    } else {
+      out.push(dj ? 'Ca. 5 timers musik' : 'Ca. 3 timers musik', 'Lydanlæg findes på stedet', 'Inkl. kørsel');
+    }
+  }
+
+  if (dept === 'produktion') {
+    if (has('Mix & master')) out.push('2 rettelser er med', 'Levering inden for 7 dage', 'Mix og master af én sang');
+    if (has('Beats & produktion')) out.push('Ikke-eksklusive rettigheder', 'Eksklusive rettigheder efter aftale', 'Trackouts er med');
+    if (has('Sangskrivning')) out.push('Rettigheder deles efter aftale', 'Tekst og melodi');
+    if (has('Indspilning & studie')) out.push('Studietid inkl. tekniker');
+    if (has('Vokalproduktion & tuning')) out.push('Tuning og redigering af vokal');
+    if (!out.length) out.push('2 rettelser er med', 'Levering inden for 7 dage');
+    if (unit === 'hour') out.push('Minimum 2 timer');
+  }
+
+  if (dept === 'band') {
+    out.push('Øvning er uden betaling', 'Honorar deles ligeligt', 'Honorar pr. koncert');
+  }
+
+  // Når prisen aftales: hvad afhænger den af?
+  if (negotiable) {
+    const by: Record<DepartmentKey, string[]> = {
+      undervisning: ['Afhænger af niveau', 'Afhænger af antal lektioner'],
+      livemusik: ['Afhænger af antal timer', 'Afhænger af afstand', 'Afhænger af antal musikere'],
+      produktion: ['Afhænger af antal spor', 'Afhænger af deadline'],
+      band: ['Afhænger af antal koncerter'],
+    };
+    return [...by[dept], ...out].slice(0, 6);
+  }
+  return out.slice(0, 6);
+}
