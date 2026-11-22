@@ -105,7 +105,8 @@ export function fromAgreement(ag: Agreement, mode: NonNullable<AgreementDefaults
     endTime: ag.end_time,
     lessons: ag.lesson_count,
     plan: ag.payment_plan,
-    customLessons: ag.schedule === 'custom' ? lessonSlots(ag).map((x) => ({ date: x.date, startTime: x.start, endTime: x.end })) : null,
+    // Alle lektioner som rækker – så afholdte kan låses, og hver kan rettes for sig
+    customLessons: ag.lesson_count > 1 ? lessonSlots(ag).map((x) => ({ date: x.date, startTime: x.start, endTime: x.end })) : null,
     description: ag.description,
     mode,
   };

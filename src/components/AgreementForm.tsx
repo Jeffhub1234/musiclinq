@@ -90,12 +90,13 @@ const isoRe = /^\d{4}-\d{2}-\d{2}$/;
 const hm = (t: string | null) => (t ? t.slice(0, 5) : '');
 
 /** Lektion 1 + én om ugen med samme tid – lektioner i `keep` (selv rettet) beholdes */
-function weeklyFrom(all: CustomLesson[], n: number, keep: Set<number>): CustomLesson[] {
-  const first = all[0] ?? { date: '', startTime: null, endTime: null };
+function weeklyFrom(all: CustomLesson[], n: number, keep: Set<number>, anchor = 0): CustomLesson[] {
+  const first = all[anchor] ?? { date: '', startTime: null, endTime: null };
   return Array.from({ length: n }, (_, i) => {
-    if (i === 0) return first;
+    // Lektioner før ankeret (afholdte) og ankeret selv bliver stående
+    if (i <= anchor) return all[i] ?? first;
     if (keep.has(i) && all[i]) return all[i]!;
-    return { date: isoRe.test(first.date) ? addDaysIso(first.date, i * 7) : '', startTime: first.startTime, endTime: first.endTime };
+    return { date: isoRe.test(first.date) ? addDaysIso(first.date, (i - anchor) * 7) : '', startTime: first.startTime, endTime: first.endTime };
   });
 }
 
@@ -175,14 +176,23 @@ export function AgreementForm({
       : fillSlots([], defaults?.lessons ?? 1, defaults?.date ?? '', defaults?.startTime?.slice(0, 5) ?? '', defaults?.endTime?.slice(0, 5) ?? ''),
   );
   // Lektioner, man selv har rettet – de følger ikke med, når lektion 1 ændres
+  // Ved ændring midt i et forløb: lektioner, der allerede er afholdt, kan ikke flyttes – de følger med uændret
+  const [locked] = useState<Set<number>>(() => {
+    const today = todayIso();
+    return new Set((defaults?.customLessons ?? []).map((l, i) => (isoRe.test(l.date) && l.date < today ? i : -1)).filter((i) => i >= 0));
+  });
+  // "Samme tid hver uge" regnes fra den første lektion, der ikke er afholdt
+  const anchor = locked.size;
   const [touched, setTouched] = useState<Set<number>>(() => {
     // Fra en eksisterende aftale: kun lektioner, der afviger fra "samme tid hver uge", tæller som rettet
     const given = defaults?.customLessons ?? [];
-    const weekly = weeklyFrom(given, given.length, new Set());
+    const today = todayIso();
+    const a = given.filter((l) => l.date < today).length;
+    const weekly = weeklyFrom(given, given.length, new Set(), a);
     return new Set(
       given
-        .map((l, i) => (i > 0 && (l.date !== weekly[i]?.date || hm(l.startTime) !== hm(weekly[i]?.startTime ?? null) || hm(l.endTime) !== hm(weekly[i]?.endTime ?? null)) ? i : -1))
-        .filter((i) => i > 0),
+        .map((l, i) => (i > a && (l.date !== weekly[i]?.date || hm(l.startTime) !== hm(weekly[i]?.startTime ?? null) || hm(l.endTime) !== hm(weekly[i]?.endTime ?? null)) ? i : -1))
+        .filter((i) => i > a),
     );
   });
   const custom = isTeaching && lessons > 1;
@@ -228,11 +238,13 @@ export function AgreementForm({
   }
 
   function pickLessons(n: number) {
+    if (n <= locked.size) return setError(`Der er allerede afholdt ${locked.size} lektioner – vælg flere end det.`);
+    setError('');
     setLessons(n);
     if (n > 1) {
       // Fra én lektion til flere: lektion 1 er den dato og tid, der allerede står
       const base = lessons === 1 ? [{ date, startTime: startTime || null, endTime: endTime || null }] : slots;
-      if (schedule === 'weekly') setSlots(weeklyFrom(base, n, touched));
+      if (schedule === 'weekly') setSlots(weeklyFrom(base, n, touched, anchor));
       else setSlots(Array.from({ length: n }, (_, i) => base[i] ?? { date: '', startTime: base[0]?.startTime ?? null, endTime: base[0]?.endTime ?? null }));
     } else if (slots[0]) {
       setDate(slots[0].date);
@@ -264,13 +276,14 @@ export function AgreementForm({
 
   function editSlot(i: number, patch: Partial<CustomLesson>) {
     setWarnings([]);
+    if (locked.has(i)) return;
     if (schedule === 'manual') {
       setSlots((all) => all.map((x, j) => (j === i ? { ...x, ...patch } : x)));
       return;
     }
-    if (i === 0) {
-      // Lektion 1 styrer resten: samme tid hver uge – undtagen dem, man selv har rettet
-      setSlots((all) => weeklyFrom([{ ...all[0]!, ...patch }, ...all.slice(1)], lessons, touched));
+    if (i === anchor) {
+      // Første (kommende) lektion styrer resten: samme tid hver uge – undtagen dem, man selv har rettet
+      setSlots((all) => weeklyFrom(all.map((x, j) => (j === anchor ? { ...x, ...patch } : x)), lessons, touched, anchor));
       return;
     }
     setTouched((t) => new Set(t).add(i));
@@ -282,13 +295,13 @@ export function AgreementForm({
     setWarnings([]);
     setTouched(new Set());
     // Tilbage til samme tid hver uge: læg datoerne ud fra lektion 1 igen
-    if (v === 'weekly') setSlots((all) => weeklyFrom(all, lessons, new Set()));
+    if (v === 'weekly') setSlots((all) => weeklyFrom(all, lessons, new Set(), anchor));
   }
 
   // "Samme tid hver uge igen": nulstil alle rettelser ud fra lektion 1
   function resetWeekly() {
     setTouched(new Set());
-    setSlots((all) => weeklyFrom(all, lessons, new Set()));
+    setSlots((all) => weeklyFrom(all, lessons, new Set(), anchor));
     setWarnings([]);
   }
 
@@ -346,7 +359,7 @@ export function AgreementForm({
     for (const [i, l] of list.entries()) {
       const n = `Lektion ${i + 1}`;
       if (!isoRe.test(l.date)) return setError(`${n}: vælg en dato.`);
-      if (l.date < todayIso()) return setError(`${n}: datoen er allerede passeret.`);
+      if (l.date < todayIso() && !locked.has(i)) return setError(`${n}: datoen er allerede passeret.`);
       if (!timeOk(l.startTime) || !timeOk(l.endTime)) return setError(`${n}: tidspunkt skal skrives som TT:MM.`);
       if (l.endTime && !l.startTime) return setError(`${n}: angiv også et starttidspunkt.`);
       if (l.startTime && l.endTime && l.startTime === l.endTime) return setError(`${n}: start og slut kan ikke være samme tidspunkt.`);
@@ -572,25 +585,28 @@ export function AgreementForm({
         <View style={styles.slots}>
           {schedule === 'weekly' ? (
             <View style={styles.first}>
-              <Text style={styles.slotTitle}>Første lektion</Text>
-              <DateField label="Dato" value={slots[0]?.date ?? ''} onChange={(v) => editSlot(0, { date: v })} marks={marks} />
+              <Text style={styles.slotTitle}>{anchor > 0 ? `Næste lektion (lektion ${anchor + 1})` : 'Første lektion'}</Text>
+              <DateField label="Dato" value={slots[anchor]?.date ?? ''} onChange={(v) => editSlot(anchor, { date: v })} marks={marks} />
               <View style={styles.times}>
-                <TimeField label="Fra kl." value={slots[0]?.startTime ?? ''} onChange={(v) => editSlot(0, { startTime: v || null })} />
-                <TimeField label="Til kl." value={slots[0]?.endTime ?? ''} onChange={(v) => editSlot(0, { endTime: v || null })} />
+                <TimeField label="Fra kl." value={slots[anchor]?.startTime ?? ''} onChange={(v) => editSlot(anchor, { startTime: v || null })} />
+                <TimeField label="Til kl." value={slots[anchor]?.endTime ?? ''} onChange={(v) => editSlot(anchor, { endTime: v || null })} />
               </View>
               <DayPlan
-                date={slots[0]?.date ?? ''}
-                start={slots[0]?.startTime ?? null}
-                end={slots[0]?.endTime ?? null}
+                date={slots[anchor]?.date ?? ''}
+                start={slots[anchor]?.startTime ?? null}
+                end={slots[anchor]?.endTime ?? null}
                 mine={myBusy}
-                otherHas={otherDates.has(slots[0]?.date ?? '')}
+                otherHas={otherDates.has(slots[anchor]?.date ?? '')}
                 otherFirst={otherFirst}
               />
             </View>
           ) : null}
           {schedule === 'weekly' ? (
             <View style={styles.slotHead}>
-              <Text variant="label">De næste lektioner – ret en, hvis den skal flyttes</Text>
+              <View style={styles.flex}>
+                <Text variant="label">Resten af lektionerne</Text>
+                <Text variant="small">Datoerne er sat automatisk med en uge imellem. Skal en lektion flyttes, så ret den herunder.</Text>
+              </View>
               {touched.size ? (
                 <Pressable onPress={resetWeekly}>
                   <Text variant="mono" style={styles.link}>
@@ -601,7 +617,16 @@ export function AgreementForm({
             </View>
           ) : null}
           {slots.slice(0, lessons).map((l, i) =>
-            schedule === 'weekly' && i === 0 ? null : (
+            locked.has(i) ? (
+              <View key={i} style={styles.lockedRow}>
+                <Text style={styles.slotTitle}>Lektion {i + 1}</Text>
+                <Text variant="small" color={colors.ink} style={styles.flex}>
+                  {formatDateDa(l.date)}
+                  {l.startTime ? ` · ${l.startTime.slice(0, 5)}${l.endTime ? `–${l.endTime.slice(0, 5)}` : ''}` : ''}
+                </Text>
+                <Text variant="label">Afholdt – kan ikke ændres</Text>
+              </View>
+            ) : schedule === 'weekly' && i === anchor ? null : (
               <View key={i} style={styles.slot}>
                 <View style={styles.slotHead}>
                   <Text style={styles.slotTitle}>Lektion {i + 1}</Text>
@@ -877,6 +902,7 @@ const styles = StyleSheet.create({
   slot: { borderTopWidth: 1, borderTopColor: colors.soft, paddingTop: 12, gap: 10 },
   slotTitle: { fontFamily: fonts.bold },
   slotHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' },
+  lockedRow: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap', borderTopWidth: 1, borderTopColor: colors.soft, paddingTop: 10, opacity: 0.7 },
   first: { borderWidth: border, borderColor: colors.ink, backgroundColor: colors.paper, padding: 12, gap: 10 },
   dateInput: { borderBottomWidth: border, borderColor: colors.ink, fontFamily: fonts.regular, fontSize: 17, paddingVertical: 8, color: colors.ink, maxWidth: 240 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 16 },
