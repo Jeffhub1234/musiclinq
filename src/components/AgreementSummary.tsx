@@ -1,12 +1,14 @@
 import Feather from '@expo/vector-icons/Feather';
+import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { DepartmentKey } from '@/constants/departments';
 import { border, colors, fonts } from '@/constants/theme';
-import { agreementHeadline, formatTimeRange, isWeekly, lessonSlots, myRole, possessive, roleLine } from '@/lib/agreements';
+import { agreementError, agreementHeadline, formatTimeRange, isWeekly, respondAgreement, lessonSlots, myRole, possessive, roleLine } from '@/lib/agreements';
 import { formatDateDa, todayIso } from '@/lib/dates';
 import type { Agreement } from '@/lib/types';
 
+import { Button } from './Button';
 import { Text } from './Text';
 import { WhoDot } from './WhoDot';
 
@@ -20,6 +22,7 @@ export function AgreementSummary({
   department,
   reviewed,
   onOpen,
+  onChanged,
 }: {
   agreement: Agreement;
   me: string;
@@ -27,12 +30,29 @@ export function AgreementSummary({
   department?: DepartmentKey | null;
   reviewed: boolean;
   onOpen: () => void;
+  /** Efter man har svaret direkte på kortet */
+  onChanged?: () => void;
 }) {
   const role = myRole(a, me);
   const first = otherName.split(' ')[0] ?? otherName;
   const proposedByMe = a.proposed_by === me;
   const closed = a.status === 'declined' || a.status === 'cancelled';
   const today = todayIso();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function answer(accept: boolean) {
+    setBusy(true);
+    setError('');
+    try {
+      await respondAgreement(a.id, accept);
+      onChanged?.();
+    } catch (e) {
+      setError(agreementError(e));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   // Lukkede aftaler fylder kun én linje
   if (closed) {
@@ -66,7 +86,7 @@ export function AgreementSummary({
 
   // Hvad skal der ske nu – og hvem skal gøre det?
   let action: { mine: boolean; text: string } | null = null;
-  if (a.status === 'proposed') action = proposedByMe ? { mine: false, text: `${possessive(first)} tur – venter på svar` } : { mine: true, text: 'Din tur – åbn for at svare' };
+  if (a.status === 'proposed') action = proposedByMe ? { mine: false, text: `${possessive(first)} tur – venter på svar` } : { mine: true, text: `Din tur – ${first} venter på dit svar` };
   else if (a.status === 'completed' && role === 'buyer' && !reviewed) action = { mine: true, text: `Skriv en anmeldelse af ${first}` };
 
   const dark = a.status === 'accepted';
@@ -119,8 +139,20 @@ export function AgreementSummary({
             <Text style={styles.actionText}>{action.text}</Text>
           </View>
         ) : null}
+        {/* Din tur: svar direkte her – eller åbn aftalen for alle detaljer */}
+        {a.status === 'proposed' && !proposedByMe ? (
+          <View style={styles.answer}>
+            <Button title={a.replaces ? 'Acceptér ændringen' : 'Acceptér'} size="sm" loading={busy} onPress={() => answer(true)} />
+            <Button title="Afvis" size="sm" variant="ghost" disabled={busy} onPress={() => answer(false)} />
+          </View>
+        ) : null}
+        {error ? (
+          <Text variant="small" color={colors.danger}>
+            {error}
+          </Text>
+        ) : null}
         <Text variant="label" style={styles.open}>
-          Åbn aftalen →
+          {a.status === 'proposed' && !proposedByMe ? 'Se detaljer, eller foreslå en ændring →' : 'Åbn aftalen →'}
         </Text>
       </View>
     </Pressable>
@@ -142,6 +174,7 @@ const styles = StyleSheet.create({
   action: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
   actionText: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 20 },
   open: { alignSelf: 'flex-end', color: colors.ink, marginTop: 4 },
+  answer: { flexDirection: 'row', gap: 8, flexWrap: 'wrap', marginTop: 6 },
   closed: {
     flexDirection: 'row',
     alignItems: 'center',

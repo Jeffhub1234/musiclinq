@@ -1,7 +1,7 @@
 import Feather from '@expo/vector-icons/Feather';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 
-import { border, colors, fonts } from '@/constants/theme';
+import { colors, fonts } from '@/constants/theme';
 
 import { Text } from './Text';
 import { WhoDot } from './WhoDot';
@@ -46,22 +46,14 @@ export function ChatEvent({ body, who, mine, time, onPress }: { body: string; wh
       onPress={onPress}
       disabled={!onPress}
       style={({ hovered }: { hovered?: boolean }) => [styles.box, { backgroundColor: l.bg, borderLeftColor: l.color }, hovered && onPress && styles.hover]}>
-      <View style={[styles.icon, { backgroundColor: l.color }]}>
-        <Feather name={l.icon} size={14} color={colors.paper} />
-      </View>
-      <View style={styles.flex}>
-        <View style={styles.headRow}>
-          <WhoDot mine={mine} />
-          <Text style={styles.head} numberOfLines={2}>
-            {mine ? 'Du' : who} · {head}
-          </Text>
-        </View>
-        {rest ? (
-          <Text variant="small" color={colors.ink} numberOfLines={2}>
-            {rest}
-          </Text>
-        ) : null}
-      </View>
+      <Feather name={l.icon} size={14} color={l.color} />
+      <WhoDot mine={mine} />
+      <Text variant="small" color={colors.ink} numberOfLines={1} style={styles.flex}>
+        <Text variant="small" style={styles.head}>
+          {mine ? 'Du' : who} · {head}
+        </Text>
+        {rest ? ` · ${rest}` : ''}
+      </Text>
       <Text variant="mono" style={styles.time}>
         {time}
       </Text>
@@ -73,21 +65,19 @@ const styles = StyleSheet.create({
   box: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 8,
     width: '100%',
     maxWidth: 460,
     alignSelf: 'center',
     borderWidth: 1,
     borderColor: colors.soft,
     borderLeftWidth: 4,
-    paddingVertical: 8,
+    paddingVertical: 5,
     paddingHorizontal: 10,
-    marginVertical: 6,
+    marginVertical: 3,
   },
   hover: { borderColor: colors.ink },
-  icon: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', borderWidth: border, borderColor: colors.ink },
-  flex: { flex: 1, gap: 2 },
-  headRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  head: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 19, color: colors.ink, flexShrink: 1 },
+  flex: { flex: 1 },
+  head: { fontFamily: fonts.bold, color: colors.ink },
   time: { fontSize: 11, color: colors.muted },
 });

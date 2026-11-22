@@ -270,6 +270,10 @@ export default function ConversationScreen() {
                       department={listing?.department ?? null}
                       reviewed={reviewed.has(m.agreement_id!)}
                       onOpen={() => router.push({ pathname: '/aftale/[id]', params: { id: m.agreement_id! } })}
+                      onChanged={() => {
+                        loadAgreements();
+                        reloadMessages();
+                      }}
                     />
                   </View>
                 ) : (

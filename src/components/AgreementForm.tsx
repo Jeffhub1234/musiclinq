@@ -8,6 +8,7 @@ import {
   agreementError,
   counterAgreement,
   describeChanges,
+  durationText,
   isWeekly,
   lessonSlots,
   lessonsText,
@@ -592,6 +593,7 @@ export function AgreementForm({
                 <TimeField label="Fra kl." value={slots[anchor]?.startTime ?? ''} onChange={(v) => editSlot(anchor, { startTime: v || null })} />
                 <TimeField label="Til kl." value={slots[anchor]?.endTime ?? ''} onChange={(v) => editSlot(anchor, { endTime: v || null })} />
               </View>
+              <Duration start={slots[anchor]?.startTime ?? null} end={slots[anchor]?.endTime ?? null} />
               <DayPlan
                 date={slots[anchor]?.date ?? ''}
                 start={slots[anchor]?.startTime ?? null}
@@ -638,6 +640,7 @@ export function AgreementForm({
                   <TimeField label="Fra kl." value={l.startTime ?? ''} onChange={(v) => editSlot(i, { startTime: v || null })} />
                   <TimeField label="Til kl." value={l.endTime ?? ''} onChange={(v) => editSlot(i, { endTime: v || null })} />
                 </View>
+                <Duration start={l.startTime} end={l.endTime} />
                 <DayPlan date={l.date} start={l.startTime} end={l.endTime} mine={myBusy} otherHas={otherDates.has(l.date)} otherFirst={otherFirst} />
               </View>
             ),
@@ -661,6 +664,7 @@ export function AgreementForm({
         <TimeField label="Fra kl." value={startTime} onChange={(v) => setTimes(v, endTime)} />
         <TimeField label="Til kl." value={endTime} onChange={(v) => setTimes(startTime, v)} />
       </View>
+      <Duration start={startTime || null} end={endTime || null} />
       {overnight ? <Text variant="small">Slutter næste dag kl. {endTime}.</Text> : null}
       <DayPlan
         date={date}
@@ -824,6 +828,16 @@ function DayPlan({
         </Text>
       ) : null}
     </View>
+  );
+}
+
+// "Varighed: 30 min." under tidspunkterne
+function Duration({ start, end }: { start: string | null; end: string | null }) {
+  if (!start || !end || start.slice(0, 5) === end.slice(0, 5)) return null;
+  return (
+    <Text variant="small" color={colors.ink}>
+      Varighed: {durationText(start, end)}
+    </Text>
   );
 }
 

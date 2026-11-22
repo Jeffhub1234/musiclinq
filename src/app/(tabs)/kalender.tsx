@@ -9,7 +9,7 @@ import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { departmentByKey } from '@/constants/departments';
 import { border, colors, fonts } from '@/constants/theme';
-import { agreementStatusLabel, formatTimeRange, hhmm, roleLine } from '@/lib/agreements';
+import { agreementStatusLabel, durationText, formatTimeRange, hhmm, roleLine } from '@/lib/agreements';
 import { useSession } from '@/lib/auth';
 import { isoDate, monthNames } from '@/lib/dates';
 import { supabase } from '@/lib/supabase';
@@ -291,7 +291,7 @@ export default function ScheduleScreen() {
                   items.map((r) => (
                     <Pressable key={r.id} onPress={() => open(r)} style={[styles.agendaItem, { borderLeftColor: colorFor(r) }]}>
                       <Text variant="mono" style={styles.agendaTime}>
-                        {r.start_time ? `${hhmm(r.start_time)}${r.end_time ? `–${hhmm(r.end_time)}` : ''}` : 'Hele dagen'}
+                        {r.start_time ? `${hhmm(r.start_time)}${r.end_time ? `–${hhmm(r.end_time)} · ${durationText(r.start_time, r.end_time)}` : ''}` : 'Hele dagen'}
                       </Text>
                       <View style={styles.flex}>
                         <Text style={styles.agendaTitle}>{r.title}</Text>

@@ -126,7 +126,7 @@ export function describeChanges(old: AgreementLike, next: AgreementLike): { labe
     add('Antal lektioner', String(old.lesson_count), String(next.lesson_count));
     // Lektion for lektion – kun dem, der faktisk er flyttet
     const short = (x?: { date: string; start: string | null; end: string | null }) =>
-      x ? formatDateDa(x.date).replace(/ \d{4}$/, '') + (x.start ? ` kl. ${x.start.slice(0, 5)}` : '') : '';
+      x ? formatDateDa(x.date).replace(/ \d{4}$/, '') + (x.start ? ' ' + formatTimeRange(x.start, x.end) : '') : '';
     const os = lessonSlots(old);
     const ns = lessonSlots(next);
     const moved: number[] = [];
@@ -176,11 +176,22 @@ export function hhmm(t: string | null | undefined): string {
   return t ? t.slice(0, 5) : '';
 }
 
+/** Længde mellem to tider: "30 min.", "1 t. 30 min." – sluttid før starttid er næste dag */
+export function durationText(start: string | null, end: string | null): string {
+  if (!start || !end) return '';
+  const m = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+  let d = m(end) - m(start);
+  if (d <= 0) d += 24 * 60;
+  const h = Math.floor(d / 60);
+  const min = d % 60;
+  return h ? `${h} t.${min ? ` ${min} min.` : ''}` : `${min} min.`;
+}
+
 export function formatTimeRange(start: string | null, end: string | null): string {
   if (!start) return '';
   if (!end) return `kl. ${hhmm(start)}`;
   // Sluttid før starttid = næste dag (fx 22:00–02:00)
-  return `kl. ${hhmm(start)}–${hhmm(end)}${end.slice(0, 5) < start.slice(0, 5) ? ' (næste dag)' : ''}`;
+  return `kl. ${hhmm(start)}–${hhmm(end)}${end.slice(0, 5) < start.slice(0, 5) ? ' (næste dag)' : ''} · ${durationText(start, end)}`;
 }
 
 /** Én lektion med egen dato og tid (forløb med egne datoer) */
