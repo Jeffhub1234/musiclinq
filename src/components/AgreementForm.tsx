@@ -150,13 +150,12 @@ export function AgreementForm({
   const dept = listing?.department ?? null;
   const isTeaching = dept === 'undervisning';
   // Forløb med flere gange: lektioner i undervisning, faste øvegange i band
-  const series = isTeaching || dept === 'band';
+  // Forløb med flere lektioner – kun i undervisning
+  const series = isTeaching;
   const W = seriesWords(dept);
   const isBand = dept === 'band';
   // Band: prisfeltet vises kun, hvis man vil have en pris med (eller opslaget har en)
   const [showPrice, setShowPrice] = useState(() => !isBand || defaults?.price != null || listing?.unitPrice != null);
-  // Band: gentag fast (øvegange) er et valg – som standard er det én aftale
-  const [repeat, setRepeat] = useState(() => !isBand || (defaults?.lessons ?? 1) > 1);
   // Ved et accepteret tilbud er tilbuddets pris udgangspunktet for én enhed
   const unitPrice = mode.kind === 'offer' ? (defaults?.price ?? null) : (listing?.unitPrice ?? null);
   // Timepris: prisen regnes ud fra tidsrummet, man vælger (ingen knapper til antal timer)
@@ -552,16 +551,9 @@ export function AgreementForm({
 
       <Input label="Hvad skal laves?" value={title} onChangeText={setTitle} maxLength={120} placeholder="Fx “Mix og master af 3 numre”" />
 
-      {isBand && !repeat ? (
-        <Pressable onPress={() => setRepeat(true)}>
-          <Text variant="mono" style={styles.link}>
-            + Gentag fast – fx en øvegang hver uge
-          </Text>
-        </Pressable>
-      ) : null}
-      {series && repeat ? (
+      {series ? (
         <View style={styles.field}>
-          <Text variant="label">{dept === 'band' ? 'Faste øvegange' : 'Antal lektioner'}</Text>
+          <Text variant="label">Antal lektioner</Text>
           <ChipRow>
             {[1, 2, 4, 6, 8, 10].map((n) => (
               <Chip key={n} label={n === 1 ? `1 ${W.one}` : `${n} ${W.many}`} selected={lessons === n} onPress={() => pickLessons(n)} />
