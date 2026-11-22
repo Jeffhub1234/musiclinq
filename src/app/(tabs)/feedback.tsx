@@ -20,11 +20,16 @@ const hints: Record<Kind, { label: string; placeholder: string }> = {
 };
 
 // Brugerne kan rapportere fejl, mangler og idéer – også uden login
+// Fanen bliver ved med at være åben – derfor tegnes formularen forfra, når man kommer fra "Rapportér en fejl"
 export default function FeedbackScreen() {
+  const { fra, type } = useLocalSearchParams<{ fra?: string; type?: string }>();
+  return <FeedbackForm key={`${type ?? 'ide'}-${fra ?? ''}`} fra={fra} startKind={type === 'fejl' ? 'fejl' : 'ide'} />;
+}
+
+function FeedbackForm({ fra, startKind }: { fra?: string; startKind: Kind }) {
   const router = useRouter();
   const { session } = useSession();
-  const { fra, type } = useLocalSearchParams<{ fra?: string; type?: string }>();
-  const [kind, setKind] = useState<Kind>(type === 'fejl' ? 'fejl' : 'ide');
+  const [kind, setKind] = useState<Kind>(startKind);
   // Ønsker og idéer er det, vi helst vil høre om – fejl kan man også melde
   const [message, setMessage] = useState('');
   const [email, setEmail] = useState('');
