@@ -5,6 +5,13 @@ import type { Listing, ListingStatus } from './types';
 const kr = new Intl.NumberFormat('da-DK', { maximumFractionDigits: 0 });
 
 /** "Fra 450 kr. pr. lektion", "Budget: 15.000 kr.", "Pris aftales", "Ingen betaling" */
+/** "Klaver" eller "Klaver +2" (kort) / "Klaver · Sang · Guitar" (langt) */
+export function categoriesText(l: { subcategory: string; subcategories?: string[] }, long = false): string {
+  const all = l.subcategories?.length ? l.subcategories : [l.subcategory];
+  if (long) return all.join(' · ');
+  return all.length > 1 ? `${all[0]} +${all.length - 1}` : (all[0] ?? '');
+}
+
 export function formatPrice(l: Pick<Listing, 'type' | 'price' | 'price_unit' | 'price_from' | 'department'> & { lesson_minutes?: number | null }): string {
   if (l.department === 'band' && l.price_unit === 'none') return 'Ingen betaling';
   if (l.price === null) return l.type === 'request' ? 'Budget aftales' : 'Pris aftales';

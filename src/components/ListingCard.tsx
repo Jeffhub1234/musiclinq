@@ -6,7 +6,7 @@ import { departmentByKey } from '@/constants/departments';
 import { border, colors, fonts } from '@/constants/theme';
 import { formatDateDa } from '@/lib/dates';
 import { useFavorites } from '@/lib/favorites';
-import { formatPlace, formatPrice, statusLabel, typeLabel } from '@/lib/listings';
+import { categoriesText, formatPlace, formatPrice, statusLabel, typeLabel } from '@/lib/listings';
 import type { FeedListing } from '@/lib/types';
 
 import { Avatar } from './Avatar';
@@ -32,7 +32,7 @@ export function ListingCard({ listing, showStatus }: { listing: FeedListing; sho
         ) : (
           <View style={styles.placeholder}>
             <Text style={styles.placeholderText} numberOfLines={2}>
-              {listing.subcategory}
+              {categoriesText(listing)}
             </Text>
           </View>
         )}
@@ -65,7 +65,7 @@ export function ListingCard({ listing, showStatus }: { listing: FeedListing; sho
 
       <View style={styles.body}>
         <Text variant="label" color={dept.color} numberOfLines={1}>
-          {listing.subcategory}
+          {categoriesText(listing)}
         </Text>
         <Text style={styles.title} numberOfLines={2}>
           {listing.title}

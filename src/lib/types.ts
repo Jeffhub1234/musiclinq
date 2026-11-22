@@ -62,6 +62,8 @@ export type Listing = {
   type: ListingType;
   department: import('@/constants/departments').DepartmentKey;
   subcategory: string;
+  /** Alle kategorier – den første er hovedkategorien (migration 0032) */
+  subcategories?: string[];
   title: string;
   description: string;
   genres: string[];

@@ -18,7 +18,7 @@ import { colors, fonts } from '@/constants/theme';
 import { useSession } from '@/lib/auth';
 import { formatDateDa } from '@/lib/dates';
 import { useFavorites } from '@/lib/favorites';
-import { formatPlace, formatPrice, isExpired, statusLabel, timeAgo, typeLabel } from '@/lib/listings';
+import { categoriesText, formatPlace, formatPrice, isExpired, statusLabel, timeAgo, typeLabel } from '@/lib/listings';
 import { startConversation } from '@/lib/messages';
 import { logEvent } from '@/lib/events';
 import { supabase } from '@/lib/supabase';
@@ -148,7 +148,7 @@ export default function ListingScreen() {
         <Container>
           <Pressable onPress={() => router.push({ pathname: '/afdeling/[dept]', params: { dept: dept.key } })}>
             <Text variant="label" color={colors.paper}>
-              {dept.name} / {listing.subcategory} · {typeLabel[listing.type]}
+              {dept.name} / {categoriesText(listing, true)} · {typeLabel[listing.type]}
             </Text>
           </Pressable>
           <Text variant="h1" color={colors.paper} style={styles.title}>
@@ -214,7 +214,7 @@ export default function ListingScreen() {
               </Text>
             </View>
             <View style={styles.factsGrid}>
-              <Fact label={listing.type === 'offer' ? 'Ydelse' : 'Søger'} value={listing.subcategory} />
+              <Fact label={listing.type === 'offer' ? 'Ydelse' : 'Søger'} value={categoriesText(listing, true)} />
               <Fact label={listing.type === 'offer' ? 'Pris' : 'Budget'} value={formatPrice(listing).replace(/^Budget: /, '')} />
               <Fact label="Hvor" value={formatPlace(listing)} />
               {listing.event_date ? <Fact label="Dato" value={formatDateDa(listing.event_date)} /> : null}

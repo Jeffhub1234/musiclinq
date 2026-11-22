@@ -74,7 +74,7 @@ export function ListingBrowser({ department, placeholder }: Props) {
     let q = supabase.from('listings_feed').select('*').eq('status', 'active');
     if (type !== 'all') q = q.eq('type', type);
     if (activeDept) q = q.eq('department', activeDept);
-    if (sub) q = q.eq('subcategory', sub);
+    if (sub) q = q.contains('subcategories', [sub]);
     // Vælger man en landsdel, vises kun opslag derfra – også når "online" er slået til
     if (region) q = q.eq('region', region);
     if (online) q = q.eq('online', true);

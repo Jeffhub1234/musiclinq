@@ -39,7 +39,14 @@ export function ListingForm({ existing, initialType, department: departmentProp 
 
   const [type, setType] = useState<ListingType>(existing?.type ?? initialType ?? 'offer');
   const department = existing?.department ?? departmentProp ?? null;
-  const [subcategory, setSubcategory] = useState<string | null>(existing?.subcategory ?? null);
+  // En eller flere kategorier (op til 5) – den første er hovedkategorien
+  const [subcategories, setSubcategories] = useState<string[]>(
+    existing?.subcategories?.length ? existing.subcategories : existing?.subcategory ? [existing.subcategory] : [],
+  );
+  const subcategory = subcategories[0] ?? null;
+  function toggleSub(s: string) {
+    setSubcategories((all) => (all.includes(s) ? all.filter((x) => x !== s) : all.length >= 5 ? all : [...all, s]));
+  }
   const [showAllSubs, setShowAllSubs] = useState(false);
   const [title, setTitle] = useState(existing?.title ?? '');
   const [description, setDescription] = useState(existing?.description ?? '');
@@ -138,6 +145,7 @@ export function ListingForm({ existing, initialType, department: departmentProp 
       type,
       department: dept.key,
       subcategory,
+      subcategories,
       title: title.trim(),
       description: description.trim(),
       genres,
@@ -195,7 +203,7 @@ export function ListingForm({ existing, initialType, department: departmentProp 
   }
 
   // Den valgte kategori skal altid kunne ses, også hvis den ligger blandt "flere"
-  const subs = showAllSubs || (subcategory && !dept.subs.includes(subcategory)) ? [...dept.subs, ...dept.moreSubs] : dept.subs;
+  const subs = showAllSubs || subcategories.some((s) => !dept.subs.includes(s)) ? [...dept.subs, ...dept.moreSubs] : dept.subs;
   const priceLabel = type === 'offer' ? 'Pris (kr.)' : 'Budget (kr.)';
 
   return (
@@ -216,10 +224,15 @@ export function ListingForm({ existing, initialType, department: departmentProp 
       <Step n={next()} title={text.category} color={color}>
         <ChipRow>
           {subs.map((s) => (
-            <Chip key={s} label={s} selected={subcategory === s} onPress={() => setSubcategory(s)} color={color} />
+            <Chip key={s} label={s} selected={subcategories.includes(s)} onPress={() => toggleSub(s)} color={color} />
           ))}
           <Chip label={showAllSubs ? 'Færre' : `+ ${dept.moreSubs.length} flere`} onPress={() => setShowAllSubs((v) => !v)} color={colors.muted} />
         </ChipRow>
+        <Text variant="small">
+          {subcategories.length > 1
+            ? `Hovedkategori: ${subcategories[0]}. Opslaget vises under alle ${subcategories.length}.`
+            : 'Vælg en eller flere – op til 5.'}
+        </Text>
         {fieldError('category')}
       </Step>
 
