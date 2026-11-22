@@ -48,10 +48,16 @@ type Props = {
   otherId?: string | null;
   /** Opslagets afdeling – til "Jonathan underviser dig" */
   department?: DepartmentKey | null;
+  /** Aftale på plads: åbn formularen til at foreslå en ændring */
+  onProposeChange?: (a: Agreement) => void;
+  /** Der ligger allerede et ubesvaret ændringsforslag til denne aftale */
+  pendingChange?: boolean;
+  /** Ændringsforslag: den aftale, det skal erstatte – så vi kan vise, hvad der er ændret */
+  replacing?: Agreement | null;
 };
 
 // Aftalen som kort i samtalen – med de knapper, der giver mening for status og min rolle
-export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged, onCounter, onBookMore, reviewedBefore, listingToClose, otherId, department }: Props) {
+export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged, onCounter, onBookMore, reviewedBefore, listingToClose, otherId, department, onProposeChange, pendingChange, replacing }: Props) {
   const [warnAccept, setWarnAccept] = useState<string[] | null>(null);
   const [cancelDate, setCancelDate] = useState<string | null>(null);
   const [closed, setClosed] = useState(false);
@@ -93,7 +99,7 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
       const found = (
         await Promise.all(
           slots.map((x) =>
-            findConflicts({ me, otherId, dates: [x.date], start: x.start?.slice(0, 5) ?? null, end: x.end?.slice(0, 5) ?? null, ignoreAgreementId: a.id }),
+            findConflicts({ me, otherId, dates: [x.date], start: x.start?.slice(0, 5) ?? null, end: x.end?.slice(0, 5) ?? null, ignoreAgreementId: a.id, ignoreAlso: a.replaces }),
           ),
         )
       ).flat();
@@ -139,7 +145,7 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
           {/* Forslag: hvem foreslog (blå/gul). På plads: grøn */}
           {a.status === 'accepted' ? <View style={styles.doneDot} /> : a.status === 'proposed' ? <WhoDot mine={proposedByMe} light={darkTop} /> : null}
           <Text variant="label" color={toneText}>
-            {headLabel[a.status]}
+            {headText(a)}
           </Text>
         </View>
         <Text variant="label" color={toneText}>
@@ -148,6 +154,23 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
       </View>
 
       <View style={styles.body}>
+        {/* Ændringsforslag: hvad er ændret, og at den gamle aftale gælder indtil videre */}
+        {a.replaces && a.status === 'proposed' ? (
+          <View style={styles.change}>
+            <Text style={styles.subTitle}>Ændring af jeres aftale</Text>
+            {replacing
+              ? changes(replacing, a).map((c) => (
+                  <Text key={c.label} variant="small" color={colors.ink}>
+                    {c.label}: <Text variant="small" style={styles.before}>{c.before}</Text> → <Text variant="small" style={styles.after}>{c.after}</Text>
+                  </Text>
+                ))
+              : null}
+            {replacing && !changes(replacing, a).length ? <Text variant="small">Kun detaljerne er ændret.</Text> : null}
+            <Text variant="small">
+              Den nuværende aftale gælder, indtil {proposedByMe ? first : 'du'} siger ja.
+            </Text>
+          </View>
+        ) : null}
         <Text style={styles.title}>{a.title}</Text>
         <View style={styles.facts}>
           {/* Betal løbende: vis prisen pr. lektion – det er det, eleven betaler ad gangen */}
@@ -174,7 +197,8 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
             : 'Betaling aftaler I selv – Musiclinq holder ikke på pengene.'}
         </Text>
 
-        {a.status === 'cancelled' && a.cancel_reason ? <Text variant="small">Begrundelse: {a.cancel_reason}</Text> : null}
+        {a.status === 'cancelled' && a.cancel_reason && a.cancel_reason !== REPLACED ? <Text variant="small">Begrundelse: {a.cancel_reason}</Text> : null}
+        {a.status === 'cancelled' && a.cancel_reason === REPLACED ? <Text variant="small">Aftalen er ændret – se den nye aftale længere nede.</Text> : null}
 
         {/* Afventer svar */}
         {a.status === 'proposed' && !proposedByMe ? (
@@ -191,9 +215,9 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
               </View>
             ) : null}
             <View style={styles.actions}>
-              <Button title={warnAccept?.length ? 'Acceptér alligevel' : 'Acceptér aftalen'} size="sm" onPress={accept} loading={busy} />
+              <Button title={warnAccept?.length ? 'Acceptér alligevel' : a.replaces ? 'Acceptér ændringen' : 'Acceptér aftalen'} size="sm" onPress={accept} loading={busy} />
               {onCounter ? <Button title="Foreslå ændring" size="sm" variant="ghost" onPress={() => onCounter(a)} disabled={busy} /> : null}
-              <Button title="Afvis" size="sm" variant="ghost" onPress={() => run(() => respondAgreement(a.id, false))} disabled={busy} />
+              <Button title={a.replaces ? 'Afvis – behold den gamle' : 'Afvis'} size="sm" variant="ghost" onPress={() => run(() => respondAgreement(a.id, false))} disabled={busy} />
             </View>
           </>
         ) : null}
@@ -257,6 +281,19 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
               </View>
             ) : null}
           </>
+        ) : null}
+
+        {/* Foreslå en ændring til en aftale, der er på plads */}
+        {a.status === 'accepted' && onProposeChange && !cancelling ? (
+          pendingChange ? (
+            <Text variant="small">Der er foreslået en ændring – se forslaget længere nede.</Text>
+          ) : (
+            <Pressable onPress={() => onProposeChange(a)}>
+              <Text variant="mono" style={styles.link}>
+                Foreslå ændring (dato, tid, pris …)
+              </Text>
+            </Pressable>
+          )
         ) : null}
 
         {/* Annullér */}
@@ -355,6 +392,36 @@ function Fact({ label, value }: { label: string; value: string }) {
   );
 }
 
+const REPLACED = 'Erstattet af en ændring';
+
+function headText(a: Agreement): string {
+  if (a.status === 'proposed' && a.replaces) return 'Ændringsforslag · venter på svar';
+  if (a.status === 'cancelled' && a.cancel_reason === REPLACED) return 'Erstattet af en ændring';
+  return headLabel[a.status];
+}
+
+/** Hvad er forskellen på den gamle og den nye aftale? */
+function changes(old: Agreement, next: Agreement): { label: string; before: string; after: string }[] {
+  const price = (x: Agreement) =>
+    x.price == null
+      ? 'aftales'
+      : x.payment_plan === 'per_lesson' && x.lesson_count > 1
+        ? `${kr.format(Math.round(x.price / x.lesson_count))} kr. pr. lektion`
+        : `${kr.format(x.price)} kr.`;
+  const when = (x: Agreement) =>
+    x.date ? formatDateDa(x.date) + (x.start_time ? ' · ' + formatTimeRange(x.start_time, x.end_time) : '') : 'ikke sat';
+  const lessons = (x: Agreement) => (x.lesson_count > 1 ? `${x.lesson_count} · ${x.schedule === 'custom' ? 'egne datoer' : 'hver uge'}` : '1');
+  const out: { label: string; before: string; after: string }[] = [];
+  const add = (label: string, b: string, n: string) => {
+    if (b !== n) out.push({ label, before: b, after: n });
+  };
+  add('Hvad', old.title, next.title);
+  add('Pris', price(old), price(next));
+  add(next.lesson_count > 1 ? 'Første lektion' : 'Dato', when(old), when(next));
+  add('Lektioner', lessons(old), lessons(next));
+  return out;
+}
+
 const headLabel: Record<Agreement['status'], string> = {
   proposed: 'Forslag · venter på svar',
   accepted: 'Aftale på plads ✓',
@@ -388,6 +455,9 @@ function DoneRow({ mine, label, done }: { mine: boolean; label: string; done: bo
 const styles = StyleSheet.create({
   card: { borderWidth: border, borderColor: colors.ink, backgroundColor: colors.card, width: '100%', maxWidth: 460, alignSelf: 'center' },
   topLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  change: { borderLeftWidth: 4, borderLeftColor: colors.ink, backgroundColor: colors.paper, padding: 10, gap: 4 },
+  before: { textDecorationLine: 'line-through', color: colors.muted },
+  after: { fontFamily: fonts.bold, color: colors.ink },
   doneDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#3fbf6a', borderWidth: 1, borderColor: colors.paper },
   turn: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   turnText: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 20 },

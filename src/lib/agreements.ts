@@ -146,6 +146,22 @@ export function counterAgreement(agreementId: string, f: AgreementFields) {
   }) as Promise<string>;
 }
 
+/** Foreslå en ændring til en aftale, der er på plads – den gamle gælder, indtil den anden siger ja (migration 0028) */
+export function proposeChange(agreementId: string, f: AgreementFields) {
+  return rpc('propose_change', {
+    agreement: agreementId,
+    title: f.title,
+    description: f.description,
+    price: f.price,
+    on_date: f.date,
+    from_time: f.startTime ?? null,
+    to_time: f.endTime ?? null,
+    lessons: f.lessons ?? 1,
+    plan: f.plan ?? 'total',
+    ...customArgs(f.customLessons),
+  }) as Promise<string>;
+}
+
 /** Aflys én lektion i en serie */
 export const cancelLesson = (id: string, date: string, reason: string) => rpc('cancel_lesson', { agreement: id, lesson_date: date, reason });
 

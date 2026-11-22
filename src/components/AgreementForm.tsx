@@ -3,7 +3,7 @@ import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import type { DepartmentKey, PriceUnit } from '@/constants/departments';
 import { border, colors, fonts } from '@/constants/theme';
-import { acceptOffer, agreementError, counterAgreement, proposeAgreement, roleLine, type CustomLesson, type PaymentPlan } from '@/lib/agreements';
+import { acceptOffer, agreementError, counterAgreement, proposeAgreement, proposeChange, roleLine, type CustomLesson, type PaymentPlan } from '@/lib/agreements';
 import { fetchMyBusy, fetchOtherBusyDates, myClashes, myDay, timesOverlap, type Busy } from '@/lib/busy';
 import { addDaysIso, formatDateDa, todayIso } from '@/lib/dates';
 
@@ -31,7 +31,12 @@ export type AgreementDefaults = {
   customLessons?: CustomLesson[] | null;
   description?: string;
   /** Hvad formularen gør: nyt forslag, acceptér et tilbud eller foreslå en ændring */
-  mode?: { kind: 'new' } | { kind: 'offer'; offerId: string } | { kind: 'counter'; agreementId: string };
+  mode?:
+    | { kind: 'new' }
+    | { kind: 'offer'; offerId: string }
+    | { kind: 'counter'; agreementId: string }
+    /** Ændring af en aftale, der er på plads */
+    | { kind: 'change'; agreementId: string };
 };
 
 /** Det, aftalen kan udfyldes ud fra, når samtalen handler om et opslag */
@@ -142,7 +147,7 @@ export function AgreementForm({
   const [myBusy, setMyBusy] = useState<Busy[]>([]);
   const [otherDates, setOtherDates] = useState<Set<string>>(new Set());
   const otherFirst = (otherName ?? '').split(' ')[0] || 'Den anden';
-  const ignoreId = mode.kind === 'counter' ? mode.agreementId : undefined;
+  const ignoreId = mode.kind === 'counter' || mode.kind === 'change' ? mode.agreementId : undefined;
   useEffect(() => {
     let active = true;
     fetchMyBusy(ignoreId).then((b) => active && setMyBusy(b));
@@ -245,6 +250,7 @@ export function AgreementForm({
     try {
       if (mode.kind === 'offer') await acceptOffer(mode.offerId, fields);
       else if (mode.kind === 'counter') await counterAgreement(mode.agreementId, fields);
+      else if (mode.kind === 'change') await proposeChange(mode.agreementId, fields);
       else await proposeAgreement({ conversationId, role, ...fields });
       onDone();
     } catch (e) {
@@ -290,6 +296,7 @@ export function AgreementForm({
     try {
       if (mode.kind === 'offer') await acceptOffer(mode.offerId, fields);
       else if (mode.kind === 'counter') await counterAgreement(mode.agreementId, fields);
+      else if (mode.kind === 'change') await proposeChange(mode.agreementId, fields);
       else await proposeAgreement({ conversationId, role, ...fields });
       onDone();
     } catch (e) {
@@ -323,11 +330,15 @@ export function AgreementForm({
 
   return (
     <View style={styles.box}>
-      <Text variant="h3">{mode.kind === 'offer' ? 'Acceptér tilbuddet' : mode.kind === 'counter' ? 'Foreslå en ændring' : 'Foreslå en aftale'}</Text>
+      <Text variant="h3">
+        {mode.kind === 'offer' ? 'Acceptér tilbuddet' : mode.kind === 'counter' || mode.kind === 'change' ? 'Foreslå en ændring' : 'Foreslå en aftale'}
+      </Text>
       <Text variant="small">
         {mode.kind === 'offer'
           ? 'Aftalen er godkendt, så snart du trykker – den anden har allerede sagt ja til sin pris. Tilføj gerne dato og tidspunkt.'
-          : mode.kind === 'counter'
+          : mode.kind === 'change'
+            ? `Ret det, der skal ændres. Den nuværende aftale gælder, indtil ${otherFirst} siger ja til ændringen.`
+            : mode.kind === 'counter'
             ? 'Ret det, der ikke passer. Det gamle forslag bliver erstattet, og den anden skal svare på det nye.'
             : 'Når den anden part accepterer, er I enige. Bagefter markerer I begge aftalen som udført.'}
       </Text>
@@ -502,6 +513,8 @@ export function AgreementForm({
                 ? 'Acceptér tilbuddet'
                 : mode.kind === 'counter'
                   ? 'Send nyt forslag'
+                  : mode.kind === 'change'
+                  ? 'Send ændringsforslag'
                   : 'Send aftaleforslag'
           }
           onPress={submit}

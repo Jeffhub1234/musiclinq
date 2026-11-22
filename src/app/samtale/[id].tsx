@@ -296,23 +296,10 @@ export default function ConversationScreen() {
                       otherId={conv.other_id}
                       department={listing?.department ?? null}
                       onBookMore={listing?.department === 'undervisning' ? (ag) => setAgreementForm(continueSeries(ag)) : undefined}
-                      onCounter={(ag) =>
-                        setAgreementForm({
-                          title: ag.title,
-                          price: ag.price,
-                          date: ag.date,
-                          startTime: ag.start_time,
-                          endTime: ag.end_time,
-                          lessons: ag.lesson_count,
-                          plan: ag.payment_plan,
-                          customLessons:
-                            ag.schedule === 'custom'
-                              ? lessonSlots(ag).map((x) => ({ date: x.date, startTime: x.start, endTime: x.end }))
-                              : null,
-                          description: ag.description,
-                          mode: { kind: 'counter', agreementId: ag.id },
-                        })
-                      }
+                      onCounter={(ag) => setAgreementForm(fromAgreement(ag, { kind: 'counter', agreementId: ag.id }))}
+                      onProposeChange={(ag) => setAgreementForm(fromAgreement(ag, { kind: 'change', agreementId: ag.id }))}
+                      pendingChange={Object.values(agreements).some((x) => x.replaces === m.agreement_id && x.status === 'proposed')}
+                      replacing={agreements[m.agreement_id!]?.replaces ? (agreements[agreements[m.agreement_id!]!.replaces!] ?? null) : null}
                       listingToClose={
                         listing && listing.type === 'request' && listing.profile_id === me && listing.status === 'active' ? { id: listing.id } : null
                       }
@@ -558,5 +545,21 @@ function continueSeries(ag: Agreement): AgreementDefaults {
     plan: ag.payment_plan,
     description: ag.description,
     mode: { kind: 'new' },
+  };
+}
+
+// Formularens udgangspunkt ud fra en eksisterende aftale (ændringsforslag)
+function fromAgreement(ag: Agreement, mode: NonNullable<AgreementDefaults['mode']>): AgreementDefaults {
+  return {
+    title: ag.title,
+    price: ag.price,
+    date: ag.date,
+    startTime: ag.start_time,
+    endTime: ag.end_time,
+    lessons: ag.lesson_count,
+    plan: ag.payment_plan,
+    customLessons: ag.schedule === 'custom' ? lessonSlots(ag).map((x) => ({ date: x.date, startTime: x.start, endTime: x.end })) : null,
+    description: ag.description,
+    mode,
   };
 }

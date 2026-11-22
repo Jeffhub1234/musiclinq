@@ -16,10 +16,11 @@ export async function findConflicts(opts: {
   dates: string[];
   start?: string | null;
   end?: string | null;
-  /** Aftalen selv tæller ikke som en konflikt */
+  /** Aftalen selv (og den aftale, et ændringsforslag erstatter) tæller ikke som en konflikt */
   ignoreAgreementId?: string;
+  ignoreAlso?: string | null;
 }): Promise<string[]> {
-  const { dates, start, end, ignoreAgreementId } = opts;
+  const { dates, start, end, ignoreAgreementId, ignoreAlso } = opts;
   if (!dates.length) return [];
   const warnings: string[] = [];
 
@@ -37,7 +38,7 @@ export async function findConflicts(opts: {
   };
 
   type Row = { id: string; date: string; title: string; start_time: string | null; end_time: string | null };
-  for (const r of ((schedule.data as Row[]) ?? []).filter((x) => x.id !== ignoreAgreementId)) {
+  for (const r of ((schedule.data as Row[]) ?? []).filter((x) => x.id !== ignoreAgreementId && x.id !== ignoreAlso)) {
     // Uden tidspunkter tæller samme dag som en mulig dobbeltbooking
     const overlaps =
       !start || !r.start_time

@@ -158,6 +158,8 @@ export type Agreement = {
   payment_plan: 'total' | 'per_lesson';
   /** 'weekly' = samme dag og tid hver uge; 'custom' = egen dato og tid til hver lektion (migration 0026) */
   schedule?: 'weekly' | 'custom';
+  /** Et ændringsforslag peger på den aftale, det skal erstatte (migration 0028) */
+  replaces?: string | null;
   /** Lektionerne ved schedule = 'custom' – hentes fra agreement_lessons og lægges på i appen */
   lessons?: LessonSlot[];
   status: AgreementStatus;
