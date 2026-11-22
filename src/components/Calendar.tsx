@@ -131,8 +131,8 @@ const styles = StyleSheet.create({
   dayText: { fontFamily: fonts.medium, fontSize: 15, lineHeight: 18, color: colors.ink },
   dayTextPast: { color: colors.soft },
   dayTextSelected: { color: colors.paper, fontFamily: fonts.bold },
-  dots: { flexDirection: 'row', gap: 3, height: 7, marginTop: 3 },
-  dot: { width: 7, height: 7, borderRadius: 4 },
+  dots: { flexDirection: 'row', gap: 3, height: 8, marginTop: 3 },
+  dot: { width: 8, height: 8, borderRadius: 4, borderWidth: 1, borderColor: colors.ink },
   legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 4, marginBottom: 6 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
 });

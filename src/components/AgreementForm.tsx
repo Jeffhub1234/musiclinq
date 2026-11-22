@@ -149,8 +149,8 @@ export function AgreementForm({
   }, [otherId, ignoreId]);
   const marks = useMemo(
     () => [
-      { dates: otherDates, color: colors.accent, label: `${otherFirst} har andre aftaler den dag` },
-      { dates: new Set(myBusy.map((b) => b.date)), color: colors.ink, label: 'Du har en aftale den dag' },
+      { dates: otherDates, color: colors.yellow, label: `${otherFirst} har andre aftaler den dag` },
+      { dates: new Set(myBusy.map((b) => b.date)), color: colors.accent, label: 'Du har en aftale den dag' },
     ],
     [otherDates, myBusy, otherFirst],
   );
@@ -612,6 +612,6 @@ const styles = StyleSheet.create({
   warn: { backgroundColor: colors.yellow, borderWidth: border, borderColor: colors.ink, padding: 12, gap: 4 },
   warnTitle: { fontFamily: fonts.bold },
   clashes: { gap: 8 },
-  headsUp: { borderLeftColor: colors.accent },
+  headsUp: { borderLeftColor: colors.yellow },
   clash: { borderLeftWidth: 4, borderLeftColor: colors.danger, backgroundColor: colors.paper, paddingVertical: 8, paddingHorizontal: 10, gap: 4 },
 });
