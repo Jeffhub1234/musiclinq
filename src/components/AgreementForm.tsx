@@ -355,7 +355,8 @@ export function AgreementForm({
 
   async function submitCustom() {
     const timeOk = (t: string | null) => !t || /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
-    const list = slots.slice(0, lessons);
+    // Tider fra databasen kan have sekunder (16:00:00) – brug TT:MM
+    const list = slots.slice(0, lessons).map((l) => ({ ...l, startTime: l.startTime?.slice(0, 5) || null, endTime: l.endTime?.slice(0, 5) || null }));
     for (const [i, l] of list.entries()) {
       const n = `Lektion ${i + 1}`;
       if (!isoRe.test(l.date)) return setError(`${n}: vælg en dato.`);
