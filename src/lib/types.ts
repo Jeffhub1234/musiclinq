@@ -70,6 +70,8 @@ export type Listing = {
   /** Hele kroner. Tilbyder: pris. Søger: budget. null = aftales */
   price: number | null;
   price_unit: import('@/constants/departments').PriceUnit;
+  /** Egen prisenhed, fx "EP" (migration 0033) */
+  price_unit_label?: string | null;
   price_from: boolean;
   event_date: string | null;
   online: boolean;

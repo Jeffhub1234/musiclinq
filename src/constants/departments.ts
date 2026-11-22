@@ -11,7 +11,9 @@ export type PriceUnit =
   | 'beat'
   | 'fixed'
   | 'rehearsal'
-  | 'none';
+  | 'none'
+  /** Egen enhed, fx "pr. EP" (price_unit_label) */
+  | 'custom';
 
 export const priceUnitLabel: Record<PriceUnit, string> = {
   lesson: 'pr. lektion',
@@ -22,6 +24,7 @@ export const priceUnitLabel: Record<PriceUnit, string> = {
   fixed: 'samlet pris',
   rehearsal: 'pr. øvegang eller koncert',
   none: 'ingen betaling',
+  custom: 'andet …',
 };
 
 export type Department = {

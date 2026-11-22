@@ -53,6 +53,7 @@ export function ListingForm({ existing, initialType, department: departmentProp 
   const [genres, setGenres] = useState<string[]>(existing?.genres ?? []);
   const [images, setImages] = useState<string[]>(existing?.images ?? []);
   const [priceUnit, setPriceUnit] = useState<PriceUnit | null>(existing?.price_unit ?? null);
+  const [unitLabel, setUnitLabel] = useState(existing?.price_unit_label ?? '');
   const [price, setPrice] = useState(existing?.price != null ? String(existing.price) : '');
   const [negotiable, setNegotiable] = useState(existing ? existing.price === null && existing.price_unit !== 'none' : false);
   const [priceFrom, setPriceFrom] = useState(existing?.price_from ?? false);
@@ -85,7 +86,8 @@ export function ListingForm({ existing, initialType, department: departmentProp 
   if (!session || !dept) return null;
   const text = dept.form[type];
   const color = dept.color;
-  const units = dept?.priceUnits ?? [];
+  // Afdelingens enheder + egen enhed (fx "pr. EP") – undtagen hvor man kun vælger mellem betaling og ingen
+  const units: PriceUnit[] = dept ? (dept.priceUnits.includes('none') ? dept.priceUnits : [...dept.priceUnits, 'custom']) : [];
   const effectiveUnit: PriceUnit | null = priceUnit && units.includes(priceUnit) ? priceUnit : (units[0] ?? null);
   const unpaid = effectiveUnit === 'none';
   // En bestemt dato giver kun mening, når man søger musik til et arrangement
@@ -127,6 +129,7 @@ export function ListingForm({ existing, initialType, department: departmentProp 
     if (!subcategory) return setError('Vælg en kategori.', 'category');
     if (title.trim().length < 3) return setError('Giv opslaget en titel (mindst 3 tegn).', 'title');
     let priceValue: number | null = null;
+    if (effectiveUnit === 'custom' && !negotiable && !unitLabel.trim()) return setError('Skriv, hvad prisen gælder for – fx EP eller album.', 'price');
     if (!unpaid && !negotiable) {
       const n = Number(price.replace(/[.\s]/g, '').replace(',', '.'));
       if (!price.trim()) return setError(type === 'offer' ? 'Skriv en pris, eller vælg “Prisen aftales”.' : 'Skriv et budget, eller vælg “Budgettet aftales”.', 'price');
@@ -152,6 +155,7 @@ export function ListingForm({ existing, initialType, department: departmentProp 
       images,
       price: priceValue,
       price_unit: effectiveUnit ?? 'none',
+      price_unit_label: effectiveUnit === 'custom' && unitLabel.trim() ? unitLabel.trim().replace(/^pr\.?\s*/i, '') : null,
       price_from: type === 'offer' && !unpaid && !negotiable ? priceFrom : false,
       event_date: showDate && eventDate ? eventDate : null,
       online: showOnline ? online : false,
@@ -323,9 +327,18 @@ export function ListingForm({ existing, initialType, department: departmentProp 
                 {units.length > 1 && !units.includes('none') ? (
                   <ChipRow>
                     {units.map((u) => (
-                      <Chip key={u} label={priceUnitLabel[u]} selected={effectiveUnit === u} onPress={() => setPriceUnit(u)} />
+                      <Chip key={u} label={u === 'custom' ? 'Andet …' : priceUnitLabel[u]} selected={effectiveUnit === u} onPress={() => setPriceUnit(u)} />
                     ))}
                   </ChipRow>
+                ) : null}
+                {effectiveUnit === 'custom' ? (
+                  <Input
+                    label="Prisen gælder pr. …"
+                    value={unitLabel}
+                    onChangeText={setUnitLabel}
+                    maxLength={30}
+                    placeholder={dept.key === 'produktion' ? 'Fx EP, album eller mix' : dept.key === 'undervisning' ? 'Fx måned eller forløb' : 'Fx sæt eller weekend'}
+                  />
                 ) : null}
                 <View style={styles.priceRow}>
                   <View style={styles.flex}>
@@ -335,7 +348,7 @@ export function ListingForm({ existing, initialType, department: departmentProp 
                       onChangeText={(t) => setPrice(t.replace(/[^0-9]/g, ''))}
                       keyboardType="number-pad"
                       placeholder="Fx 450"
-                      hint={effectiveUnit && effectiveUnit !== 'fixed' ? priceUnitLabel[effectiveUnit] : 'Samlet pris'}
+                      hint={effectiveUnit === 'custom' ? (unitLabel.trim() ? `pr. ${unitLabel.trim()}` : 'Skriv, hvad prisen gælder for') : effectiveUnit && effectiveUnit !== 'fixed' ? priceUnitLabel[effectiveUnit] : 'Samlet pris'}
                     />
                   </View>
                 </View>

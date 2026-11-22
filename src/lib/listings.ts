@@ -12,13 +12,19 @@ export function categoriesText(l: { subcategory: string; subcategories?: string[
   return all.length > 1 ? `${all[0]} +${all.length - 1}` : (all[0] ?? '');
 }
 
-export function formatPrice(l: Pick<Listing, 'type' | 'price' | 'price_unit' | 'price_from' | 'department'> & { lesson_minutes?: number | null }): string {
+export function formatPrice(
+  l: Pick<Listing, 'type' | 'price' | 'price_unit' | 'price_from' | 'department'> & { lesson_minutes?: number | null; price_unit_label?: string | null },
+): string {
   if (l.department === 'band' && l.price_unit === 'none') return 'Ingen betaling';
   if (l.price === null) return l.type === 'request' ? 'Budget aftales' : 'Pris aftales';
   const amount = `${kr.format(l.price)} kr.`;
   const unit =
     l.price_unit === 'none' || l.price_unit === 'fixed'
       ? ''
+      : l.price_unit === 'custom'
+        ? l.price_unit_label
+          ? ` pr. ${l.price_unit_label}`
+          : ''
       : ` ${priceUnitLabel[l.price_unit]}${l.price_unit === 'lesson' && l.lesson_minutes ? ` (${l.lesson_minutes} min.)` : ''}`;
   if (l.type === 'request') return `Budget: ${amount}${unit}`;
   return `${l.price_from ? 'Fra ' : ''}${amount}${unit}`;
