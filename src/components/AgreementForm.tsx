@@ -164,7 +164,10 @@ export function AgreementForm({
   const W = seriesWords(dept);
   // Ved et accepteret tilbud er tilbuddets pris udgangspunktet for én enhed
   const unitPrice = mode.kind === 'offer' ? (defaults?.price ?? null) : (listing?.unitPrice ?? null);
-  const hourly = listing?.unit === 'hour' && !isTeaching;
+  // Timepris er et valg – som standard gælder prisen hele arrangementet
+  const canHourly = !isTeaching && (listing?.unit === 'hour' || dept === 'livemusik' || dept === 'produktion');
+  const [byHours, setByHours] = useState(false);
+  const hourly = canHourly && byHours;
 
   const [role, setRole] = useState<'seller' | 'buyer'>(listing?.myRole ?? defaults?.role ?? 'seller');
   const [title, setTitle] = useState(defaults?.title ?? '');
@@ -480,7 +483,11 @@ export function AgreementForm({
             : dept === 'undervisning'
               ? 'Dato for lektionen'
               : 'Dato (valgfri)';
-  const priceLabel = perLesson ? 'Pris pr. lektion (kr.)' : lessons > 1 ? `Pris i alt for ${lessons} ${W.many} (kr.)` : 'Pris i alt (kr.)';
+  const priceLabel = perLesson ? 'Pris pr. lektion (kr.)' : lessons > 1 ? `Pris i alt for ${lessons} ${W.many} (kr.)` : dept === 'livemusik' && !hourly
+        ? 'Pris for hele arrangementet (kr.)'
+        : hourly && hours
+          ? `Pris i alt for ${kr.format(hours)} timer (kr.)`
+          : 'Pris i alt (kr.)';
   const priceHint = listing
     ? `Opslagets pris: ${listing.priceText}.${hourly && hours && unitPrice != null ? ` ${kr.format(unitPrice)} kr. × ${kr.format(hours)} timer.` : ''} Du kan foreslå en anden pris.`
     : 'Skriv den pris, I er enige om – eller dit bud.';
@@ -585,9 +592,27 @@ export function AgreementForm({
         </View>
       ) : null}
 
+      {canHourly && !byHours ? (
+        <Pressable onPress={() => setByHours(true)}>
+          <Text variant="mono" style={styles.link}>
+            + Regn prisen ud fra antal timer
+          </Text>
+        </Pressable>
+      ) : null}
       {hourly ? (
         <View style={styles.field}>
-          <Text variant="label">Antal timer</Text>
+          <View style={styles.slotHead}>
+            <Text variant="label">Antal timer</Text>
+            <Pressable
+              onPress={() => {
+                setByHours(false);
+                setHours(null);
+              }}>
+              <Text variant="mono" style={styles.link}>
+                Fjern – pris for hele arrangementet
+              </Text>
+            </Pressable>
+          </View>
           <ChipRow>
             {hourChips.map((n) => (
               <Chip key={n} label={n === 1 ? '1 time' : `${n} timer`} selected={hours === n} onPress={() => pickHours(n)} />
