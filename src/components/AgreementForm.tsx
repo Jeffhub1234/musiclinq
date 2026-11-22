@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import type { DepartmentKey, PriceUnit } from '@/constants/departments';
@@ -61,6 +61,9 @@ function durationHours(start: string, end: string): number {
 }
 
 const hourChips = [1, 2, 3, 4, 5, 6];
+/** Blå = mig, gul = den anden – i kalenderen og i boksen "Den dag" */
+const ME = colors.accent;
+const OTHER = colors.yellow;
 const isoRe = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Gør listen n lang: behold det, der står, og fyld op med "en uge efter den forrige" og samme tid */
@@ -147,6 +150,13 @@ export function AgreementForm({
       active = false;
     };
   }, [otherId, ignoreId]);
+  const marks = useMemo(
+    () => [
+      { dates: new Set(myBusy.map((b) => b.date)), color: ME, label: 'Dig' },
+      { dates: otherDates, color: OTHER, label: otherFirst },
+    ],
+    [otherDates, myBusy, otherFirst],
+  );
   // Mine egne aftaler kan jeg se tidspunkt på – den andens kun som "andre aftaler den dag"
   const notesFor = (d: string, s: string | null, e: string | null) => (isoRe.test(d) ? myClashes(d, s, e, myBusy) : []);
   const [busy, setBusy] = useState(false);
@@ -423,7 +433,7 @@ export function AgreementForm({
           {slots.slice(0, lessons).map((l, i) => (
             <View key={i} style={styles.slot}>
               <Text style={styles.slotTitle}>Lektion {i + 1}</Text>
-              <DateField label="Dato" value={l.date} onChange={(v) => editSlot(i, { date: v })} />
+              <DateField label="Dato" value={l.date} onChange={(v) => editSlot(i, { date: v })} marks={marks} />
               <View style={styles.times}>
                 <TimeField label="Fra kl." value={l.startTime ?? ''} onChange={(v) => editSlot(i, { startTime: v || null })} />
                 <TimeField label="Til kl." value={l.endTime ?? ''} onChange={(v) => editSlot(i, { endTime: v || null })} />
@@ -435,6 +445,7 @@ export function AgreementForm({
       ) : (
         <>
           <DateField
+            marks={marks}
             optional={lessons === 1}
             label={dateLabel}
         value={date}
@@ -541,7 +552,10 @@ function DayPlan({
     <View style={styles.day}>
       <Text variant="label">Den dag · {formatDateDa(date)}</Text>
       <View style={styles.dayRow}>
-        <Text style={styles.dayWho}>Dig</Text>
+        <View style={styles.dayWho}>
+          <View style={[styles.whoDot, { backgroundColor: ME }]} />
+          <Text style={styles.dayWhoText}>Dig</Text>
+        </View>
         <View style={styles.flex}>
           {day.length ? (
             day.map((b, i) => {
@@ -559,7 +573,12 @@ function DayPlan({
         </View>
       </View>
       <View style={styles.dayRow}>
-        <Text style={styles.dayWho}>{otherFirst}</Text>
+        <View style={styles.dayWho}>
+          <View style={[styles.whoDot, { backgroundColor: OTHER }]} />
+          <Text style={styles.dayWhoText} numberOfLines={1}>
+            {otherFirst}
+          </Text>
+        </View>
         <Text variant="small" color={colors.ink} style={styles.flex}>
           {otherHas ? 'Har noget i kalenderen – spørg, om tiden passer' : 'Intet i kalenderen'}
         </Text>
@@ -656,6 +675,8 @@ const styles = StyleSheet.create({
   warnTitle: { fontFamily: fonts.bold },
   day: { borderWidth: 1, borderColor: colors.soft, backgroundColor: colors.paper, padding: 10, gap: 8 },
   dayRow: { flexDirection: 'row', gap: 10 },
-  dayWho: { width: 84, fontFamily: fonts.bold, fontSize: 14, lineHeight: 20 },
+  dayWho: { width: 96, flexDirection: 'row', alignItems: 'center', gap: 6, height: 20 },
+  dayWhoText: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 20, flexShrink: 1 },
+  whoDot: { width: 8, height: 8, borderRadius: 4, borderWidth: 1, borderColor: colors.ink },
   flex: { flex: 1 },
 });
