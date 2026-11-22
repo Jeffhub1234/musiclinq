@@ -5,7 +5,6 @@ import { border, colors, fonts } from '@/constants/theme';
 import {
   formatTimeRange,
   agreementError,
-  agreementStatusLabel,
   cancelAgreement,
   cancelLesson,
   lastDate,
@@ -133,9 +132,10 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
       <View style={[styles.top, { backgroundColor: tone }]}>
         <View style={styles.topLeft}>
           {/* Hvem foreslog aftalen: blå = dig, gul = den anden */}
-          <WhoDot mine={proposedByMe} light={darkTop} />
+          {/* Forslag: hvem foreslog (blå/gul). På plads: grøn */}
+          {a.status === 'accepted' ? <View style={styles.doneDot} /> : a.status === 'proposed' ? <WhoDot mine={proposedByMe} light={darkTop} /> : null}
           <Text variant="label" color={toneText}>
-            Aftale · {agreementStatusLabel[a.status]}
+            {headLabel[a.status]}
           </Text>
         </View>
         <Text variant="label" color={toneText}>
@@ -351,6 +351,14 @@ function Fact({ label, value }: { label: string; value: string }) {
   );
 }
 
+const headLabel: Record<Agreement['status'], string> = {
+  proposed: 'Forslag · venter på svar',
+  accepted: 'Aftale på plads ✓',
+  completed: 'Gennemført ✓',
+  declined: 'Forslag afvist',
+  cancelled: 'Aftale annulleret',
+};
+
 // "Din tur" / "Jonathans tur" med farven på den, der skal handle
 function Turn({ mine, text }: { mine: boolean; text: string }) {
   return (
@@ -376,6 +384,7 @@ function DoneRow({ mine, label, done }: { mine: boolean; label: string; done: bo
 const styles = StyleSheet.create({
   card: { borderWidth: border, borderColor: colors.ink, backgroundColor: colors.card, width: '100%', maxWidth: 460, alignSelf: 'center' },
   topLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  doneDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#3fbf6a', borderWidth: 1, borderColor: colors.paper },
   turn: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   turnText: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 20 },
   doneBox: { gap: 4, borderWidth: 1, borderColor: colors.soft, backgroundColor: colors.paper, padding: 10 },
