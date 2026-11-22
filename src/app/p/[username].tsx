@@ -24,7 +24,7 @@ import type { FeedListing, PortfolioItem, Profile, PublicReview } from '@/lib/ty
 
 // Offentlig profilside: app.musiclinq.me/p/brugernavn
 export default function PublicProfileScreen() {
-  const { username } = useLocalSearchParams<{ username: string }>();
+  const { username, vis } = useLocalSearchParams<{ username: string; vis?: string }>();
   const router = useRouter();
   const { session } = useSession();
   const { width } = useWindowDimensions();
@@ -37,6 +37,11 @@ export default function PublicProfileScreen() {
   const [trust, setTrust] = useState<Trust | null>(null);
   // Vis kun opslag fra én afdeling (fra knappen på afdelingskortet)
   const [deptFilter, setDeptFilter] = useState<string | null>(null);
+  useEffect(() => {
+    if (vis !== 'anmeldelser' || !profile || Platform.OS !== 'web' || typeof document === 'undefined') return;
+    const t = setTimeout(() => document.getElementById('profil-anmeldelser')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 400);
+    return () => clearTimeout(t);
+  }, [vis, profile]);
   function showDept(key: string) {
     setDeptFilter(key);
     // På web: rul ned til opslagene
@@ -254,6 +259,7 @@ export default function PublicProfileScreen() {
         </Section>
 
         {/* Anmeldelser */}
+        <View nativeID="profil-anmeldelser" />
         <Section title="Anmeldelser" count={profile.rating_count} color={colors.yellow} action={own ? { label: 'Mine aftaler', onPress: () => router.push('/profil/aftaler') } : undefined}>
           {reviews.length ? (
             <View style={[styles.reviews, wide && styles.reviewsWide]}>

@@ -29,7 +29,7 @@ const what: Record<Target, string> = {
 };
 
 // Lille "Anmeld"-link, der folder en formular ud
-export function ReportButton({ targetType, targetId, light }: { targetType: Target; targetId: string; light?: boolean }) {
+export function ReportButton({ targetType, targetId, light, label }: { targetType: Target; targetId: string; light?: boolean; label?: string }) {
   const router = useRouter();
   const { session } = useSession();
   const [open, setOpen] = useState(false);
@@ -64,7 +64,7 @@ export function ReportButton({ targetType, targetId, light }: { targetType: Targ
     return (
       <Pressable onPress={() => (session ? setOpen(true) : router.push('/login'))} hitSlop={6}>
         <Text variant="mono" style={[styles.link, { color: light ? colors.soft : colors.muted }]}>
-          Rapportér {what[targetType]}
+          {label ?? `Rapportér ${what[targetType]}`}
         </Text>
       </Pressable>
     );

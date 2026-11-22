@@ -88,7 +88,7 @@ export default function MeScreen() {
           value={profile && profile.rating_count > 0 ? `★ ${profile.rating_avg?.toFixed(1).replace('.', ',')}` : '★ –'}
           label={profile?.rating_count === 1 ? '1 anmeldelse' : `${profile?.rating_count ?? 0} anmeldelser`}
           hint={profile?.rating_count ? 'Se dem på din profil' : 'Kommer efter dine første aftaler'}
-          onPress={profile?.username ? () => router.push({ pathname: '/p/[username]', params: { username: profile.username! } }) : undefined}
+          onPress={profile?.username ? () => router.push({ pathname: '/p/[username]', params: { username: profile.username!, vis: 'anmeldelser' } }) : undefined}
         />
         <StatBox
           color={colors.accent}

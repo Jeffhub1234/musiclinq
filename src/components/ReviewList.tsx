@@ -59,7 +59,7 @@ export function ReviewList({ reviews }: { reviews: PublicReview[] }) {
               </Pressable>
             ) : null}
           </View>
-          <ReportButton targetType="review" targetId={r.id} />
+          <ReportButton targetType="review" targetId={r.id} label="⚑ Falsk eller upassende? Rapportér anmeldelsen" />
         </View>
       ))}
     </View>

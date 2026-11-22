@@ -22,7 +22,7 @@ import { removeFile, uploadErrorMessage, uploadFile, type PickedFile } from '@/l
 
 export default function PortfolioScreen() {
   const router = useRouter();
-  const { session } = useSession();
+  const { session, profile } = useSession();
   const [items, setItems] = useState<PortfolioItem[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState('');
@@ -137,7 +137,16 @@ export default function PortfolioScreen() {
 
   return (
     <Screen contentStyle={styles.content}>
-      <PageHead title="Min portefølje" />
+      <PageHead
+        title="Min portefølje"
+        right={
+          profile?.username ? (
+            <Text variant="mono" style={styles.guideLink} onPress={() => router.push({ pathname: '/p/[username]', params: { username: profile.username! } })}>
+              Se min offentlige profil →
+            </Text>
+          ) : undefined
+        }
+      />
       <Text variant="small">
         Vis, hvad du kan: musik, videoer og billeder. Det vises på din profil.
       </Text>
