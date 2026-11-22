@@ -50,11 +50,18 @@ export default function ConversationScreen() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const scroll = useRef<ScrollViewInstance>(null);
+  // Rul kun til bunden, når der kommer nye beskeder – ikke når en formular eller et kort ændrer højde
+  const scrolledCount = useRef(-1);
+  // Når aftaleformularen åbnes: rul én gang op til toppen af den
+  const formScrolled = useRef(false);
   const [agreements, setAgreements] = useState<Record<string, Agreement>>({});
   const [reviewed, setReviewed] = useState<Set<string>>(new Set());
   // Har jeg anmeldt den anden før (fra en tidligere aftale)? Så erstatter en ny anmeldelse den gamle
   const [reviewedBefore, setReviewedBefore] = useState(false);
   const [agreementForm, setAgreementForm] = useState<AgreementDefaults | null>(null);
+  useEffect(() => {
+    if (!agreementForm) formScrolled.current = false;
+  }, [agreementForm]);
 
   const loadAgreements = useCallback(async () => {
     const { data } = await supabase.from('agreements').select('*').eq('conversation_id', id);
@@ -239,7 +246,11 @@ export default function ConversationScreen() {
         ref={scroll}
         style={[styles.flex, styles.bg]}
         contentContainerStyle={styles.messages}
-        onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: false })}
+        onContentSizeChange={() => {
+          if (scrolledCount.current === messages.length) return;
+          scrolledCount.current = messages.length;
+          scroll.current?.scrollToEnd({ animated: false });
+        }}
         keyboardShouldPersistTaps="handled">
         {messages.length === 0 ? (
           <View style={styles.emptyBox}>
@@ -347,7 +358,13 @@ export default function ConversationScreen() {
           );
         })}
         {agreementForm ? (
-          <View style={styles.agreementWrap}>
+          <View
+            style={styles.agreementWrap}
+            onLayout={(e) => {
+              if (formScrolled.current) return;
+              formScrolled.current = true;
+              scroll.current?.scrollTo({ y: Math.max(0, e.nativeEvent.layout.y - 12), animated: true });
+            }}>
             <AgreementForm
               conversationId={id}
               defaults={agreementForm}
