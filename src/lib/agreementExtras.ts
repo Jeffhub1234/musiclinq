@@ -92,6 +92,7 @@ export function extraFacts(dept: DepartmentKey | null | undefined, x: AgreementE
     add('Kreditering', x.credit);
   }
   if (dept === 'band' || x.trial || x.bandPay) {
+    if (dept === 'band') add('Betaling', x.payText);
     add('Start', x.trial ? 'Uforpligtende prøveøvning først' : '');
     add('Betaling', x.bandPay === 'per_gig' ? 'Pr. job' : x.bandPay === 'fixed' ? 'Fast honorar' : x.bandPay === 'none' ? 'Ingen betaling' : '');
   }

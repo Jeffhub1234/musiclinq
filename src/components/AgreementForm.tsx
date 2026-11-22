@@ -17,15 +17,14 @@ import {
   proposeChange,
   roleLine,
   whenText,
-  type AgreementLike, type CustomLesson, type PaymentPlan } from '@/lib/agreements';
+  type AgreementLike,
+  type CustomLesson,
+  type PaymentPlan,
+} from '@/lib/agreements';
 import { fetchMyBusy, fetchOtherBusyDates, myClashes, myDay, timesOverlap, type Busy } from '@/lib/busy';
 import { addDaysIso, formatDateDa, todayIso } from '@/lib/dates';
 
-import {
-  seriesWords,
-  setAgreementExtras,
-  type AgreementExtra,
-} from '@/lib/agreementExtras';
+import { seriesWords, setAgreementExtras, type AgreementExtra } from '@/lib/agreementExtras';
 import type { Agreement } from '@/lib/types';
 
 import { Button } from './Button';
@@ -153,6 +152,11 @@ export function AgreementForm({
   // Forløb med flere gange: lektioner i undervisning, faste øvegange i band
   const series = isTeaching || dept === 'band';
   const W = seriesWords(dept);
+  const isBand = dept === 'band';
+  // Band: prisfeltet vises kun, hvis man vil have en pris med (eller opslaget har en)
+  const [showPrice, setShowPrice] = useState(() => !isBand || defaults?.price != null || listing?.unitPrice != null);
+  // Band: gentag fast (øvegange) er et valg – som standard er det én aftale
+  const [repeat, setRepeat] = useState(() => !isBand || (defaults?.lessons ?? 1) > 1);
   // Ved et accepteret tilbud er tilbuddets pris udgangspunktet for én enhed
   const unitPrice = mode.kind === 'offer' ? (defaults?.price ?? null) : (listing?.unitPrice ?? null);
   // Timepris: prisen regnes ud fra tidsrummet, man vælger (ingen knapper til antal timer)
@@ -202,16 +206,19 @@ export function AgreementForm({
     const weekly = weeklyFrom(given, given.length, new Set(), a);
     return new Set(
       given
-        .map((l, i) => (i > a && (l.date !== weekly[i]?.date || hm(l.startTime) !== hm(weekly[i]?.startTime ?? null) || hm(l.endTime) !== hm(weekly[i]?.endTime ?? null)) ? i : -1))
+        .map((l, i) =>
+          i > a &&
+          (l.date !== weekly[i]?.date || hm(l.startTime) !== hm(weekly[i]?.startTime ?? null) || hm(l.endTime) !== hm(weekly[i]?.endTime ?? null))
+            ? i
+            : -1,
+        )
         .filter((i) => i > a),
     );
   });
   const custom = series && lessons > 1;
   // 'weekly' = vælg første lektion, resten lægges automatisk uge for uge (kan rettes enkeltvis). 'manual' = vælg selv for hver lektion
   const [schedule, setSchedule] = useState<'weekly' | 'manual'>('weekly');
-  const [extra, setExtra] = useState<AgreementExtra>(
-    () => defaults?.extra ?? {},
-  );
+  const [extra, setExtra] = useState<AgreementExtra>(() => defaults?.extra ?? {});
   const setX = (patch: Partial<AgreementExtra>) => setExtra((e) => ({ ...e, ...patch }));
   const [description, setDescription] = useState(defaults?.description ?? (mode.kind === 'counter' ? '' : (listing?.details ?? '')));
   const [warnings, setWarnings] = useState<string[]>([]);
@@ -242,7 +249,7 @@ export function AgreementForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  const total = price ? (perLesson ? Number(price) * lessons : Number(price)) : null;
+  const total = showPrice && price ? (perLesson ? Number(price) * lessons : Number(price)) : null;
   const overnight = !!startTime && !!endTime && toMin(endTime) < toMin(startTime);
 
   // Foreslå prisen ud fra opslaget, så længe man ikke selv har rettet den
@@ -260,7 +267,10 @@ export function AgreementForm({
       // Fra én lektion til flere: lektion 1 er den dato og tid, der allerede står
       const base = lessons === 1 ? [{ date, startTime: startTime || null, endTime: endTime || null }] : slots;
       if (schedule === 'weekly') setSlots(weeklyFrom(base, n, touched, anchor));
-      else setSlots(Array.from({ length: n }, (_, i) => base[i] ?? { date: '', startTime: base[0]?.startTime ?? null, endTime: base[0]?.endTime ?? null }));
+      else
+        setSlots(
+          Array.from({ length: n }, (_, i) => base[i] ?? { date: '', startTime: base[0]?.startTime ?? null, endTime: base[0]?.endTime ?? null }),
+        );
     } else if (slots[0]) {
       setDate(slots[0].date);
       setStartTime(slots[0].startTime ?? '');
@@ -298,7 +308,14 @@ export function AgreementForm({
     }
     if (i === anchor) {
       // Første (kommende) lektion styrer resten: samme tid hver uge – undtagen dem, man selv har rettet
-      setSlots((all) => weeklyFrom(all.map((x, j) => (j === anchor ? { ...x, ...patch } : x)), lessons, touched, anchor));
+      setSlots((all) =>
+        weeklyFrom(
+          all.map((x, j) => (j === anchor ? { ...x, ...patch } : x)),
+          lessons,
+          touched,
+          anchor,
+        ),
+      );
       return;
     }
     setTouched((t) => new Set(t).add(i));
@@ -469,7 +486,11 @@ export function AgreementForm({
             : dept === 'undervisning'
               ? 'Dato for lektionen'
               : 'Dato (valgfri)';
-  const priceLabel = perLesson ? 'Pris pr. lektion (kr.)' : lessons > 1 ? `Pris i alt for ${lessons} ${W.many} (kr.)` : dept === 'livemusik' && !hourly
+  const priceLabel = perLesson
+    ? 'Pris pr. lektion (kr.)'
+    : lessons > 1
+      ? `Pris i alt for ${lessons} ${W.many} (kr.)`
+      : dept === 'livemusik' && !hourly
         ? 'Pris for hele arrangementet (kr.)'
         : 'Pris i alt (kr.)';
   const priceHint = listing
@@ -479,7 +500,11 @@ export function AgreementForm({
   return (
     <View style={styles.box}>
       <Text variant="h3">
-        {mode.kind === 'offer' ? 'Acceptér tilbuddet' : mode.kind === 'counter' || mode.kind === 'change' ? 'Foreslå en ændring' : 'Foreslå en aftale'}
+        {mode.kind === 'offer'
+          ? 'Acceptér tilbuddet'
+          : mode.kind === 'counter' || mode.kind === 'change'
+            ? 'Foreslå en ændring'
+            : 'Foreslå en aftale'}
       </Text>
       <Text variant="small">
         {mode.kind === 'offer'
@@ -487,8 +512,8 @@ export function AgreementForm({
           : mode.kind === 'change'
             ? `Ret det, der skal ændres. Den nuværende aftale gælder, indtil ${otherFirst} siger ja til ændringen.`
             : mode.kind === 'counter'
-            ? 'Ret det, der ikke passer. Det gamle forslag bliver erstattet, og den anden skal svare på det nye.'
-            : 'Når den anden part accepterer, er I enige. Bagefter markerer I begge aftalen som udført.'}
+              ? 'Ret det, der ikke passer. Det gamle forslag bliver erstattet, og den anden skal svare på det nye.'
+              : 'Når den anden part accepterer, er I enige. Bagefter markerer I begge aftalen som udført.'}
       </Text>
 
       {/* Ændring: sådan ser aftalen ud nu */}
@@ -527,7 +552,14 @@ export function AgreementForm({
 
       <Input label="Hvad skal laves?" value={title} onChangeText={setTitle} maxLength={120} placeholder="Fx “Mix og master af 3 numre”" />
 
-      {series ? (
+      {isBand && !repeat ? (
+        <Pressable onPress={() => setRepeat(true)}>
+          <Text variant="mono" style={styles.link}>
+            + Gentag fast – fx en øvegang hver uge
+          </Text>
+        </Pressable>
+      ) : null}
+      {series && repeat ? (
         <View style={styles.field}>
           <Text variant="label">{dept === 'band' ? 'Faste øvegange' : 'Antal lektioner'}</Text>
           <ChipRow>
@@ -576,24 +608,33 @@ export function AgreementForm({
         </View>
       ) : null}
 
-      <View style={styles.field}>
-        <Input
-          label={priceLabel}
-          value={price}
-          onChangeText={(t) => {
-            setPriceTouched(true);
-            setPrice(t.replace(/[^0-9]/g, ''));
-          }}
-          keyboardType="number-pad"
-          placeholder="Tom = aftales"
-          hint={priceHint}
-        />
-        {total != null ? (
-          <Text variant="small">
-            {perLesson ? `= ${kr.format(total)} kr. i alt for ${lessons} lektioner, betalt én ad gangen` : `= ${kr.format(total)} kr.`}
+      {!showPrice ? (
+        <Pressable onPress={() => setShowPrice(true)}>
+          <Text variant="mono" style={styles.link}>
+            + Tilføj en pris
           </Text>
-        ) : null}
-      </View>
+        </Pressable>
+      ) : null}
+      {showPrice ? (
+        <View style={styles.field}>
+          <Input
+            label={priceLabel}
+            value={price}
+            onChangeText={(t) => {
+              setPriceTouched(true);
+              setPrice(t.replace(/[^0-9]/g, ''));
+            }}
+            keyboardType="number-pad"
+            placeholder="Tom = aftales"
+            hint={priceHint}
+          />
+          {total != null ? (
+            <Text variant="small">
+              {perLesson ? `= ${kr.format(total)} kr. i alt for ${lessons} lektioner, betalt én ad gangen` : `= ${kr.format(total)} kr.`}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
 
       {custom ? (
         <View style={styles.slots}>
@@ -668,45 +709,71 @@ export function AgreementForm({
             marks={marks}
             optional={lessons === 1}
             label={dateLabel}
-        value={date}
-        onChange={(v) => {
-          setDate(v);
-          setWarnings([]);
-        }}
-      />
-      {lastLesson ? <Text variant="small">Sidste {W.one}: {formatDateDa(lastLesson)}</Text> : null}
+            value={date}
+            onChange={(v) => {
+              setDate(v);
+              setWarnings([]);
+            }}
+          />
+          {lastLesson ? (
+            <Text variant="small">
+              Sidste {W.one}: {formatDateDa(lastLesson)}
+            </Text>
+          ) : null}
 
-      {/* Produktion har deadlines på leveringerne – ikke klokkeslæt */}
-      {dept !== 'produktion' ? (
-        <>
-      <View style={styles.times}>
-        <TimeField label="Fra kl." value={startTime} onChange={(v) => setTimes(v, endTime)} />
-        <TimeField label="Til kl." value={endTime} onChange={(v) => setTimes(startTime, v)} />
-      </View>
-      <Duration start={startTime || null} end={endTime || null} />
-        </>
-      ) : null}
-      {overnight ? <Text variant="small">Slutter næste dag kl. {endTime}.</Text> : null}
-      <DayPlan
-        date={date}
-        start={startTime || null}
-        end={endTime || null}
-        mine={myBusy}
-        otherHas={otherDates.has(date)}
-        otherFirst={otherFirst}
-        otherLater={weeklyDates.slice(1).filter((d) => otherDates.has(d))}
-        later={weeklyDates.slice(1).flatMap((d) => notesFor(d, startTime || null, endTime || null))}
-      />
+          {/* Produktion har deadlines på leveringerne – ikke klokkeslæt */}
+          {dept !== 'produktion' ? (
+            <>
+              <View style={styles.times}>
+                <TimeField label="Fra kl." value={startTime} onChange={(v) => setTimes(v, endTime)} />
+                <TimeField label="Til kl." value={endTime} onChange={(v) => setTimes(startTime, v)} />
+              </View>
+              <Duration start={startTime || null} end={endTime || null} />
+            </>
+          ) : null}
+          {overnight ? <Text variant="small">Slutter næste dag kl. {endTime}.</Text> : null}
+          <DayPlan
+            date={date}
+            start={startTime || null}
+            end={endTime || null}
+            mine={myBusy}
+            otherHas={otherDates.has(date)}
+            otherFirst={otherFirst}
+            otherLater={weeklyDates.slice(1).filter((d) => otherDates.has(d))}
+            later={weeklyDates.slice(1).flatMap((d) => notesFor(d, startTime || null, endTime || null))}
+          />
         </>
       )}
       {/* ---------- Livemusik: det praktiske – skriv det, der passer til netop jeres job ---------- */}
       {dept === 'livemusik' ? (
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Om jobbet (alt er valgfrit)</Text>
-          <Input label="Sted og adresse" value={extra.venue ?? ''} onChangeText={(t) => setX({ venue: t })} placeholder="Fx Restaurant Havnen, Nyhavn 12, København K" />
-          <Input label="Hvad er med i prisen" value={typeof extra.included === 'string' ? extra.included : (extra.included ?? []).join(', ')} onChangeText={(t) => setX({ included: t })} placeholder="Fx lydanlæg og lys" />
-          <Input label="Betaling og aflysning" value={extra.terms ?? ''} onChangeText={(t) => setX({ terms: t })} multiline placeholder="Fx 30 % betales nu, resten efter jobbet. Halv pris ved aflysning under 14 dage før." />
-          <Input label="Ønsker til aftenen" value={extra.wishes ?? ''} onChangeText={(t) => setX({ wishes: t })} multiline placeholder="Fx mødetid, første dans, påklædning, sange der ikke skal spilles" />
+          <Input
+            label="Sted og adresse"
+            value={extra.venue ?? ''}
+            onChangeText={(t) => setX({ venue: t })}
+            placeholder="Fx Restaurant Havnen, Nyhavn 12, København K"
+          />
+          <Input
+            label="Hvad er med i prisen"
+            value={typeof extra.included === 'string' ? extra.included : (extra.included ?? []).join(', ')}
+            onChangeText={(t) => setX({ included: t })}
+            placeholder="Fx lydanlæg og lys"
+          />
+          <Input
+            label="Betaling og aflysning"
+            value={extra.terms ?? ''}
+            onChangeText={(t) => setX({ terms: t })}
+            multiline
+            placeholder="Fx 30 % betales nu, resten efter jobbet. Halv pris ved aflysning under 14 dage før."
+          />
+          <Input
+            label="Ønsker til aftenen"
+            value={extra.wishes ?? ''}
+            onChangeText={(t) => setX({ wishes: t })}
+            multiline
+            placeholder="Fx mødetid, første dans, påklædning, sange der ikke skal spilles"
+          />
           <Input label="Kontakt på dagen" value={extra.contact ?? ''} onChangeText={(t) => setX({ contact: t })} placeholder="Fx Maja, 12 34 56 78" />
         </View>
       ) : null}
@@ -715,41 +782,46 @@ export function AgreementForm({
       {dept === 'produktion' ? (
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Om opgaven (alt er valgfrit)</Text>
-          <Input label="Hvad leveres" value={extra.deliverables ?? ''} onChangeText={(t) => setX({ deliverables: t })} multiline placeholder="Fx 4 sange mixet og mastret som WAV" />
-          <Input label="Rettelser" value={extra.revisionsText ?? ''} onChangeText={(t) => setX({ revisionsText: t })} placeholder="Fx 2 rettelser er med" />
-          <Input label="Betaling" value={extra.payText ?? ''} onChangeText={(t) => setX({ payText: t })} placeholder="Fx halvdelen nu, resten ved levering" />
+          <Input
+            label="Hvad leveres"
+            value={extra.deliverables ?? ''}
+            onChangeText={(t) => setX({ deliverables: t })}
+            multiline
+            placeholder="Fx 4 sange mixet og mastret som WAV"
+          />
+          <Input
+            label="Rettelser"
+            value={extra.revisionsText ?? ''}
+            onChangeText={(t) => setX({ revisionsText: t })}
+            placeholder="Fx 2 rettelser er med"
+          />
+          <Input
+            label="Betaling"
+            value={extra.payText ?? ''}
+            onChangeText={(t) => setX({ payText: t })}
+            placeholder="Fx halvdelen nu, resten ved levering"
+          />
           <Input label="Kreditering" value={extra.credit ?? ''} onChangeText={(t) => setX({ credit: t })} placeholder="Fx “Prod. by Jonathan Holm”" />
         </View>
       ) : null}
 
-      {/* ---------- Band: prøveøvning og betaling ---------- */}
-      {dept === 'band' ? (
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Samarbejdet</Text>
-          <Pressable onPress={() => setX({ trial: !extra.trial })} style={styles.check} accessibilityRole="checkbox" accessibilityState={{ checked: !!extra.trial }}>
-            <View style={[styles.box2, extra.trial && styles.box2On]}>{extra.trial ? <Text style={styles.tick}>✓</Text> : null}</View>
-            <View style={styles.flex}>
-              <Text style={styles.checkText}>Start med en uforpligtende prøveøvning</Text>
-              <Text variant="small">Så kan I mærke, om det passer, før I aftaler noget fast.</Text>
-            </View>
-          </Pressable>
-          <View style={styles.field}>
-            <Text variant="label">Betaling</Text>
-            <SegmentedTabs
-              segments={[
-                { key: 'none', label: 'Ingen betaling' },
-                { key: 'per_gig', label: 'Pr. job' },
-                { key: 'fixed', label: 'Fast honorar' },
-              ]}
-              value={extra.bandPay ?? 'none'}
-              onChange={(v) => setX({ bandPay: v })}
-              wrap
-            />
-          </View>
-        </View>
+      {/* ---------- Band: skriv selv, hvordan I gør ---------- */}
+      {isBand ? (
+        <Input
+          label="Betaling (valgfri)"
+          value={extra.payText ?? ''}
+          onChangeText={(t) => setX({ payText: t })}
+          placeholder="Fx ingen betaling – eller 500 kr. pr. koncert, delt ligeligt"
+        />
       ) : null}
 
-      <Input label="Detaljer (valgfri)" value={description} onChangeText={setDescription} multiline placeholder="Fx sted, hvad der er med i prisen, hvad I skal øve på." />
+      <Input
+        label="Detaljer (valgfri)"
+        value={description}
+        onChangeText={setDescription}
+        multiline
+        placeholder="Fx sted, hvad der er med i prisen, hvad I skal øve på."
+      />
       {current && (mode.kind === 'change' || mode.kind === 'counter') ? (
         <View style={styles.diff}>
           <Text variant="label">Det ændrer du</Text>
@@ -805,8 +877,8 @@ export function AgreementForm({
                 : mode.kind === 'counter'
                   ? 'Send nyt forslag'
                   : mode.kind === 'change'
-                  ? 'Send ændringsforslag'
-                  : 'Send aftaleforslag'
+                    ? 'Send ændringsforslag'
+                    : 'Send aftaleforslag'
           }
           onPress={submit}
           loading={busy}
@@ -920,7 +992,14 @@ const minuteOptions = ['00', '15', '30', '45'];
 function TimeField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
   const [h = '', m = ''] = value ? value.split(':') : [];
   if (Platform.OS === 'web') {
-    const sel = { font: 'inherit', fontSize: 17, padding: 8, border: `${border}px solid ${colors.ink}`, background: colors.card, color: colors.ink } as const;
+    const sel = {
+      font: 'inherit',
+      fontSize: 17,
+      padding: 8,
+      border: `${border}px solid ${colors.ink}`,
+      background: colors.card,
+      color: colors.ink,
+    } as const;
     return (
       <View style={styles.field}>
         <Text variant="label">{label}</Text>
@@ -938,7 +1017,12 @@ function TimeField({ label, value, onChange }: { label: string; value: string; o
             ))}
           </select>
           <Text style={styles.colon}>:</Text>
-          <select value={m || '00'} onChange={(e: { target: { value: string } }) => onChange(`${h || '12'}:${e.target.value}`)} style={sel} aria-label={`${label} minut`} disabled={!h}>
+          <select
+            value={m || '00'}
+            onChange={(e: { target: { value: string } }) => onChange(`${h || '12'}:${e.target.value}`)}
+            style={sel}
+            aria-label={`${label} minut`}
+            disabled={!h}>
             {minuteOptions.map((x) => (
               <option key={x} value={x}>
                 {x}
@@ -985,7 +1069,15 @@ const styles = StyleSheet.create({
   delivery: { flexDirection: 'row', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap' },
   check: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
   checkText: { fontFamily: fonts.bold, fontSize: 15 },
-  box2: { width: 22, height: 22, borderWidth: border, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card },
+  box2: {
+    width: 22,
+    height: 22,
+    borderWidth: border,
+    borderColor: colors.ink,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.card,
+  },
   box2On: { backgroundColor: colors.ink },
   tick: { color: colors.paper, fontFamily: fonts.bold, fontSize: 14, lineHeight: 16 },
   checkRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
@@ -1000,9 +1092,26 @@ const styles = StyleSheet.create({
   slot: { borderTopWidth: 1, borderTopColor: colors.soft, paddingTop: 12, gap: 10 },
   slotTitle: { fontFamily: fonts.bold },
   slotHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' },
-  lockedRow: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap', borderTopWidth: 1, borderTopColor: colors.soft, paddingTop: 10, opacity: 0.7 },
+  lockedRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    flexWrap: 'wrap',
+    borderTopWidth: 1,
+    borderTopColor: colors.soft,
+    paddingTop: 10,
+    opacity: 0.7,
+  },
   first: { borderWidth: border, borderColor: colors.ink, backgroundColor: colors.paper, padding: 12, gap: 10 },
-  dateInput: { borderBottomWidth: border, borderColor: colors.ink, fontFamily: fonts.regular, fontSize: 17, paddingVertical: 8, color: colors.ink, maxWidth: 240 },
+  dateInput: {
+    borderBottomWidth: border,
+    borderColor: colors.ink,
+    fontFamily: fonts.regular,
+    fontSize: 17,
+    paddingVertical: 8,
+    color: colors.ink,
+    maxWidth: 240,
+  },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   link: { textDecorationLine: 'underline' },
   warn: { backgroundColor: colors.yellow, borderWidth: border, borderColor: colors.ink, padding: 12, gap: 4 },
