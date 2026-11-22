@@ -6,52 +6,62 @@ import { isoDate, monthNames, todayIso, weekdayShort } from '@/lib/dates';
 
 import { Text } from './Text';
 
+/** Dage, der skal have en lille prik – fx hvor den anden har en aftale */
+export type CalendarMark = { dates: Set<string>; color: string; label: string };
+
 type Props = {
-  /** Optagede datoer som YYYY-MM-DD */
-  blocked: Set<string>;
-  /** Når der tappes på en dag (kun hvis man må redigere) */
-  onToggle?: (iso: string) => void;
-  /** Bruges som datovælger: gamle dage kan også vælges */
+  /** Den valgte dag (YYYY-MM-DD) */
+  value?: string;
+  onSelect?: (iso: string) => void;
+  /** Gamle dage kan også vælges */
   allowPast?: boolean;
+  marks?: CalendarMark[];
 };
 
-// Måned for måned. Alle dage er ledige, medmindre de er markeret optaget.
-export function Calendar({ blocked, onToggle, allowPast }: Props) {
+// Månedskalender i Musiclinqs stil – bruges som datovælger
+export function Calendar({ value, onSelect, allowPast, marks = [] }: Props) {
   const [cursor, setCursor] = useState(() => {
+    const [y, m] = /^\d{4}-\d{2}-\d{2}$/.test(value ?? '') ? value!.split('-').map(Number) : [];
     const d = new Date();
-    return new Date(d.getFullYear(), d.getMonth(), 1);
+    return new Date(y ?? d.getFullYear(), (m ?? d.getMonth() + 1) - 1, 1);
   });
   const today = todayIso();
 
   const year = cursor.getFullYear();
   const month = cursor.getMonth();
-  const first = new Date(year, month, 1);
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   // Mandag først
-  const offset = (first.getDay() + 6) % 7;
-
+  const offset = (new Date(year, month, 1).getDay() + 6) % 7;
   const cells: (Date | null)[] = [];
   for (let i = 0; i < offset; i++) cells.push(null);
   for (let d = 1; d <= daysInMonth; d++) cells.push(new Date(year, month, d));
   while (cells.length % 7 !== 0) cells.push(null);
 
+  // Man kan ikke bladre tilbage til måneder, der er helt overståede
+  const now = new Date();
+  const canGoBack = allowPast || year > now.getFullYear() || (year === now.getFullYear() && month > now.getMonth());
+
   return (
     <View style={styles.box}>
       <View style={styles.head}>
-        <Pressable onPress={() => setCursor(new Date(year, month - 1, 1))} accessibilityLabel="Forrige måned" style={styles.nav}>
-          <Text style={styles.navText}>←</Text>
+        <Pressable
+          onPress={() => setCursor(new Date(year, month - 1, 1))}
+          disabled={!canGoBack}
+          accessibilityLabel="Forrige måned"
+          style={[styles.nav, !canGoBack && styles.navOff]}>
+          <Text style={styles.navText}>‹</Text>
         </Pressable>
-        <Text variant="h3" style={styles.month}>
+        <Text style={styles.month}>
           {monthNames[month]} {year}
         </Text>
         <Pressable onPress={() => setCursor(new Date(year, month + 1, 1))} accessibilityLabel="Næste måned" style={styles.nav}>
-          <Text style={styles.navText}>→</Text>
+          <Text style={styles.navText}>›</Text>
         </Pressable>
       </View>
 
       <View style={styles.row}>
         {weekdayShort.map((w, i) => (
-          <Text key={i} variant="label" center style={styles.cell}>
+          <Text key={i} variant="label" center style={styles.weekday}>
             {w}
           </Text>
         ))}
@@ -62,48 +72,67 @@ export function Calendar({ blocked, onToggle, allowPast }: Props) {
           {cells.slice(r * 7, r * 7 + 7).map((date, i) => {
             if (!date) return <View key={i} style={styles.cell} />;
             const iso = isoDate(date);
-            const isBlocked = blocked.has(iso);
-            const past = iso < today;
-            const editable = !!onToggle && (allowPast || !past);
+            const past = iso < today && !allowPast;
+            const selected = iso === value;
+            const dots = marks.filter((m) => m.dates.has(iso));
             return (
               <Pressable
                 key={i}
-                disabled={!editable}
-                onPress={() => onToggle?.(iso)}
-                accessibilityLabel={`${date.getDate()}. ${monthNames[month]}${isBlocked ? ', optaget' : ''}`}
-                style={[styles.cell, styles.day, isBlocked && styles.dayBlocked, past && styles.dayPast, iso === today && styles.dayToday]}>
-                <Text style={[styles.dayText, isBlocked && styles.dayTextBlocked, past && styles.dayTextPast]}>{date.getDate()}</Text>
+                disabled={past || !onSelect}
+                onPress={() => onSelect?.(iso)}
+                accessibilityLabel={`${date.getDate()}. ${monthNames[month]}${dots.length ? ', ' + dots.map((d) => d.label).join(', ') : ''}`}
+                style={({ hovered }: { hovered?: boolean }) => [
+                  styles.cell,
+                  styles.day,
+                  hovered && !past && !selected && styles.dayHover,
+                  iso === today && styles.dayToday,
+                  selected && styles.daySelected,
+                ]}>
+                <Text style={[styles.dayText, past && styles.dayTextPast, selected && styles.dayTextSelected]}>{date.getDate()}</Text>
+                <View style={styles.dots}>
+                  {dots.map((d) => (
+                    <View key={d.label} style={[styles.dot, { backgroundColor: selected ? colors.paper : d.color }]} />
+                  ))}
+                </View>
               </Pressable>
             );
           })}
         </View>
       ))}
 
-      <View style={styles.legend}>
-        <View style={[styles.swatch, { backgroundColor: colors.card }]} />
-        <Text variant="small">Ledig</Text>
-        <View style={[styles.swatch, { backgroundColor: colors.ink }]} />
-        <Text variant="small">Optaget</Text>
-      </View>
+      {marks.length ? (
+        <View style={styles.legend}>
+          {marks.map((m) => (
+            <View key={m.label} style={styles.legendItem}>
+              <View style={[styles.dot, { backgroundColor: m.color }]} />
+              <Text variant="small">{m.label}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  box: { borderWidth: border, borderColor: colors.ink, backgroundColor: colors.card, padding: 12, gap: 4 },
-  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
-  month: { textTransform: 'capitalize' },
-  nav: { borderWidth: border, borderColor: colors.ink, width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  navText: { fontSize: 18, lineHeight: 22 },
-  row: { flexDirection: 'row', gap: 4 },
-  cell: { flex: 1, minHeight: 36, alignItems: 'center', justifyContent: 'center' },
-  day: { borderWidth: 1, borderColor: colors.soft },
-  dayBlocked: { backgroundColor: colors.ink, borderColor: colors.ink },
-  dayPast: { opacity: 0.4 },
-  dayToday: { borderColor: colors.accent, borderWidth: 2 },
-  dayText: { fontFamily: fonts.medium, fontSize: 14, lineHeight: 18 },
-  dayTextBlocked: { color: colors.paper },
-  dayTextPast: { color: colors.muted },
-  legend: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 },
-  swatch: { width: 14, height: 14, borderWidth: 1, borderColor: colors.ink, marginLeft: 8 },
+  box: { borderWidth: border, borderColor: colors.ink, backgroundColor: colors.card, padding: 12, gap: 4, maxWidth: 360 },
+  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 },
+  month: { fontFamily: fonts.condensed, fontSize: 22, lineHeight: 26, textTransform: 'capitalize' },
+  nav: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+  navOff: { opacity: 0.25 },
+  navText: { fontFamily: fonts.bold, fontSize: 26, lineHeight: 28 },
+  row: { flexDirection: 'row', gap: 2 },
+  weekday: { flex: 1, paddingVertical: 4 },
+  cell: { flex: 1, height: 42, alignItems: 'center', justifyContent: 'center' },
+  day: { borderWidth: 2, borderColor: 'transparent' },
+  dayHover: { borderColor: colors.ink },
+  dayToday: { borderColor: colors.accent },
+  daySelected: { backgroundColor: colors.ink, borderColor: colors.ink },
+  dayText: { fontFamily: fonts.medium, fontSize: 15, lineHeight: 18, color: colors.ink },
+  dayTextPast: { color: colors.soft },
+  dayTextSelected: { color: colors.paper, fontFamily: fonts.bold },
+  dots: { flexDirection: 'row', gap: 2, height: 5, marginTop: 2 },
+  dot: { width: 5, height: 5 },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 8 },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
 });

@@ -226,7 +226,7 @@ export function ListingForm({ existing, initialType, department: departmentProp 
       {/* Når man søger musik til et arrangement, er datoen det vigtigste – derfor tidligt */}
       {showDate ? (
         <Step n={next()} title="Hvornår er arrangementet?" color={color}>
-          <DateField label="Dato (hvis den ligger fast)" value={eventDate} onChange={setEventDate} />
+          <DateField label="Dato (hvis den ligger fast)" value={eventDate} onChange={setEventDate} optional />
           <Text variant="small">Opslaget lukker af sig selv dagen efter datoen – eller efter 60 dage, hvis der ikke er nogen dato.</Text>
           {fieldError('date')}
         </Step>

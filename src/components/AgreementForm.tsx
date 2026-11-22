@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import type { DepartmentKey, PriceUnit } from '@/constants/departments';
 import { border, colors, fonts } from '@/constants/theme';
 import { acceptOffer, agreementError, counterAgreement, proposeAgreement, type CustomLesson, type PaymentPlan } from '@/lib/agreements';
-import { findConflicts } from '@/lib/conflicts';
+import { clashNotes, fetchMyBusy, fetchOtherBusy, type Busy } from '@/lib/busy';
 import { addDaysIso, formatDateDa, todayIso } from '@/lib/dates';
 
 import { Button } from './Button';
@@ -83,8 +83,8 @@ export function AgreementForm({
   conversationId,
   defaults,
   listing,
-  me,
   otherId,
+  otherName,
   onDone,
   onCancel,
 }: {
@@ -94,6 +94,8 @@ export function AgreementForm({
   /** Til advarsler om dobbeltbooking */
   me: string;
   otherId?: string | null;
+  /** Den andens navn – til "Maja er optaget …" */
+  otherName?: string;
   onDone: () => void;
   onCancel: () => void;
 }) {
@@ -132,6 +134,27 @@ export function AgreementForm({
   const custom = isTeaching && lessons > 1 && schedule === 'custom';
   const [description, setDescription] = useState(defaults?.description ?? (mode.kind === 'counter' ? '' : (listing?.details ?? '')));
   const [warnings, setWarnings] = useState<string[]>([]);
+  // Hvornår er jeg og den anden optaget? Vises, mens man vælger – før forslaget sendes
+  const [myBusy, setMyBusy] = useState<Busy[]>([]);
+  const [otherBusy, setOtherBusy] = useState<Busy[]>([]);
+  const otherFirst = (otherName ?? '').split(' ')[0] || 'Den anden';
+  const ignoreId = mode.kind === 'counter' ? mode.agreementId : undefined;
+  useEffect(() => {
+    let active = true;
+    fetchMyBusy(ignoreId).then((b) => active && setMyBusy(b));
+    if (otherId) fetchOtherBusy(otherId, ignoreId).then((b) => active && setOtherBusy(b));
+    return () => {
+      active = false;
+    };
+  }, [otherId, ignoreId]);
+  const marks = useMemo(
+    () => [
+      { dates: new Set(otherBusy.map((b) => b.date)), color: colors.danger, label: `${otherFirst} har en aftale` },
+      { dates: new Set(myBusy.map((b) => b.date)), color: colors.accent, label: 'Du har en aftale' },
+    ],
+    [otherBusy, myBusy, otherFirst],
+  );
+  const notesFor = (d: string, s: string | null, e: string | null) => (isoRe.test(d) ? clashNotes(d, s, e, myBusy, otherBusy, otherFirst) : []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -198,14 +221,10 @@ export function AgreementForm({
     setError('');
 
     // Advar om dobbeltbooking – første tryk viser advarslen, andet tryk sender alligevel
-    if (date && !warnings.length) {
-      const dates = Array.from({ length: lessons }, (_, i) => addDaysIso(date, i * 7));
-      const found = await findConflicts({ me, otherId, dates, start: startTime || null, end: endTime || null });
-      if (found.length) {
-        setWarnings(found);
-        setBusy(false);
-        return;
-      }
+    if (weeklyNotes.length && !warnings.length) {
+      setWarnings(weeklyNotes);
+      setBusy(false);
+      return;
     }
 
     const fields = {
@@ -245,15 +264,11 @@ export function AgreementForm({
     setBusy(true);
     setError('');
 
-    if (!warnings.length) {
-      const found = (
-        await Promise.all(sorted.map((l) => findConflicts({ me, otherId, dates: [l.date], start: l.startTime, end: l.endTime })))
-      ).flat();
-      if (found.length) {
-        setWarnings(found);
-        setBusy(false);
-        return;
-      }
+    const found = sorted.flatMap((l) => notesFor(l.date, l.startTime, l.endTime));
+    if (found.length && !warnings.length) {
+      setWarnings(found);
+      setBusy(false);
+      return;
     }
 
     const fields = {
@@ -277,6 +292,11 @@ export function AgreementForm({
       setBusy(false);
     }
   }
+
+  // Sammenstød for de valgte tider (samme dag og tid hver uge)
+  const weeklyNotes = isoRe.test(date)
+    ? Array.from({ length: lessons }, (_, i) => addDaysIso(date, i * 7)).flatMap((d) => notesFor(d, startTime || null, endTime || null))
+    : [];
 
   const lastLesson = lessons > 1 && /^\d{4}-\d{2}-\d{2}$/.test(date) ? addDaysIso(date, (lessons - 1) * 7) : null;
   // "Dato" betyder noget forskelligt i afdelingerne
@@ -410,17 +430,20 @@ export function AgreementForm({
           {slots.slice(0, lessons).map((l, i) => (
             <View key={i} style={styles.slot}>
               <Text style={styles.slotTitle}>Lektion {i + 1}</Text>
-              <DateField label="Dato" value={l.date} onChange={(v) => editSlot(i, { date: v })} />
+              <DateField label="Dato" value={l.date} onChange={(v) => editSlot(i, { date: v })} marks={marks} />
               <View style={styles.times}>
                 <TimeField label="Fra kl." value={l.startTime ?? ''} onChange={(v) => editSlot(i, { startTime: v || null })} />
                 <TimeField label="Til kl." value={l.endTime ?? ''} onChange={(v) => editSlot(i, { endTime: v || null })} />
               </View>
+              <Clashes notes={notesFor(l.date, l.startTime, l.endTime)} />
             </View>
           ))}
         </View>
       ) : (
         <>
           <DateField
+            marks={marks}
+            optional={lessons === 1}
             label={dateLabel}
         value={date}
         onChange={(v) => {
@@ -435,6 +458,7 @@ export function AgreementForm({
         <TimeField label="Til kl." value={endTime} onChange={(v) => setTimes(startTime, v)} />
       </View>
       {overnight ? <Text variant="small">Slutter næste dag kl. {endTime}.</Text> : null}
+      <Clashes notes={weeklyNotes} />
         </>
       )}
       <Input label="Detaljer (valgfri)" value={description} onChangeText={setDescription} multiline placeholder="Fx sted, hvad der er med i prisen, hvad I skal øve på." />
@@ -476,6 +500,20 @@ export function AgreementForm({
           </Text>
         </Pressable>
       </View>
+    </View>
+  );
+}
+
+// Vises med det samme, når en valgt tid rammer en anden aftale
+function Clashes({ notes }: { notes: string[] }) {
+  if (!notes.length) return null;
+  return (
+    <View style={styles.clash}>
+      {notes.map((n) => (
+        <Text key={n} variant="small" color={colors.ink}>
+          ⚠ {n}
+        </Text>
+      ))}
     </View>
   );
 }
@@ -556,4 +594,5 @@ const styles = StyleSheet.create({
   link: { textDecorationLine: 'underline' },
   warn: { backgroundColor: colors.yellow, borderWidth: border, borderColor: colors.ink, padding: 12, gap: 4 },
   warnTitle: { fontFamily: fonts.bold },
+  clash: { borderLeftWidth: 4, borderLeftColor: colors.danger, backgroundColor: colors.paper, paddingVertical: 8, paddingHorizontal: 10, gap: 4 },
 });

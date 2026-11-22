@@ -164,9 +164,8 @@ export default function ScheduleScreen() {
         <View style={styles.picker}>
           <Text variant="small">Tryk på en dag for at se den uge.</Text>
           <Calendar
-            blocked={new Set()}
             allowPast
-            onToggle={(iso) => {
+            onSelect={(iso) => {
               const [y, m, d] = iso.split('-').map(Number);
               setWeekStart(mondayOf(new Date(y!, (m ?? 1) - 1, d ?? 1)));
               setPicking(false);
@@ -370,7 +369,7 @@ function EventChip({ row, onPress }: { row: ScheduleRow; onPress: () => void }) 
 }
 
 const styles = StyleSheet.create({
-  picker: { maxWidth: 420, gap: 8, borderWidth: border, borderColor: colors.ink, backgroundColor: colors.card, padding: 12 },
+  picker: { maxWidth: 360, gap: 8 },
   flex: { flex: 1 },
   content: { gap: 16 },
   title: { marginBottom: 16 },

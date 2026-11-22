@@ -354,6 +354,7 @@ export default function ConversationScreen() {
               listing={listingContext}
               me={me!}
               otherId={conv.other_id}
+              otherName={conv.other_name}
               onCancel={() => setAgreementForm(null)}
               onDone={() => {
                 setAgreementForm(null);
