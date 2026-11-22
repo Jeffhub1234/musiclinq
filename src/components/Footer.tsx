@@ -17,7 +17,7 @@ export function Footer({ flush }: { flush?: boolean } = {}) {
   return (
     <View style={[styles.footer, flush && styles.flush]}>
       <View style={styles.inner}>
-        <Text style={[styles.logo, { fontSize: size, lineHeight: Math.round(size * 0.86) }]} numberOfLines={1}>
+        <Text style={[styles.logo, { fontSize: size, lineHeight: Math.round(size * 1.05), paddingTop: Math.round(size * 0.04) }]} numberOfLines={1}>
           Musiclinq
         </Text>
         <View style={styles.bottom}>

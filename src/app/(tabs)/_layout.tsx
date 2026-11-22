@@ -3,6 +3,8 @@ import { useRouter } from 'expo-router';
 import { Platform, Pressable, StyleSheet, useWindowDimensions, View, type PressableStateCallbackType } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import Feather from '@expo/vector-icons/Feather';
+
 import { Logo } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { border, colors, maxWidth, pagePadding } from '@/constants/theme';
@@ -28,19 +30,21 @@ export default function TabsLayout() {
     <TabList asChild>
       <Bar>
         <TabTrigger name="index" href="/" asChild>
-          <Tab>Forside</Tab>
+          <Tab icon="home">Forside</Tab>
         </TabTrigger>
         {/* Beskeder og kalender giver kun mening, når man er logget ind */}
         <TabTrigger name="beskeder" href="/beskeder" asChild>
-          <Tab badge={unread} hidden={!session}>
+          <Tab icon="message-circle" badge={unread} hidden={!session}>
             Beskeder
           </Tab>
         </TabTrigger>
         <TabTrigger name="kalender" href="/kalender" asChild>
-          <Tab hidden={!session}>Min kalender</Tab>
+          <Tab icon="calendar" hidden={!session}>
+            Min kalender
+          </Tab>
         </TabTrigger>
         <TabTrigger name="mig" href="/mig" asChild>
-          <Tab>{session ? 'Min profil' : 'Log ind'}</Tab>
+          <Tab icon={session ? 'user' : 'log-in'}>{session ? 'Min profil' : 'Log ind'}</Tab>
         </TabTrigger>
         <FeedbackTab />
         {!session ? <SignupTab /> : null}
@@ -104,6 +108,7 @@ function FeedbackTab() {
   }
   return (
     <Pressable onPress={() => router.push('/feedback')} style={styles.nativeTab} accessibilityRole="link">
+      <Feather name="star" size={20} color={colors.paper} />
       <Text variant="label" color={colors.paper} style={styles.nativeTabText} numberOfLines={1}>
         Ønsker
       </Text>
@@ -127,6 +132,7 @@ function SignupTab() {
   }
   return (
     <Pressable onPress={() => router.push('/signup')} style={styles.nativeTab} accessibilityRole="link">
+      <Feather name="user-plus" size={20} color={colors.yellow} />
       <Text variant="label" color={colors.yellow} style={styles.nativeTabText} numberOfLines={1}>
         Opret profil
       </Text>
@@ -142,8 +148,9 @@ function Tab({
   badge,
   hidden,
   ref,
+  icon,
   ...props
-}: TabTriggerSlotProps & { children: string; highlight?: boolean; badge?: number; hidden?: boolean }) {
+}: TabTriggerSlotProps & { children: string; highlight?: boolean; badge?: number; hidden?: boolean; icon?: keyof typeof Feather.glyphMap }) {
   const compact = useCompactWeb();
   if (hidden) return null;
   // I bundmenuen er der ikke plads til "Min …" – der står "Kalender" og "Profil"
@@ -167,7 +174,8 @@ function Tab({
     );
   }
   return (
-    <Pressable {...props} ref={ref as PressableRef} style={styles.nativeTab}>
+    <Pressable {...props} ref={ref as PressableRef} style={[styles.nativeTab, isFocused && styles.nativeTabOn]}>
+      {icon ? <Feather name={icon} size={20} color={isFocused || highlight || badge ? colors.yellow : colors.paper} /> : null}
       <Text
         variant="label"
         color={isFocused || highlight || badge ? colors.yellow : colors.paper}
@@ -231,7 +239,8 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.inkLine,
   },
-  nativeTab: { flex: 1, alignItems: 'center', gap: 6, paddingVertical: 4 },
+  nativeTab: { flex: 1, alignItems: 'center', gap: 4, paddingVertical: 6, marginHorizontal: 2 },
+  nativeTabOn: { backgroundColor: colors.inkLine },
   nativeTabText: { fontSize: 11, letterSpacing: 0.6 },
   dot: { width: 6, height: 6, backgroundColor: 'transparent' },
   dotActive: { backgroundColor: colors.yellow },

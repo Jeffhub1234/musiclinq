@@ -1,7 +1,18 @@
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, type ScrollViewInstance } from 'react-native';
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  useWindowDimensions,
+  View,
+  type ScrollViewInstance,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AgreementForm, type AgreementDefaults } from '@/components/AgreementForm';
@@ -40,6 +51,8 @@ export default function ConversationScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  // Smal skærm: mindre knap til aftaler ved siden af skrivefeltet
+  const narrow = useWindowDimensions().width < 500;
   const { session } = useSession();
   const { refresh: refreshUnread } = useUnread();
   const me = session?.user.id;
@@ -382,10 +395,10 @@ export default function ConversationScreen() {
                 if (pending && !(await confirmAsync('Der venter allerede et forslag', 'Vil du lave et nyt forslag alligevel? Du kan også svare på det, der venter.', 'Lav nyt'))) return;
                 setAgreementForm({ title: conv.listing_title ?? '' });
               }}
-              style={[styles.agreeBtn, agreementForm && styles.agreeBtnOn]}
+              style={[styles.agreeBtn, narrow && styles.agreeBtnSmall, agreementForm && styles.agreeBtnOn]}
               accessibilityLabel="Foreslå en aftale">
-              <Text variant="label" color={colors.ink}>
-                {agreementForm ? 'Luk aftale' : '+ Lav aftale'}
+              <Text variant="label" color={colors.ink} style={narrow ? styles.agreeTextSmall : undefined}>
+                {agreementForm ? (narrow ? 'Luk' : 'Luk aftale') : narrow ? '+ Aftale' : '+ Lav aftale'}
               </Text>
             </Pressable>
             <TextInput
@@ -463,6 +476,8 @@ const styles = StyleSheet.create({
   agreementWrap: { marginVertical: 12 },
   agreeBtn: { borderWidth: border, borderColor: colors.ink, backgroundColor: colors.yellow, paddingHorizontal: 12, justifyContent: 'center', minHeight: 46 },
   agreeBtnOn: { backgroundColor: colors.card },
+  agreeBtnSmall: { paddingHorizontal: 8, minHeight: 40 },
+  agreeTextSmall: { fontSize: 11, letterSpacing: 0.4 },
   error: { ...col, paddingBottom: 6 },
   composer: { backgroundColor: colors.card, borderTopWidth: border, borderTopColor: colors.ink, paddingTop: 10 },
   composerInner: { ...col, flexDirection: 'row', gap: 8, alignItems: 'flex-end' },
