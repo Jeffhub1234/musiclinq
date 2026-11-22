@@ -8,14 +8,7 @@ import { Avatar } from '@/components/Avatar';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { colors, fonts, narrowWidth, pagePadding } from '@/constants/theme';
-import {
-  continueSeries,
-  fromAgreement,
-  listingContextFor,
-  pendingChangeFor,
-  replacedByFor,
-  useConversationAgreements,
-} from '@/lib/agreementData';
+import { continueSeries, fromAgreement, listingContextFor, pendingChangeFor, replacedByFor, useConversationAgreements } from '@/lib/agreementData';
 import { useSession } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import type { ConversationRow, FeedListing } from '@/lib/types';
@@ -64,7 +57,16 @@ export default function AgreementScreen() {
     reload();
     const channel = supabase
       .channel(`agreement-${convId}-${Math.random().toString(36).slice(2)}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'agreements', filter: `conversation_id=eq.${convId}` }, () => reload())
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'agreements',
+          filter: `conversation_id=eq.${convId}`,
+        },
+        () => reload(),
+      )
       .subscribe();
     return () => {
       supabase.removeChannel(channel);
@@ -92,6 +94,8 @@ export default function AgreementScreen() {
   const first = conv.other_name.split(' ')[0] ?? conv.other_name;
   const pending = pendingChangeFor(agreements, a.id);
   const replacedBy = replacedByFor(agreements, a.id);
+  // Ændring eller modforslag til denne aftale
+  const editing = form?.mode?.kind === 'change' || form?.mode?.kind === 'counter';
   const toChat = () => router.push({ pathname: '/samtale/[id]', params: { id: conv.id } });
 
   return (
@@ -109,26 +113,31 @@ export default function AgreementScreen() {
       </View>
       {conv.listing_title ? <Text variant="small">Fra opslaget “{conv.listing_title}”</Text> : null}
 
-      <View style={styles.card}>
-        <AgreementCard
-          full
-          agreement={a}
-          me={me}
-          otherName={conv.other_name}
-          otherId={conv.other_id}
-          department={listing?.department ?? null}
-          reviewed={reviewed.has(a.id)}
-          reviewedBefore={reviewedBefore}
-          onChanged={reload}
-          onCounter={(ag) => setForm(fromAgreement(ag, { kind: 'counter', agreementId: ag.id }))}
-          onProposeChange={(ag) => setForm(fromAgreement(ag, { kind: 'change', agreementId: ag.id }))}
-          onBookMore={listing?.department === 'undervisning' ? (ag) => setForm(continueSeries(ag)) : undefined}
-          pendingChangeId={pending?.id ?? null}
-          replacedById={replacedBy?.id ?? null}
-          replacing={a.replaces ? (agreements[a.replaces] ?? null) : null}
-          listingToClose={listing && listing.type === 'request' && listing.profile_id === me && listing.status === 'active' ? { id: listing.id } : null}
-        />
-      </View>
+      {/* Mens man retter aftalen, står ændringen alene – "Nu" vises øverst i formularen */}
+      {!editing ? (
+        <View style={styles.card}>
+          <AgreementCard
+            full
+            agreement={a}
+            me={me}
+            otherName={conv.other_name}
+            otherId={conv.other_id}
+            department={listing?.department ?? null}
+            reviewed={reviewed.has(a.id)}
+            reviewedBefore={reviewedBefore}
+            onChanged={reload}
+            onCounter={(ag) => setForm(fromAgreement(ag, { kind: 'counter', agreementId: ag.id }))}
+            onProposeChange={(ag) => setForm(fromAgreement(ag, { kind: 'change', agreementId: ag.id }))}
+            onBookMore={listing?.department === 'undervisning' ? (ag) => setForm(continueSeries(ag)) : undefined}
+            pendingChangeId={pending?.id ?? null}
+            replacedById={replacedBy?.id ?? null}
+            replacing={a.replaces ? (agreements[a.replaces] ?? null) : null}
+            listingToClose={
+              listing && listing.type === 'request' && listing.profile_id === me && listing.status === 'active' ? { id: listing.id } : null
+            }
+          />
+        </View>
+      ) : null}
 
       {form ? (
         <AgreementForm
@@ -138,11 +147,16 @@ export default function AgreementScreen() {
           me={me}
           otherId={conv.other_id}
           otherName={conv.other_name}
+          current={editing ? a : null}
           onCancel={() => setForm(null)}
           onDone={(newId) => {
             setForm(null);
             // Et nyt forslag er en ny aftale – vis den
-            if (newId && newId !== a.id) router.replace({ pathname: '/aftale/[id]', params: { id: newId } });
+            if (newId && newId !== a.id)
+              router.replace({
+                pathname: '/aftale/[id]',
+                params: { id: newId },
+              });
             else reload();
           }}
         />
@@ -158,7 +172,11 @@ export default function AgreementScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { maxWidth: narrowWidth + pagePadding * 2, gap: 14, paddingBottom: 40 },
+  content: {
+    maxWidth: narrowWidth + pagePadding * 2,
+    gap: 14,
+    paddingBottom: 40,
+  },
   back: { alignSelf: 'flex-start' },
   head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   flex: { flex: 1 },

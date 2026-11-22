@@ -1,6 +1,7 @@
 import { supabase } from './supabase';
 import type { DepartmentKey } from '@/constants/departments';
 
+import { formatDateDa } from './dates';
 import type { Agreement, AgreementStatus } from './types';
 
 export const agreementStatusLabel: Record<AgreementStatus, string> = {
@@ -75,6 +76,52 @@ export function roleLine(role: 'seller' | 'buyer', otherFirst: string, dept?: De
     default:
       return role === 'seller' ? `Du udfører for ${o}` : `${o} udfører for dig`;
   }
+}
+
+const krFmt = new Intl.NumberFormat('da-DK', { maximumFractionDigits: 0 });
+
+/** Det, der kan sammenlignes mellem den nuværende aftale og et forslag */
+export type AgreementLike = Pick<
+  Agreement,
+  'title' | 'description' | 'price' | 'payment_plan' | 'lesson_count' | 'date' | 'start_time' | 'end_time' | 'schedule' | 'lessons' | 'cancelled_dates'
+>;
+
+/** "2 lektioner · én om ugen" / "4 lektioner · egne datoer" */
+export function lessonsText(x: Pick<Agreement, 'lesson_count' | 'schedule'>): string {
+  return x.lesson_count > 1 ? `${x.lesson_count} lektioner · ${x.schedule === 'custom' ? 'egne datoer' : 'én om ugen'}` : '1 lektion';
+}
+
+export function priceText(x: Pick<Agreement, 'price' | 'payment_plan' | 'lesson_count'>): string {
+  if (x.price == null) return 'aftales';
+  return x.payment_plan === 'per_lesson' && x.lesson_count > 1
+    ? `${krFmt.format(Math.round(x.price / x.lesson_count))} kr. pr. lektion`
+    : `${krFmt.format(x.price)} kr.${x.lesson_count > 1 ? ' i alt' : ''}`;
+}
+
+export function whenText(x: Pick<Agreement, 'date' | 'start_time' | 'end_time'>): string {
+  return x.date ? formatDateDa(x.date) + (x.start_time ? ' · ' + formatTimeRange(x.start_time, x.end_time) : '') : 'ikke sat';
+}
+
+/** Hvad er forskellen på den nuværende aftale og et forslag? */
+export function describeChanges(old: AgreementLike, next: AgreementLike): { label: string; before: string; after: string }[] {
+  const out: { label: string; before: string; after: string }[] = [];
+  const add = (label: string, b: string, n: string) => {
+    if (b !== n) out.push({ label, before: b, after: n });
+  };
+  const allDates = (x: AgreementLike) =>
+    x.lesson_count > 1
+      ? lessonSlots(x)
+          .map((s) => formatDateDa(s.date).replace(/ \d{4}$/, '') + (s.start ? ' ' + s.start.slice(0, 5) : ''))
+          .join(', ')
+      : '';
+  add('Hvad', old.title, next.title);
+  add('Pris', priceText(old), priceText(next));
+  add('Lektioner', lessonsText(old), lessonsText(next));
+  add(next.lesson_count > 1 ? 'Første lektion' : 'Dato', whenText(old), whenText(next));
+  // Ved egne datoer kan andre lektioner end den første være flyttet
+  if (old.schedule === 'custom' || next.schedule === 'custom') add('Alle lektioner', allDates(old), allDates(next));
+  if ((old.description ?? '').trim() !== (next.description ?? '').trim()) out.push({ label: 'Detaljer', before: 'før', after: 'ændret' });
+  return out;
 }
 
 export const REPLACED_REASON = 'Erstattet af en ændring';

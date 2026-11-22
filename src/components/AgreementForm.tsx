@@ -3,9 +3,23 @@ import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import type { DepartmentKey, PriceUnit } from '@/constants/departments';
 import { border, colors, fonts } from '@/constants/theme';
-import { acceptOffer, agreementError, counterAgreement, proposeAgreement, proposeChange, roleLine, type CustomLesson, type PaymentPlan } from '@/lib/agreements';
+import {
+  acceptOffer,
+  agreementError,
+  counterAgreement,
+  describeChanges,
+  lessonSlots,
+  lessonsText,
+  priceText,
+  proposeAgreement,
+  proposeChange,
+  roleLine,
+  whenText,
+  type AgreementLike, type CustomLesson, type PaymentPlan } from '@/lib/agreements';
 import { fetchMyBusy, fetchOtherBusyDates, myClashes, myDay, timesOverlap, type Busy } from '@/lib/busy';
 import { addDaysIso, formatDateDa, todayIso } from '@/lib/dates';
+
+import type { Agreement } from '@/lib/types';
 
 import { Button } from './Button';
 import { Chip, ChipRow } from './Chip';
@@ -96,6 +110,7 @@ export function AgreementForm({
   otherName,
   onDone,
   onCancel,
+  current,
 }: {
   conversationId: string;
   defaults?: AgreementDefaults;
@@ -107,6 +122,8 @@ export function AgreementForm({
   otherName?: string;
   /** Kaldes med id på den nye aftale */
   onDone: (newId?: string) => void;
+  /** Ændring/modforslag: aftalen, som den er nu – vises øverst og sammenlignes med */
+  current?: Agreement | null;
   onCancel: () => void;
 }) {
   const mode = defaults?.mode ?? { kind: 'new' };
@@ -149,14 +166,16 @@ export function AgreementForm({
   const [otherDates, setOtherDates] = useState<Set<string>>(new Set());
   const otherFirst = (otherName ?? '').split(' ')[0] || 'Den anden';
   const ignoreId = mode.kind === 'counter' || mode.kind === 'change' ? mode.agreementId : undefined;
+  const currentReplaces = current?.replaces ?? null;
   useEffect(() => {
     let active = true;
-    fetchMyBusy(ignoreId).then((b) => active && setMyBusy(b));
+    // Aftalen, man ændrer (og den, et ændringsforslag erstatter), står ikke i vejen
+    fetchMyBusy([ignoreId, currentReplaces]).then((b) => active && setMyBusy(b));
     if (otherId) fetchOtherBusyDates(otherId, ignoreId).then((d) => active && setOtherDates(new Set(d)));
     return () => {
       active = false;
     };
-  }, [otherId, ignoreId]);
+  }, [otherId, ignoreId, currentReplaces]);
   const marks = useMemo(
     () => [
       { dates: new Set(myBusy.map((b) => b.date)), color: ME, label: 'Dig' },
@@ -219,6 +238,7 @@ export function AgreementForm({
 
   async function submit() {
     if (title.trim().length < 3) return setError('Skriv, hvad aftalen går ud på.');
+    if (mode.kind === 'change' && current && !diff.length) return setError('Du har ikke ændret noget endnu.');
     if (custom) return submitCustom();
     if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) return setError('Datoen skal skrives som ÅÅÅÅ-MM-DD.');
     const timeOk = (t: string) => !t || /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
@@ -318,6 +338,29 @@ export function AgreementForm({
   const weeklyDates = isoRe.test(date) ? Array.from({ length: lessons }, (_, i) => addDaysIso(date, i * 7)) : [];
   const weeklyNotes = weeklyDates.flatMap((d) => notesFor(d, startTime || null, endTime || null));
 
+  const draft: AgreementLike = {
+    title: title.trim(),
+    description: description.trim(),
+    price: total,
+    payment_plan: isTeaching && lessons > 1 ? plan : 'total',
+    lesson_count: lessons,
+    schedule: custom ? 'custom' : 'weekly',
+    lessons: custom
+      ? [...slots.slice(0, lessons)]
+          .sort((x, y) => (x.date < y.date ? -1 : 1))
+          .map((l, i) => ({ agreement_id: '', lesson_no: i + 1, date: l.date, start_time: l.startTime, end_time: l.endTime }))
+      : undefined,
+    date: custom ? ([...slots.slice(0, lessons)].map((l) => l.date).sort()[0] ?? null) : date || null,
+    start_time: custom ? null : startTime || null,
+    end_time: custom ? null : endTime || null,
+    cancelled_dates: [],
+  };
+  if (custom && draft.lessons?.[0]) {
+    draft.start_time = draft.lessons[0].start_time;
+    draft.end_time = draft.lessons[0].end_time;
+  }
+  const diff = current ? describeChanges(current, draft) : [];
+
   const lastLesson = lessons > 1 && /^\d{4}-\d{2}-\d{2}$/.test(date) ? addDaysIso(date, (lessons - 1) * 7) : null;
   // "Dato" betyder noget forskelligt i afdelingerne
   const dateLabel =
@@ -351,6 +394,26 @@ export function AgreementForm({
             ? 'Ret det, der ikke passer. Det gamle forslag bliver erstattet, og den anden skal svare på det nye.'
             : 'Når den anden part accepterer, er I enige. Bagefter markerer I begge aftalen som udført.'}
       </Text>
+
+      {/* Ændring: sådan ser aftalen ud nu */}
+      {current && (mode.kind === 'change' || mode.kind === 'counter') ? (
+        <View style={styles.now}>
+          <Text variant="label">{mode.kind === 'change' ? 'Nu' : 'Forslaget nu'}</Text>
+          <Text style={styles.nowTitle}>{current.title}</Text>
+          <Text variant="small" color={colors.ink}>
+            {priceText(current)} · {current.lesson_count > 1 ? lessonsText(current) + ' · første ' : ''}
+            {whenText(current)}
+          </Text>
+          {current.schedule === 'custom' && current.lesson_count > 1 ? (
+            <Text variant="small">
+              {lessonSlots(current)
+                .map((s) => formatDateDa(s.date).replace(/ \d{4}$/, '') + (s.start ? ' ' + s.start.slice(0, 5) : ''))
+                .join(' · ')}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
+      {current && (mode.kind === 'change' || mode.kind === 'counter') ? <Text variant="label">Ny udgave – ret det, der skal ændres</Text> : null}
 
       {/* Rollen følger af opslaget – kun i samtaler uden opslag skal man vælge */}
       {listing ? (
@@ -495,6 +558,30 @@ export function AgreementForm({
         </>
       )}
       <Input label="Detaljer (valgfri)" value={description} onChangeText={setDescription} multiline placeholder="Fx sted, hvad der er med i prisen, hvad I skal øve på." />
+      {current && (mode.kind === 'change' || mode.kind === 'counter') ? (
+        <View style={styles.diff}>
+          <Text variant="label">Det ændrer du</Text>
+          {diff.length ? (
+            diff.map((c) => (
+              <View key={c.label} style={styles.diffRow}>
+                <Text variant="small" style={styles.diffLabel}>
+                  {c.label}
+                </Text>
+                <View style={styles.flex}>
+                  <Text variant="small" style={styles.diffBefore}>
+                    {c.before}
+                  </Text>
+                  <Text variant="small" style={styles.diffAfter}>
+                    → {c.after}
+                  </Text>
+                </View>
+              </View>
+            ))
+          ) : (
+            <Text variant="small">Du har ikke ændret noget endnu.</Text>
+          )}
+        </View>
+      ) : null}
       {warnings.length ? (
         <View style={styles.warn}>
           <Text style={styles.warnTitle}>Er du sikker?</Text>
@@ -688,6 +775,13 @@ const styles = StyleSheet.create({
   colon: { fontFamily: fonts.bold, fontSize: 18 },
   box: { borderWidth: border, borderColor: colors.ink, backgroundColor: colors.card, padding: 16, gap: 14 },
   field: { gap: 8 },
+  now: { borderWidth: 1, borderColor: colors.soft, backgroundColor: colors.paper, padding: 12, gap: 4 },
+  nowTitle: { fontFamily: fonts.bold, fontSize: 16 },
+  diff: { borderWidth: border, borderColor: colors.ink, backgroundColor: colors.paper, padding: 12, gap: 8 },
+  diffRow: { flexDirection: 'row', gap: 10 },
+  diffLabel: { width: 110, fontFamily: fonts.bold, color: colors.ink },
+  diffBefore: { textDecorationLine: 'line-through' },
+  diffAfter: { fontFamily: fonts.bold, color: colors.ink },
   slots: { gap: 12 },
   slot: { borderTopWidth: 1, borderTopColor: colors.soft, paddingTop: 12, gap: 10 },
   slotTitle: { fontFamily: fonts.bold },

@@ -39,7 +39,7 @@ export async function fetchOtherBusyDates(otherId: string, ignore?: string): Pro
 }
 
 /** Mine egne aftaler og forslag fra i dag */
-export async function fetchMyBusy(ignore?: string): Promise<Busy[]> {
+export async function fetchMyBusy(ignore: (string | null | undefined)[] = []): Promise<Busy[]> {
   const { data } = await supabase
     .from('my_schedule')
     .select('id, date, title, start_time, end_time, status')
@@ -47,7 +47,7 @@ export async function fetchMyBusy(ignore?: string): Promise<Busy[]> {
     .in('status', ['proposed', 'accepted']);
   type Row = { id: string; date: string; title: string; start_time: string | null; end_time: string | null };
   return ((data as Row[]) ?? [])
-    .filter((r) => r.id !== ignore)
+    .filter((r) => !ignore.includes(r.id))
     .map((r) => ({ date: r.date, start: r.start_time, end: r.end_time, title: r.title }));
 }
 

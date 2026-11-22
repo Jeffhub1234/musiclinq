@@ -8,6 +8,8 @@ import {
   formatTimeRange,
   agreementError,
   agreementHeadline,
+  describeChanges,
+  lessonsText,
   possessive,
   REPLACED_REASON,
   cancelAgreement,
@@ -173,13 +175,13 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
           <View style={styles.change}>
             <Text style={styles.subTitle}>Ændring af jeres aftale</Text>
             {replacing
-              ? changes(replacing, a).map((c) => (
+              ? describeChanges(replacing, a).map((c) => (
                   <Text key={c.label} variant="small" color={colors.ink}>
                     {c.label}: <Text variant="small" style={styles.before}>{c.before}</Text> → <Text variant="small" style={styles.after}>{c.after}</Text>
                   </Text>
                 ))
               : null}
-            {replacing && !changes(replacing, a).length ? <Text variant="small">Kun detaljerne er ændret.</Text> : null}
+            {replacing && !describeChanges(replacing, a).length ? <Text variant="small">Kun detaljerne er ændret.</Text> : null}
             <Text variant="small">
               Den nuværende aftale gælder, indtil {proposedByMe ? first : 'du'} siger ja.
             </Text>
@@ -433,33 +435,6 @@ function Fact({ label, value }: { label: string; value: string }) {
       <Text style={styles.factValue}>{value}</Text>
     </View>
   );
-}
-
-/** "2 lektioner · én om ugen" / "4 lektioner · egne datoer" */
-function lessonsText(x: Agreement): string {
-  return `${x.lesson_count} lektioner · ${x.schedule === 'custom' ? 'egne datoer' : 'én om ugen'}`;
-}
-
-/** Hvad er forskellen på den gamle og den nye aftale? */
-function changes(old: Agreement, next: Agreement): { label: string; before: string; after: string }[] {
-  const price = (x: Agreement) =>
-    x.price == null
-      ? 'aftales'
-      : x.payment_plan === 'per_lesson' && x.lesson_count > 1
-        ? `${kr.format(Math.round(x.price / x.lesson_count))} kr. pr. lektion`
-        : `${kr.format(x.price)} kr.`;
-  const when = (x: Agreement) =>
-    x.date ? formatDateDa(x.date) + (x.start_time ? ' · ' + formatTimeRange(x.start_time, x.end_time) : '') : 'ikke sat';
-  const lessons = (x: Agreement) => (x.lesson_count > 1 ? lessonsText(x) : '1 lektion');
-  const out: { label: string; before: string; after: string }[] = [];
-  const add = (label: string, b: string, n: string) => {
-    if (b !== n) out.push({ label, before: b, after: n });
-  };
-  add('Hvad', old.title, next.title);
-  add('Pris', price(old), price(next));
-  add(next.lesson_count > 1 ? 'Første lektion' : 'Dato', when(old), when(next));
-  add('Lektioner', lessons(old), lessons(next));
-  return out;
 }
 
 // "Din tur" / "Jonathans tur" med farven på den, der skal handle
