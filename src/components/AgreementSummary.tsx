@@ -8,7 +8,7 @@ import { agreementError, agreementHeadline, formatTimeRange, isWeekly, respondAg
 import { formatDateDa, todayIso } from '@/lib/dates';
 import type { Agreement } from '@/lib/types';
 
-import { seriesWords } from '@/lib/agreementExtras';
+import { extraFacts, seriesWords } from '@/lib/agreementExtras';
 
 import { Button } from './Button';
 import { Text } from './Text';
@@ -87,7 +87,9 @@ export function AgreementSummary({
       ? next
         ? `Næste ${W.one}`
         : `Første ${W.one}`
-      : 'Dato';
+      : department === 'produktion'
+        ? 'Deadline'
+        : 'Dato';
   const whenDate = a.deliveries?.length
     ? nextDelivery
       ? nextDelivery.label
@@ -96,7 +98,9 @@ export function AgreementSummary({
       ? formatDateDa(next.date)
       : a.date
         ? formatDateDa(a.date)
-        : 'Ikke sat';
+        : department === 'produktion'
+          ? 'Ingen'
+          : 'Ikke sat';
   const whenTime = a.deliveries?.length
     ? nextDelivery?.due
       ? `Deadline ${formatDateDa(nextDelivery.due)}`
@@ -162,6 +166,26 @@ export function AgreementSummary({
             </View>
           ) : null}
         </View>
+        {/* Detaljerne: hvad der leveres, sted, hvad der er med … */}
+        {extraFacts(department, a.extra).length || a.description ? (
+          <View style={styles.details}>
+            {extraFacts(department, a.extra)
+              .slice(0, 4)
+              .map((f) => (
+                <Text key={f.label} variant="small" color={colors.ink} numberOfLines={2}>
+                  <Text variant="small" style={styles.detailLabel}>
+                    {f.label}:{' '}
+                  </Text>
+                  {f.value}
+                </Text>
+              ))}
+            {a.description ? (
+              <Text variant="small" numberOfLines={2}>
+                {a.description}
+              </Text>
+            ) : null}
+          </View>
+        ) : null}
         {action ? (
           <View style={styles.action}>
             <WhoDot mine={action.mine} />
@@ -203,6 +227,8 @@ const styles = StyleSheet.create({
   action: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
   actionText: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 20 },
   open: { alignSelf: 'flex-end', color: colors.ink, marginTop: 4 },
+  details: { borderTopWidth: 1, borderTopColor: colors.soft, paddingTop: 8, marginTop: 4, gap: 3 },
+  detailLabel: { fontFamily: fonts.bold, color: colors.ink },
   answer: { flexDirection: 'row', gap: 8, flexWrap: 'wrap', marginTop: 6 },
   closed: {
     flexDirection: 'row',
