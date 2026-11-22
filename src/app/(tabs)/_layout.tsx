@@ -86,7 +86,7 @@ function Bar({ children, ref, ...rest }: TabListProps & { ref?: ViewRef }) {
   );
 }
 
-// Feedback: ønsker, idéer og fejl – ligger altid i menuen, mens Musiclinq er nyt
+// Ønsker & idéer (feedback): ønsker, idéer og fejl – ligger altid i menuen, mens Musiclinq er nyt
 function FeedbackTab() {
   const router = useRouter();
   const compact = useCompactWeb();
@@ -97,7 +97,7 @@ function FeedbackTab() {
         style={({ hovered }: PressableStateCallbackType & { hovered?: boolean }) => [styles.pill, hovered && styles.pillActive]}
         accessibilityRole="link">
         <Text variant="label" color={colors.paper} style={styles.pillText}>
-          Feedback
+          {'Ønsker & idéer'}
         </Text>
       </Pressable>
     );
@@ -105,7 +105,7 @@ function FeedbackTab() {
   return (
     <Pressable onPress={() => router.push('/feedback')} style={styles.nativeTab} accessibilityRole="link">
       <Text variant="label" color={colors.paper} style={styles.nativeTabText} numberOfLines={1}>
-        Feedback
+        Ønsker
       </Text>
       <View style={styles.dot} />
     </Pressable>

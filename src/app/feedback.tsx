@@ -75,7 +75,7 @@ export default function FeedbackScreen() {
 
   return (
     <Screen contentStyle={styles.content}>
-      <PageHead title="Feedback" back="/" backLabel="Tilbage" />
+      <PageHead title="Ønsker & idéer" back="/" backLabel="Tilbage" />
       <Text>
         Musiclinq er helt nyt, og vi bygger det sammen med jer. Hvad ville gøre det bedre for dig? Skriv ønsker, idéer og ting, du gerne vil have ændret –
         eller fortæl os, hvis noget ikke virker. Vi læser alt.

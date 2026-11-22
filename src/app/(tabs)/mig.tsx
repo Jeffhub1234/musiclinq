@@ -104,7 +104,7 @@ export default function MeScreen() {
         <MenuRow icon="file-text" title="Mine opslag" sub="Opret nye, redigér eller sæt dine opslag på pause" onPress={() => router.push('/profil/opslag')} />
         <MenuRow icon="music" title="Min portefølje" sub="Lydklip, billeder og links, der vises på din profil" onPress={() => router.push('/profil/portefolje')} />
         <MenuRow icon="heart" title="Gemte opslag" sub="Opslag du har gemt med ♡" onPress={() => router.push('/profil/gemte')} />
-        <MenuRow icon="message-circle" title="Feedback" sub="Ønsker, idéer – eller noget, der ikke virker" onPress={() => router.push('/feedback')} />
+        <MenuRow icon="message-circle" title="Ønsker & idéer" sub="Ønsker, idéer – eller noget, der ikke virker" onPress={() => router.push('/feedback')} />
         <MenuRow icon="settings" title="Indstillinger og konto" sub="E-mails, adgangskode og slet profil" onPress={() => router.push('/profil/indstillinger')} />
         {profile?.is_admin ? <MenuRow icon="shield" title="Admin" sub="Rapporter og moderation" onPress={() => router.push('/admin')} /> : null}
       </View>
