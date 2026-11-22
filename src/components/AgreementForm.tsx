@@ -22,11 +22,7 @@ import { fetchMyBusy, fetchOtherBusyDates, myClashes, myDay, timesOverlap, type 
 import { addDaysIso, formatDateDa, todayIso } from '@/lib/dates';
 
 import {
-  cancelOptions,
-  defaultChecklist,
   defaultDeliveries,
-  includedOptions,
-  playtimeOptions,
   seriesWords,
   setAgreementExtras,
   type AgreementExtra,
@@ -97,7 +93,6 @@ function durationHours(start: string, end: string): number {
   return d / 60;
 }
 
-const hourChips = [1, 2, 3, 4, 5, 6];
 /** Blå = mig, gul = den anden – samme som i resten af samtalen */
 const ME = ME_COLOR;
 const OTHER = OTHER_COLOR;
@@ -164,10 +159,8 @@ export function AgreementForm({
   const W = seriesWords(dept);
   // Ved et accepteret tilbud er tilbuddets pris udgangspunktet for én enhed
   const unitPrice = mode.kind === 'offer' ? (defaults?.price ?? null) : (listing?.unitPrice ?? null);
-  // Timepris er et valg – som standard gælder prisen hele arrangementet
-  const canHourly = !isTeaching && (listing?.unit === 'hour' || dept === 'livemusik' || dept === 'produktion');
-  const [byHours, setByHours] = useState(false);
-  const hourly = canHourly && byHours;
+  // Timepris: prisen regnes ud fra tidsrummet, man vælger (ingen knapper til antal timer)
+  const hourly = listing?.unit === 'hour' && !isTeaching;
 
   const [role, setRole] = useState<'seller' | 'buyer'>(listing?.myRole ?? defaults?.role ?? 'seller');
   const [title, setTitle] = useState(defaults?.title ?? '');
@@ -225,8 +218,6 @@ export function AgreementForm({
   );
   const setX = (patch: Partial<AgreementExtra>) => setExtra((e) => ({ ...e, ...patch }));
   const [deliveries, setDeliveries] = useState<DeliveryDraft[]>(() => defaults?.deliveries ?? (dept === 'produktion' ? defaultDeliveries() : []));
-  const [checklist, setChecklist] = useState<string[]>(() => defaults?.checklist ?? defaultChecklist(dept));
-  const [newItem, setNewItem] = useState('');
   const [description, setDescription] = useState(defaults?.description ?? (mode.kind === 'counter' ? '' : (listing?.details ?? '')));
   const [warnings, setWarnings] = useState<string[]>([]);
   // Hvornår er jeg og den anden optaget? Vises, mens man vælger – før forslaget sendes
@@ -377,7 +368,7 @@ export function AgreementForm({
               : await proposeAgreement({ conversationId, role, ...fields });
       if (typeof newId === 'string' && dept) {
         // Afdelingens felter, leveringer og tjekliste (virker først, når migration 0031 er kørt)
-        await setAgreementExtras(newId, extra, deliveries, checklist).catch(() => {});
+        await setAgreementExtras(newId, extra, deliveries, []).catch(() => {});
       }
       onDone(typeof newId === 'string' ? newId : undefined);
     } catch (e) {
@@ -432,7 +423,7 @@ export function AgreementForm({
               : await proposeAgreement({ conversationId, role, ...fields });
       if (typeof newId === 'string' && dept) {
         // Afdelingens felter, leveringer og tjekliste (virker først, når migration 0031 er kørt)
-        await setAgreementExtras(newId, extra, deliveries, checklist).catch(() => {});
+        await setAgreementExtras(newId, extra, deliveries, []).catch(() => {});
       }
       onDone(typeof newId === 'string' ? newId : undefined);
     } catch (e) {
@@ -485,9 +476,7 @@ export function AgreementForm({
               : 'Dato (valgfri)';
   const priceLabel = perLesson ? 'Pris pr. lektion (kr.)' : lessons > 1 ? `Pris i alt for ${lessons} ${W.many} (kr.)` : dept === 'livemusik' && !hourly
         ? 'Pris for hele arrangementet (kr.)'
-        : hourly && hours
-          ? `Pris i alt for ${kr.format(hours)} timer (kr.)`
-          : 'Pris i alt (kr.)';
+        : 'Pris i alt (kr.)';
   const priceHint = listing
     ? `Opslagets pris: ${listing.priceText}.${hourly && hours && unitPrice != null ? ` ${kr.format(unitPrice)} kr. × ${kr.format(hours)} timer.` : ''} Du kan foreslå en anden pris.`
     : 'Skriv den pris, I er enige om – eller dit bud.';
@@ -589,37 +578,6 @@ export function AgreementForm({
               ? 'Eleven betaler for én lektion ad gangen. Aflyste lektioner betales ikke.'
               : 'Hele forløbet betales samlet – fx med en pakkepris.'}
           </Text>
-        </View>
-      ) : null}
-
-      {canHourly && !byHours ? (
-        <Pressable onPress={() => setByHours(true)}>
-          <Text variant="mono" style={styles.link}>
-            + Regn prisen ud fra antal timer
-          </Text>
-        </Pressable>
-      ) : null}
-      {hourly ? (
-        <View style={styles.field}>
-          <View style={styles.slotHead}>
-            <Text variant="label">Antal timer</Text>
-            <Pressable
-              onPress={() => {
-                setByHours(false);
-                setHours(null);
-              }}>
-              <Text variant="mono" style={styles.link}>
-                Fjern – pris for hele arrangementet
-              </Text>
-            </Pressable>
-          </View>
-          <ChipRow>
-            {hourChips.map((n) => (
-              <Chip key={n} label={n === 1 ? '1 time' : `${n} timer`} selected={hours === n} onPress={() => pickHours(n)} />
-            ))}
-            {hours && !hourChips.includes(hours) ? <Chip label={`${kr.format(hours)} timer`} selected onPress={() => {}} /> : null}
-          </ChipRow>
-          <Text variant="small">Vælger du tidspunkter nedenfor, regnes timerne ud af sig selv.</Text>
         </View>
       ) : null}
 
@@ -746,56 +704,17 @@ export function AgreementForm({
       />
         </>
       )}
-      {/* ---------- Livemusik: det praktiske omkring jobbet ---------- */}
+      {/* ---------- Livemusik: det praktiske – skriv det, der passer til netop jeres job ---------- */}
       {dept === 'livemusik' ? (
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Om jobbet</Text>
+          <Text style={styles.sectionTitle}>Om jobbet (alt er valgfrit)</Text>
           <Input label="Sted og adresse" value={extra.venue ?? ''} onChangeText={(t) => setX({ venue: t })} placeholder="Fx Restaurant Havnen, Nyhavn 12, København K" />
-          <TimeField label="Ankomst og lydprøve kl." value={extra.arrival ?? ''} onChange={(v) => setX({ arrival: v || undefined })} />
-          <View style={styles.field}>
-            <Text variant="label">Spilletid</Text>
-            <ChipRow>
-              {playtimeOptions.map((o) => (
-                <Chip key={o} label={o} selected={extra.playtime === o} onPress={() => setX({ playtime: extra.playtime === o ? undefined : o })} />
-              ))}
-            </ChipRow>
-          </View>
-          <View style={styles.field}>
-            <Text variant="label">Med i prisen</Text>
-            <ChipRow>
-              {includedOptions.map((o) => {
-                const on = extra.included?.includes(o) ?? false;
-                return (
-                  <Chip
-                    key={o}
-                    label={o}
-                    selected={on}
-                    onPress={() => setX({ included: on ? (extra.included ?? []).filter((x) => x !== o) : [...(extra.included ?? []), o] })}
-                  />
-                );
-              })}
-            </ChipRow>
-          </View>
-          <View style={styles.field}>
-            <Text variant="label">Depositum</Text>
-            <ChipRow>
-              {[0, 25, 30, 50].map((p) => (
-                <Chip key={p} label={p === 0 ? 'Intet' : `${p} %`} selected={(extra.deposit ?? 0) === p} onPress={() => setX({ deposit: p || undefined })} />
-              ))}
-            </ChipRow>
-            {extra.deposit ? <Text variant="small">{extra.deposit} % betales, når aftalen er på plads – resten efter jobbet.</Text> : null}
-          </View>
-          <View style={styles.field}>
-            <Text variant="label">Hvis jobbet aflyses</Text>
-            <ChipRow>
-              {cancelOptions.map((o) => (
-                <Chip key={o} label={o} selected={extra.cancel === o} onPress={() => setX({ cancel: extra.cancel === o ? undefined : o })} />
-              ))}
-            </ChipRow>
-          </View>
-          <Input label="Ønsker til aftenen (valgfri)" value={extra.wishes ?? ''} onChangeText={(t) => setX({ wishes: t })} multiline placeholder="Fx første dans, sange der ikke skal spilles" />
-          <Input label="Kontakt på dagen (valgfri)" value={extra.contact ?? ''} onChangeText={(t) => setX({ contact: t })} placeholder="Fx Maja, 12 34 56 78" />
-          <Input label="Påklædning (valgfri)" value={extra.dress ?? ''} onChangeText={(t) => setX({ dress: t })} placeholder="Fx sort tøj" />
+          <Input label="Ankomst og lydprøve" value={extra.arrival ?? ''} onChangeText={(t) => setX({ arrival: t })} placeholder="Fx kl. 17:00, lydprøve kl. 18" />
+          <Input label="Spilletid" value={extra.playtime ?? ''} onChangeText={(t) => setX({ playtime: t })} placeholder="Fx 3 sæt á 45 min. fra kl. 21" />
+          <Input label="Hvad er med i prisen" value={typeof extra.included === 'string' ? extra.included : (extra.included ?? []).join(', ')} onChangeText={(t) => setX({ included: t })} placeholder="Fx lydanlæg og lys" />
+          <Input label="Betaling og aflysning" value={extra.terms ?? ''} onChangeText={(t) => setX({ terms: t })} multiline placeholder="Fx 30 % betales nu, resten efter jobbet. Halv pris ved aflysning under 14 dage før." />
+          <Input label="Ønsker til aftenen" value={extra.wishes ?? ''} onChangeText={(t) => setX({ wishes: t })} multiline placeholder="Fx første dans, påklædning, sange der ikke skal spilles" />
+          <Input label="Kontakt på dagen" value={extra.contact ?? ''} onChangeText={(t) => setX({ contact: t })} placeholder="Fx Maja, 12 34 56 78" />
         </View>
       ) : null}
 
@@ -899,38 +818,6 @@ export function AgreementForm({
               onChange={(v) => setX({ bandPay: v })}
               wrap
             />
-          </View>
-        </View>
-      ) : null}
-
-      {/* ---------- Tjekliste – begge kan krydse af bagefter ---------- */}
-      {dept ? (
-        <View style={styles.field}>
-          <Text variant="label">Tjekliste (I kan begge krydse af)</Text>
-          {checklist.map((c, i) => (
-            <View key={i} style={styles.checkRow}>
-              <Text style={styles.flex}>☐ {c}</Text>
-              <Pressable onPress={() => setChecklist((all) => all.filter((_, j) => j !== i))}>
-                <Text variant="mono" style={styles.link}>
-                  Fjern
-                </Text>
-              </Pressable>
-            </View>
-          ))}
-          <View style={styles.checkRow}>
-            <View style={styles.flex}>
-              <Input label="Tilføj punkt" value={newItem} onChangeText={setNewItem} placeholder="Fx “Kontrakt underskrevet”" maxLength={80} />
-            </View>
-            <Pressable
-              onPress={() => {
-                if (!newItem.trim()) return;
-                setChecklist((all) => [...all, newItem.trim()]);
-                setNewItem('');
-              }}>
-              <Text variant="mono" style={styles.link}>
-                + Tilføj
-              </Text>
-            </Pressable>
           </View>
         </View>
       ) : null}

@@ -8,7 +8,11 @@ export type AgreementExtra = {
   venue?: string;
   arrival?: string;
   playtime?: string;
-  included?: string[];
+  /** Tekst (ældre aftaler kan have en liste) */
+  included?: string | string[];
+  /** Betaling og aflysning – fri tekst */
+  terms?: string;
+  /** Fra ældre aftaler */
   deposit?: number;
   cancel?: string;
   wishes?: string;
@@ -49,22 +53,6 @@ export const requestRevision = (id: string, note: string) => rpc('request_revisi
 export const toggleChecklist = (id: string) => rpc('toggle_checklist', { item: id });
 export const addChecklistItem = (id: string, label: string) => rpc('add_checklist_item', { agreement: id, label });
 
-/** Tjekliste, der passer til afdelingen – kan rettes i formularen */
-export function defaultChecklist(dept: DepartmentKey | null | undefined): string[] {
-  switch (dept) {
-    case 'livemusik':
-      return ['Depositum betalt', 'Sangønsker sendt', 'Sted og ankomst bekræftet'];
-    case 'produktion':
-      return ['Filer/stems modtaget', 'Reference-numre sendt', 'Betaling modtaget'];
-    case 'band':
-      return ['Prøveøvning holdt', 'Setliste aftalt'];
-    case 'undervisning':
-      return ['Første lektion bekræftet'];
-    default:
-      return [];
-  }
-}
-
 /** Leveringer, der passer til produktion */
 export const defaultDeliveries = (): DeliveryDraft[] => [
   { label: 'Første udkast', due: '' },
@@ -78,9 +66,6 @@ export function seriesWords(dept: DepartmentKey | null | undefined) {
     : { one: 'lektion', many: 'lektioner', One: 'Lektion', Many: 'Lektioner' };
 }
 
-export const cancelOptions = ['Gratis aflysning indtil 30 dage før', 'Halv pris ved aflysning under 14 dage før', 'Fuld pris ved aflysning under 7 dage før'];
-export const includedOptions = ['Lydanlæg', 'Lys', 'DJ mellem sættene', 'Mikrofon til taler'];
-export const playtimeOptions = ['2 × 45 min.', '3 × 45 min.', '4 × 45 min.', '1 time', '2 timer', '3 timer'];
 
 /** Linjer til visning af felterne på aftalen – kun dem, der er udfyldt */
 export function extraFacts(dept: DepartmentKey | null | undefined, x: AgreementExtra | undefined): { label: string; value: string }[] {
@@ -91,9 +76,10 @@ export function extraFacts(dept: DepartmentKey | null | undefined, x: AgreementE
   };
   if (dept === 'livemusik' || x.venue || x.playtime) {
     add('Sted', x.venue);
-    add('Ankomst', x.arrival ? `kl. ${x.arrival}` : '');
+    add('Ankomst', x.arrival ? (/^\d{1,2}:\d{2}$/.test(x.arrival) ? `kl. ${x.arrival}` : x.arrival) : '');
     add('Spilletid', x.playtime);
-    add('Med i prisen', x.included?.length ? x.included.join(', ') : '');
+    add('Med i prisen', Array.isArray(x.included) ? x.included.join(', ') : x.included);
+    add('Betaling og aflysning', x.terms);
     add('Depositum', x.deposit ? `${x.deposit} % før – resten efter` : '');
     add('Aflysning', x.cancel);
     add('Ønsker', x.wishes);

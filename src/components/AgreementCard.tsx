@@ -34,12 +34,10 @@ import { Stars } from './Stars';
 import { Text } from './Text';
 import { WhoDot } from './WhoDot';
 import {
-  addChecklistItem,
   extraFacts,
   markDelivered,
   requestRevision,
   seriesWords,
-  toggleChecklist,
 } from '@/lib/agreementExtras';
 
 const kr = new Intl.NumberFormat('da-DK', { maximumFractionDigits: 0 });
@@ -96,7 +94,7 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
   const [link, setLink] = useState('');
   const [revising, setRevising] = useState(false);
   const [revNote, setRevNote] = useState('');
-  const [item, setItem] = useState('');
+
   const proposedByMe = a.proposed_by === me;
   const myDone = role === 'buyer' ? a.buyer_done_at : a.seller_done_at;
   const theirDone = role === 'buyer' ? a.seller_done_at : a.buyer_done_at;
@@ -321,33 +319,7 @@ export function AgreementCard({ agreement: a, me, otherName, reviewed, onChanged
           </View>
         ) : null}
 
-        {/* Tjekliste – begge kan krydse af */}
-        {a.checklist && (a.checklist.length || a.status === 'accepted') && a.status !== 'declined' && a.status !== 'cancelled' ? (
-          <View style={styles.sub}>
-            <Text style={styles.subTitle}>Tjekliste</Text>
-            {a.checklist.map((c) => (
-              <Pressable key={c.id} onPress={() => run(() => toggleChecklist(c.id))} style={styles.checkItem} accessibilityRole="checkbox" accessibilityState={{ checked: !!c.done_at }}>
-                <View style={[styles.checkBox, c.done_at && styles.checkBoxOn]}>{c.done_at ? <Text style={styles.tick}>✓</Text> : null}</View>
-                <Text style={[styles.flex, c.done_at && styles.checkDone]}>{c.label}</Text>
-                {c.done_at && c.done_by ? <WhoDot mine={c.done_by === me} /> : null}
-              </Pressable>
-            ))}
-            <View style={styles.addRow}>
-              <View style={styles.flex}>
-                <Input label="Tilføj punkt" value={item} onChangeText={setItem} maxLength={80} placeholder="Fx “Kontrakt underskrevet”" />
-              </View>
-              <Pressable
-                onPress={() => {
-                  if (!item.trim()) return;
-                  run(() => addChecklistItem(a.id, item)).then(() => setItem(''));
-                }}>
-                <Text variant="mono" style={styles.link}>
-                  + Tilføj
-                </Text>
-              </Pressable>
-            </View>
-          </View>
-        ) : null}
+
         <Text variant="small">
           {payPerLesson
             ? 'Betales efter hver lektion. Aflyste lektioner betales ikke. Musiclinq holder ikke på pengene.'
