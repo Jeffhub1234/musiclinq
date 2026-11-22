@@ -5,9 +5,11 @@ import { border, colors, fonts } from '@/constants/theme';
 import { providerLabel } from '@/lib/links';
 import type { PortfolioItem } from '@/lib/types';
 import { isVideoUrl } from '@/lib/video';
+import { isMusicUrl } from '@/lib/music';
 
 import { AudioPlayer } from './AudioPlayer';
 import { Text } from './Text';
+import { MusicEmbed } from './MusicEmbed';
 import { VideoEmbed } from './VideoEmbed';
 
 // Viser en portefølje: lydklip med afspiller, billeder, links med udbyder-etiket
@@ -53,6 +55,8 @@ function PortfolioEntry({ item }: { item: PortfolioItem }) {
   }
 
   if (isVideoUrl(item.url)) return <VideoEmbed url={item.url} title={item.title} />;
+  // SoundCloud og Spotify: lyt direkte på siden
+  if (isMusicUrl(item.url)) return <MusicEmbed url={item.url} title={item.title} />;
 
   const label = providerLabel[item.provider ?? 'other'];
   return (

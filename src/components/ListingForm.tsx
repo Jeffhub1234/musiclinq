@@ -15,6 +15,7 @@ import { ImagePickerField } from './ImagePickerField';
 import { confirmAsync } from '@/lib/confirm';
 import { logEvent } from '@/lib/events';
 import { pathFromPublicUrl, removeFile } from '@/lib/upload';
+import { isMusicUrl } from '@/lib/music';
 import { isVideoUrl } from '@/lib/video';
 
 import { DateField } from './DateField';
@@ -142,7 +143,7 @@ export function ListingForm({ existing, initialType, department: departmentProp 
     if (showDate && eventDate && eventDate < todayIso()) return setError('Datoen er allerede passeret.', 'date');
     if (postal.trim() && !place) return setError('Det postnummer findes ikke.', 'place');
     const cleanVideos = videos.map((v) => v.trim()).filter(Boolean);
-    if (cleanVideos.some((v) => !isVideoUrl(v))) return setError('Videolinks skal være fra YouTube eller Vimeo.', 'videos');
+    if (cleanVideos.some((v) => !isVideoUrl(v) && !isMusicUrl(v))) return setError('Links skal være fra SoundCloud, Spotify, YouTube eller Vimeo.', 'videos');
     const km = travelKm.trim() ? Number(travelKm) : null;
     if (km !== null && (!Number.isFinite(km) || km < 0 || km > 1000)) return setError('Skriv antal kilometer som et tal.', 'gear');
 
@@ -297,25 +298,25 @@ export function ListingForm({ existing, initialType, department: departmentProp 
         <Step n={next()} title={type === 'offer' ? 'Lyd og video' : 'Vis jeres lyd (valgfrit)'} color={color}>
           <Text variant="small">
             {type === 'offer'
-              ? 'Folk vil høre og se, hvad de får. Opslag med video får flere henvendelser. Indsæt links fra YouTube eller Vimeo – de vises som en afspiller på opslaget.'
-              : 'Musikere vil gerne høre, hvad I spiller, før de skriver. Indsæt links fra YouTube eller Vimeo – de vises som en afspiller på opslaget.'}
+              ? 'Folk vil høre og se, hvad de får. Indsæt links fra SoundCloud, Spotify, YouTube eller Vimeo – de vises som en afspiller på opslaget.'
+              : 'Musikere vil gerne høre, hvad I spiller, før de skriver. Indsæt links fra SoundCloud, Spotify, YouTube eller Vimeo – de vises som en afspiller på opslaget.'}
           </Text>
           {videos.map((v, i) => (
             <Input
               key={i}
-              label={`Video ${i + 1} (valgfri)`}
+              label={`Link ${i + 1} (valgfri)`}
               value={v}
               onChangeText={(t) => setVideos((cur) => cur.map((x, j) => (j === i ? t : x)))}
-              placeholder="https://youtube.com/watch?v=…"
+              placeholder="SoundCloud-, Spotify- eller YouTube-link"
               autoCapitalize="none"
               autoCorrect={false}
-              error={v.trim() && !isVideoUrl(v) ? 'Det ligner ikke et YouTube- eller Vimeo-link.' : undefined}
+              error={v.trim() && !isVideoUrl(v) && !isMusicUrl(v) ? 'Det ligner ikke et link fra SoundCloud, Spotify, YouTube eller Vimeo.' : undefined}
             />
           ))}
           {videos.length < 3 ? (
             <Pressable onPress={() => setVideos((cur) => [...cur, ''])}>
               <Text variant="mono" style={styles.link}>
-                + Tilføj en video mere
+                + Tilføj et link mere
               </Text>
             </Pressable>
           ) : null}

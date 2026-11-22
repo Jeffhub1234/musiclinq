@@ -12,6 +12,7 @@ import { fetchOwnerExtra, OwnerCard, type OwnerExtra } from '@/components/OwnerC
 import { ReportButton } from '@/components/ReportButton';
 import { Container, Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
+import { MusicEmbed } from '@/components/MusicEmbed';
 import { VideoEmbed } from '@/components/VideoEmbed';
 import { departmentByKey } from '@/constants/departments';
 import { colors, fonts } from '@/constants/theme';
@@ -20,6 +21,7 @@ import { formatDateDa } from '@/lib/dates';
 import { useFavorites } from '@/lib/favorites';
 import { categoriesText, commitmentLabel, formatPlace, formatPrice, isExpired, statusLabel, timeAgo, typeLabel } from '@/lib/listings';
 import { startConversation } from '@/lib/messages';
+import { isMusicUrl } from '@/lib/music';
 import { logEvent } from '@/lib/events';
 import { supabase } from '@/lib/supabase';
 import { deptStatText, fetchTrust, trustLevel, type Trust } from '@/lib/trust';
@@ -294,10 +296,8 @@ export default function ListingScreen() {
 
           {listing.videos?.length ? (
             <View style={styles.section}>
-              <Text variant="label">Video</Text>
-              {listing.videos.map((v) => (
-                <VideoEmbed key={v} url={v} />
-              ))}
+              <Text variant="label">Lyd og video</Text>
+              {listing.videos.map((v) => (isMusicUrl(v) ? <MusicEmbed key={v} url={v} /> : <VideoEmbed key={v} url={v} />))}
             </View>
           ) : null}
 

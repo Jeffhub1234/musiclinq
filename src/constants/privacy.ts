@@ -113,7 +113,7 @@ export const privacySections: PrivacySection[] = [
     title: '7. Cookies og lokal lagring',
     blocks: [
       {
-        p: 'Vi bruger ikke cookies til reklame eller sporing. For at holde dig logget ind gemmer din browser eller telefon en login-nøgle lokalt. Det er nødvendigt for, at platformen virker, og kræver derfor ikke samtykke.',
+        p: 'Vi bruger ikke cookies til reklame eller sporing. For at holde dig logget ind gemmer din browser eller telefon en login-nøgle lokalt. Det er nødvendigt for, at platformen virker, og kræver derfor ikke samtykke. Profiler og opslag kan vise afspillere fra SoundCloud, Spotify, YouTube og Vimeo, som brugerne selv har linket til. Afspillerne hentes fra de tjenester, og de kan sætte deres egne cookies efter deres egne regler. Vi bruger YouTubes udgave uden sporingscookies.',
       },
     ],
   },

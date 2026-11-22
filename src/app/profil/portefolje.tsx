@@ -1,4 +1,3 @@
-import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -10,7 +9,7 @@ import { PageHead } from '@/components/PageHead';
 import { PortfolioList } from '@/components/PortfolioList';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
-import { colors, narrowWidth, pagePadding } from '@/constants/theme';
+import { colors, fonts, narrowWidth, pagePadding } from '@/constants/theme';
 import { useSession } from '@/lib/auth';
 import { detectProvider, normalizeUrl, providerLabel } from '@/lib/links';
 import { supabase } from '@/lib/supabase';
@@ -19,7 +18,6 @@ import { confirmAsync } from '@/lib/confirm';
 import { shrinkImage } from '@/lib/images';
 import { removeFile, uploadErrorMessage, uploadFile, type PickedFile } from '@/lib/upload';
 
-const MAX_AUDIO = 5;
 
 export default function PortfolioScreen() {
   const { session } = useSession();
@@ -55,7 +53,6 @@ export default function PortfolioScreen() {
 
   if (!userId) return null;
 
-  const audioCount = items.filter((i) => i.kind === 'audio' && i.storage_path).length;
 
   async function insert(row: Omit<PortfolioItem, 'id' | 'profile_id' | 'sort' | 'created_at'>) {
     const sort = items.length ? Math.max(...items.map((i) => i.sort)) + 1 : 0;
@@ -82,16 +79,6 @@ export default function PortfolioScreen() {
     } finally {
       setBusy(null);
     }
-  }
-
-  async function pickAudio() {
-    if (audioCount >= MAX_AUDIO) return setError(`Du kan højst have ${MAX_AUDIO} uploadede lydklip. Slet et først.`);
-    const result = await DocumentPicker.getDocumentAsync({ type: 'audio/*', copyToCacheDirectory: true });
-    if (result.canceled || !result.assets[0]) return;
-    const a = result.assets[0];
-    if (a.size && a.size > 10 * 1024 * 1024) return setError('Lydklippet må højst fylde 10 MB.');
-    const title = (a.name ?? 'Lydklip').replace(/\.[a-z0-9]+$/i, '');
-    await addUpload('audio', { uri: a.uri, file: a.file, mimeType: a.mimeType, name: a.name, size: a.size }, title);
   }
 
   async function pickImage() {
@@ -150,19 +137,25 @@ export default function PortfolioScreen() {
     <Screen contentStyle={styles.content}>
       <PageHead title="Min portefølje" />
       <Text variant="small">
-        Vis, hvad du kan: lydklip, billeder og links til Spotify, SoundCloud eller YouTube. Det vises på din profil.
+        Vis, hvad du kan: musik, videoer og billeder. Det vises på din profil.
       </Text>
+      <View style={styles.tip}>
+        <Text style={styles.tipTitle}>Har du lydklip?</Text>
+        <Text variant="small" color={colors.ink}>
+          Læg dem på SoundCloud (gratis) og indsæt linket her. Så kan folk lytte direkte på din profil – med SoundCloud’s egen afspiller. Spotify- og
+          YouTube-links virker på samme måde.
+        </Text>
+      </View>
 
       <View style={styles.addRow}>
-        <Button title={`Upload lydklip (${audioCount}/${MAX_AUDIO})`} variant="ghost" size="sm" onPress={pickAudio} loading={busy === 'audio'} disabled={busy !== null} />
         <Button title="Upload billede" variant="ghost" size="sm" onPress={pickImage} loading={busy === 'image'} disabled={busy !== null} />
-        <Button title="Tilføj link eller video" variant="ghost" size="sm" onPress={() => setShowLink((s) => !s)} disabled={busy !== null} />
+        <Button title="+ SoundCloud, Spotify eller YouTube" size="sm" onPress={() => setShowLink((s) => !s)} disabled={busy !== null} />
       </View>
 
       {showLink ? (
         <Card padding={16}>
           <View style={styles.linkForm}>
-            <Input label="Adresse" value={linkUrl} onChangeText={setLinkUrl} placeholder="Spotify, SoundCloud, YouTube eller Vimeo" autoCapitalize="none" autoCorrect={false} keyboardType="url" />
+            <Input label="Adresse" value={linkUrl} onChangeText={setLinkUrl} placeholder="Fx https://soundcloud.com/dit-navn/dit-nummer" autoCapitalize="none" autoCorrect={false} keyboardType="url" />
             <Input label="Titel (valgfri)" value={linkTitle} onChangeText={setLinkTitle} placeholder="Fx “Min single – Sommer”" />
             <Button title="Gem link" size="sm" onPress={addLink} loading={busy === 'link'} />
           </View>
@@ -199,6 +192,8 @@ export default function PortfolioScreen() {
 }
 
 const styles = StyleSheet.create({
+  tip: { borderLeftWidth: 4, borderLeftColor: colors.accent, backgroundColor: colors.card, padding: 12, gap: 4 },
+  tipTitle: { fontFamily: fonts.bold },
   content: { maxWidth: narrowWidth + pagePadding * 2, gap: 16 },
   addRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   linkForm: { gap: 14 },
