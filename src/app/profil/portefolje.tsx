@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -20,6 +21,7 @@ import { removeFile, uploadErrorMessage, uploadFile, type PickedFile } from '@/l
 
 
 export default function PortfolioScreen() {
+  const router = useRouter();
   const { session } = useSession();
   const [items, setItems] = useState<PortfolioItem[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -145,6 +147,9 @@ export default function PortfolioScreen() {
           Læg dem på SoundCloud (gratis) og indsæt linket her. Så kan folk lytte direkte på din profil – med SoundCloud’s egen afspiller. Spotify- og
           YouTube-links virker på samme måde.
         </Text>
+        <Text variant="mono" style={styles.guideLink} onPress={() => router.push('/guide/lyd')}>
+          Se guiden – sådan gør du, trin for trin →
+        </Text>
       </View>
 
       <View style={styles.addRow}>
@@ -194,6 +199,7 @@ export default function PortfolioScreen() {
 const styles = StyleSheet.create({
   tip: { borderLeftWidth: 4, borderLeftColor: colors.accent, backgroundColor: colors.card, padding: 12, gap: 4 },
   tipTitle: { fontFamily: fonts.bold },
+  guideLink: { textDecorationLine: 'underline', color: colors.accent, marginTop: 4 },
   content: { maxWidth: narrowWidth + pagePadding * 2, gap: 16 },
   addRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   linkForm: { gap: 14 },

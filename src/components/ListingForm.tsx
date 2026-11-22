@@ -320,10 +320,10 @@ export function ListingForm({ existing, initialType, department: departmentProp 
               </Text>
             </Pressable>
           ) : null}
-          {type === 'offer' ? (
-            <Pressable onPress={() => router.push('/profil/portefolje')}>
+          {type === 'offer' || isBand ? (
+            <Pressable onPress={() => router.push('/guide/lyd')}>
               <Text variant="mono" style={styles.link}>
-                Har du lydklip? Læg dem i din portefølje – den vises på din profil →
+                Har du ikke et link endnu? Se, hvordan du lægger musik på SoundCloud →
               </Text>
             </Pressable>
           ) : null}
