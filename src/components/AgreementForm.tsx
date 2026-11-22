@@ -207,8 +207,8 @@ export function AgreementForm({
   }, [otherId, ignoreId, currentReplaces]);
   const marks = useMemo(
     () => [
-      { dates: new Set(myBusy.map((b) => b.date)), color: ME, label: 'Dig' },
-      { dates: otherDates, color: OTHER, label: otherFirst },
+      { dates: new Set(myBusy.map((b) => b.date)), color: ME, label: 'Du har noget den dag' },
+      { dates: otherDates, color: OTHER, label: `${otherFirst} har noget den dag` },
     ],
     [otherDates, myBusy, otherFirst],
   );
