@@ -50,8 +50,6 @@ export const setAgreementExtras = (id: string, extra: AgreementExtra, deliveries
   });
 export const markDelivered = (id: string, link: string) => rpc('mark_delivered', { delivery: id, link });
 export const requestRevision = (id: string, note: string) => rpc('request_revision', { agreement: id, note });
-export const toggleChecklist = (id: string) => rpc('toggle_checklist', { item: id });
-export const addChecklistItem = (id: string, label: string) => rpc('add_checklist_item', { agreement: id, label });
 
 /** Leveringer, der passer til produktion */
 export const defaultDeliveries = (): DeliveryDraft[] => [
