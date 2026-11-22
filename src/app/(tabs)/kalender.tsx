@@ -129,16 +129,20 @@ export default function ScheduleScreen() {
   // Spring til ugen med den næste aftale fra i dag
   async function goToNext() {
     setNextNote('');
+    // Led efter den uge, der vises nu – så man kan blive ved med at trykke og hoppe videre
+    const afterShown = isoDate(addDays(weekStart, 7));
+    // Den viste uge er ikke overstået: led efter den. Ellers (en gammel uge): led fra i dag
+    const from = afterShown > today ? afterShown : today;
     const { data } = await supabase
       .from('my_schedule')
       .select('date')
-      .gte('date', today)
+      .gte('date', from)
       .in('status', ['proposed', 'accepted'])
       .order('date')
       .order('start_time', { nullsFirst: true })
       .limit(1);
     const next = (data as { date: string }[] | null)?.[0]?.date;
-    if (!next) return setNextNote('Du har ingen kommende aftaler.');
+    if (!next) return setNextNote(from > today ? 'Der er ikke flere aftaler efter denne uge.' : 'Du har ingen kommende aftaler.');
     const [y, m, d] = next.split('-').map(Number);
     setWeekStart(mondayOf(new Date(y!, (m ?? 1) - 1, d ?? 1)));
   }
