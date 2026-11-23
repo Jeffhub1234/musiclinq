@@ -22,6 +22,10 @@ import { supabase } from '@/lib/supabase';
 import { deptStatParts, fetchTrust, trustLevel, type DeptStat, type Trust } from '@/lib/trust';
 import type { FeedListing, PortfolioItem, Profile, PublicReview } from '@/lib/types';
 
+// Et element på siden, der kan rulles frem (web)
+type Anchor = { scrollIntoView?: (o: ScrollIntoViewOptions) => void } | null;
+const scrollToEl = (r: React.RefObject<Anchor>, smooth: boolean) => r.current?.scrollIntoView?.({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
+
 // Offentlig profilside: app.musiclinq.me/p/brugernavn
 export default function PublicProfileScreen() {
   // t: nyt nummer ved hvert tryk på 'Se anmeldelser', så siden ruller igen, selvom den allerede er åben
@@ -42,6 +46,9 @@ export default function PublicProfileScreen() {
   const scrollRef = useRef<ScrollViewInstance>(null);
   const bodyY = useRef(0);
   const reviewsY = useRef(0);
+  // Direkte henvisninger til netop denne sides elementer – der kan ligge flere profilsider i baggrunden
+  const reviewsAnchor = useRef<Anchor>(null);
+  const listingsAnchor = useRef<Anchor>(null);
   useEffect(() => {
     if (vis !== 'anmeldelser' || !trust) return;
     // Billeder og afspillere i porteføljen får først deres højde, når de er hentet – og skubber anmeldelserne ned.
@@ -49,7 +56,7 @@ export default function PublicProfileScreen() {
     const go = (smooth: boolean) => {
       // Web: browseren ruller hele siden. App: rul rullefladen til den målte position
       if (Platform.OS === 'web' && typeof document !== 'undefined') {
-        document.getElementById('profil-anmeldelser')?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
+        scrollToEl(reviewsAnchor, smooth);
       } else {
         scrollRef.current?.scrollTo({ y: Math.max(0, bodyY.current + reviewsY.current - 12), animated: smooth });
       }
@@ -61,7 +68,7 @@ export default function PublicProfileScreen() {
     setDeptFilter(key);
     // På web: rul ned til opslagene
     if (Platform.OS === 'web' && typeof document !== 'undefined') {
-      setTimeout(() => document.getElementById('profil-opslag')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+      setTimeout(() => scrollToEl(listingsAnchor, true), 50);
     }
   }
   const [allReviews, setAllReviews] = useState(false);
@@ -292,7 +299,7 @@ export default function PublicProfileScreen() {
           </Section>
 
           {/* Anmeldelser */}
-          <View nativeID="profil-anmeldelser" onLayout={(e) => (reviewsY.current = e.nativeEvent.layout.y)} />
+          <View ref={reviewsAnchor as never} nativeID="profil-anmeldelser" onLayout={(e) => (reviewsY.current = e.nativeEvent.layout.y)} />
           <Section
             title="Anmeldelser"
             count={profile.rating_count}
@@ -327,7 +334,7 @@ export default function PublicProfileScreen() {
           </Section>
 
           {/* Opslag */}
-          <View nativeID="profil-opslag" />
+          <View ref={listingsAnchor as never} nativeID="profil-opslag" />
           <Section
             title="Opslag"
             count={listings.length}
