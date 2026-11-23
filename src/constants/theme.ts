@@ -1,4 +1,9 @@
 // Samme palet og typografi som landingssiden (musiclinq.me)
+import { Platform } from 'react-native';
+
+/** Netlifys "Powered by Netlify"-mærke ligger fast nederst til højre på web (ca. 40 px højt, 18 px fra bunden).
+ *  Det, der sidder nederst til højre på web, holdes fri af det. */
+export const webBadgeSpace = Platform.OS === 'web' ? 62 : 0;
 
 export const colors = {
   paper: '#efe9dd',

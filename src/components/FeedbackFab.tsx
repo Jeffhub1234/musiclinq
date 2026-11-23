@@ -1,7 +1,7 @@
 import { usePathname, useRouter } from 'expo-router';
 import { Platform, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
 
-import { border, colors, fonts } from '@/constants/theme';
+import { border, colors, fonts, webBadgeSpace } from '@/constants/theme';
 
 import { Text } from './Text';
 
@@ -27,7 +27,7 @@ const styles = StyleSheet.create({
   fab: {
     position: 'fixed' as 'absolute',
     right: 20,
-    bottom: 20,
+    bottom: 20 + webBadgeSpace,
     zIndex: 50,
     backgroundColor: colors.yellow,
     borderWidth: border,

@@ -22,7 +22,7 @@ import { ChatEvent } from '@/components/ChatEvent';
 import { Text } from '@/components/Text';
 import { ME_COLOR, OTHER_COLOR, WhoDot } from '@/components/WhoDot';
 import { departmentByKey } from '@/constants/departments';
-import { border, colors, fonts, pagePadding } from '@/constants/theme';
+import { border, colors, fonts, pagePadding, webBadgeSpace } from '@/constants/theme';
 import { useSession } from '@/lib/auth';
 import { listingContextFor, useConversationAgreements } from '@/lib/agreementData';
 import { confirmAsync } from '@/lib/confirm';
@@ -238,7 +238,9 @@ export default function ConversationScreen() {
         {messages.length === 0 ? (
           <View style={styles.emptyBox}>
             <Text style={styles.emptyTitle}>Sig hej til {first}</Text>
-            <Text variant="small">Fortæl kort, hvad du leder efter, eller stil et spørgsmål til opslaget. Når I er enige, trykker du “+ Lav aftale”.</Text>
+            <Text variant="small">
+              Fortæl kort, hvad du leder efter, eller stil et spørgsmål til opslaget. Når I er enige, trykker du “+ Lav aftale”.
+            </Text>
           </View>
         ) : null}
         {messages.map((m, i) => {
@@ -247,7 +249,11 @@ export default function ConversationScreen() {
           const next = messages[i + 1];
           const newDay = !prev || new Date(prev.created_at).toDateString() !== new Date(m.created_at).toDateString();
           const groupStart = newDay || !prev || prev.sender_id !== m.sender_id || prev.kind !== 'text';
-          const groupEnd = !next || next.sender_id !== m.sender_id || next.kind !== 'text' || new Date(next.created_at).getTime() - new Date(m.created_at).getTime() > 5 * 60 * 1000;
+          const groupEnd =
+            !next ||
+            next.sender_id !== m.sender_id ||
+            next.kind !== 'text' ||
+            new Date(next.created_at).getTime() - new Date(m.created_at).getTime() > 5 * 60 * 1000;
           return (
             <View key={m.id}>
               {newDay ? (
@@ -300,7 +306,9 @@ export default function ConversationScreen() {
                     {m.body ? <Text style={styles.offerBody}>{m.body}</Text> : null}
                     {!mine && conv.listing_owner_id === me ? (
                       <Pressable
-                        onPress={() => setAgreementForm({ title: conv.listing_title ?? '', price: m.offer_price, mode: { kind: 'offer', offerId: m.id } })}
+                        onPress={() =>
+                          setAgreementForm({ title: conv.listing_title ?? '', price: m.offer_price, mode: { kind: 'offer', offerId: m.id } })
+                        }
                         style={({ hovered }: { hovered?: boolean }) => [styles.offerAction, hovered && styles.offerActionHover]}>
                         <Text style={styles.offerActionText}>Acceptér tilbuddet →</Text>
                       </Pressable>
@@ -369,13 +377,13 @@ export default function ConversationScreen() {
       ) : null}
 
       {!conv.other_id ? (
-        <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+        <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, 12) + webBadgeSpace }]}>
           <Text variant="small" center>
             Brugeren har slettet sin profil. Du kan ikke svare.
           </Text>
         </View>
       ) : (
-        <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+        <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, 12) + webBadgeSpace }]}>
           {/* Ingen aftale endnu: forklar, at kun aftaler lavet her giver anmeldelser */}
           {!agreementForm && Object.keys(agreements).length === 0 && messages.filter((m) => m.kind === 'text').length >= 2 ? (
             <View style={styles.hint}>
@@ -392,7 +400,15 @@ export default function ConversationScreen() {
                 if (agreementForm) return setAgreementForm(null);
                 // Advar, hvis der allerede er et forslag, der venter på svar
                 const pending = Object.values(agreements).some((ag) => ag.status === 'proposed');
-                if (pending && !(await confirmAsync('Der venter allerede et forslag', 'Vil du lave et nyt forslag alligevel? Du kan også svare på det, der venter.', 'Lav nyt'))) return;
+                if (
+                  pending &&
+                  !(await confirmAsync(
+                    'Der venter allerede et forslag',
+                    'Vil du lave et nyt forslag alligevel? Du kan også svare på det, der venter.',
+                    'Lav nyt',
+                  ))
+                )
+                  return;
                 setAgreementForm({ title: conv.listing_title ?? '' });
               }}
               style={[styles.agreeBtn, narrow && styles.agreeBtnSmall, agreementForm && styles.agreeBtnOn]}
@@ -417,7 +433,11 @@ export default function ConversationScreen() {
                 }
               }}
             />
-            <Pressable onPress={send} disabled={sending || !text.trim()} style={[styles.send, (sending || !text.trim()) && styles.sendOff]} accessibilityLabel="Send">
+            <Pressable
+              onPress={send}
+              disabled={sending || !text.trim()}
+              style={[styles.send, (sending || !text.trim()) && styles.sendOff]}
+              accessibilityLabel="Send">
               <Text style={styles.sendText}>Send</Text>
             </Pressable>
           </View>
@@ -466,7 +486,15 @@ const styles = StyleSheet.create({
   sender: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   whoMine: { justifyContent: 'flex-end' },
   offer: { maxWidth: '85%', minWidth: 260, backgroundColor: colors.card, borderWidth: border, borderColor: colors.ink, marginTop: 12 },
-  offerTop: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingHorizontal: 12, paddingVertical: 6, borderBottomWidth: border, borderBottomColor: colors.ink },
+  offerTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderBottomWidth: border,
+    borderBottomColor: colors.ink,
+  },
   offerInner: { padding: 12, gap: 4 },
   offerPrice: { fontFamily: fonts.condensed, fontSize: 28, lineHeight: 30 },
   offerBody: { marginTop: 4 },
@@ -474,7 +502,14 @@ const styles = StyleSheet.create({
   offerActionHover: { backgroundColor: colors.green },
   offerActionText: { fontFamily: fonts.condensedBold, fontSize: 16, textTransform: 'uppercase', color: colors.paper },
   agreementWrap: { marginVertical: 12 },
-  agreeBtn: { borderWidth: border, borderColor: colors.ink, backgroundColor: colors.yellow, paddingHorizontal: 12, justifyContent: 'center', minHeight: 46 },
+  agreeBtn: {
+    borderWidth: border,
+    borderColor: colors.ink,
+    backgroundColor: colors.yellow,
+    paddingHorizontal: 12,
+    justifyContent: 'center',
+    minHeight: 46,
+  },
   agreeBtnOn: { backgroundColor: colors.card },
   agreeBtnSmall: { paddingHorizontal: 8, minHeight: 40 },
   agreeTextSmall: { fontSize: 11, letterSpacing: 0.4 },

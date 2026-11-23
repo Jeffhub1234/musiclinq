@@ -9,7 +9,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { FeedbackFab } from '@/components/FeedbackFab';
 import { Logo } from '@/components/Screen';
 import { Text } from '@/components/Text';
-import { border, colors, maxWidth, pagePadding } from '@/constants/theme';
+import { border, colors, maxWidth, pagePadding, webBadgeSpace } from '@/constants/theme';
 import { useSession } from '@/lib/auth';
 import { useUnread } from '@/lib/unread';
 
@@ -108,9 +108,12 @@ function Bar({ children, ref, routes, ...rest }: TabListProps & { ref?: ViewRef;
       {...rest}
       ref={ref as ViewRef}
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-      style={[styles.nativeBar, { paddingBottom: Math.max(insets.bottom, 10) }]}>
+      style={[styles.nativeBar, { paddingBottom: isWeb ? webBadgeSpace : Math.max(insets.bottom, 10) }]}>
       {width > 0 && active >= 0 ? (
-        <Animated.View pointerEvents="none" style={[styles.slider, { width: cell, transform: [{ translateX: x }] }]} />
+        <Animated.View
+          pointerEvents="none"
+          style={[styles.slider, isWeb && { bottom: webBadgeSpace - 4 }, { width: cell, transform: [{ translateX: x }] }]}
+        />
       ) : null}
       {children}
     </View>
@@ -164,7 +167,7 @@ function Tab({
   if (hidden) return null;
   // I bundmenuen er der ikke plads til "Min …" – der står "Kalender" og "Profil"
   const text = isWeb && !compact ? children : (short ?? children.replace(/^Min /, ''));
-  const label = badge ? `${text} · ${badge > 9 ? "9+" : badge}` : text;
+  const label = badge ? `${text} · ${badge > 9 ? '9+' : badge}` : text;
   if (isWeb && !compact) {
     const active = isFocused || highlight;
     return (
