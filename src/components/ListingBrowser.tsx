@@ -159,8 +159,8 @@ export function ListingBrowser({ department, placeholder }: Props) {
         <SegmentedTabs
           segments={[
             { key: 'all', label: 'Alle' },
-            { key: 'offer', label: 'Tilbyder sig' },
-            { key: 'request', label: 'Søger nogen' },
+            { key: 'offer', label: 'Tilbyder' },
+            { key: 'request', label: 'Søger' },
           ]}
           value={type}
           onChange={(k) => setType(k)}
@@ -173,7 +173,7 @@ export function ListingBrowser({ department, placeholder }: Props) {
       </View>
       <Text variant="small" color={colors.ink}>
         {type === 'all'
-          ? '“Tilbyder sig” er folk, du kan hyre. “Søger nogen” er folk, der leder efter en som dig.'
+          ? '“Tilbyder” er folk, du kan hyre. “Søger” er folk, der leder efter en som dig.'
           : type === 'offer'
             ? 'Folk, du kan hyre – de tilbyder det, du leder efter.'
             : 'Folk, der leder efter nogen som dig. Skriv til dem, eller send et tilbud.'}
@@ -234,11 +234,11 @@ export function ListingBrowser({ department, placeholder }: Props) {
       {rows.length > 0 && split ? (
         <View style={styles.split}>
           <View style={styles.col}>
-            <ColumnHead title="Tilbyder sig" count={offers.length} />
+            <ColumnHead title="Tilbyder" count={offers.length} />
             {offers.length ? <ListingGrid listings={offers} columns={colCount} /> : <Text variant="small">Ingen tilbud her.</Text>}
           </View>
           <View style={styles.col}>
-            <ColumnHead title="Søger nogen" count={requests.length} />
+            <ColumnHead title="Søger" count={requests.length} />
             {requests.length ? <ListingGrid listings={requests} columns={colCount} /> : <Text variant="small">Ingen søger her.</Text>}
           </View>
         </View>

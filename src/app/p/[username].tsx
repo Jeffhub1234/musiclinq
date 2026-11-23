@@ -24,7 +24,8 @@ import type { FeedListing, PortfolioItem, Profile, PublicReview } from '@/lib/ty
 
 // Offentlig profilside: app.musiclinq.me/p/brugernavn
 export default function PublicProfileScreen() {
-  const { username, vis } = useLocalSearchParams<{ username: string; vis?: string }>();
+  // t: nyt nummer ved hvert tryk på 'Se anmeldelser', så siden ruller igen, selvom den allerede er åben
+  const { username, vis, t: jumpAt } = useLocalSearchParams<{ username: string; vis?: string; t?: string }>();
   const router = useRouter();
   const { session } = useSession();
   const { width } = useWindowDimensions();
@@ -55,7 +56,7 @@ export default function PublicProfileScreen() {
     };
     const timers = [setTimeout(() => go(true), 500), setTimeout(() => go(false), 1500), setTimeout(() => go(false), 2800)];
     return () => timers.forEach(clearTimeout);
-  }, [vis, trust]);
+  }, [vis, jumpAt, trust]);
   function showDept(key: string) {
     setDeptFilter(key);
     // På web: rul ned til opslagene
