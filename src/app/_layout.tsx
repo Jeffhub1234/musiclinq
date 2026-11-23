@@ -1,4 +1,3 @@
-import Feather from '@expo/vector-icons/Feather';
 import { FontDisplay, useFonts } from 'expo-font';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -50,8 +49,8 @@ export default function RootLayout() {
     // Skrifttyperne er skåret ned til latinske tegn (ca. 25 kB hver) – så siden starter hurtigt
     'DMMono-Regular': swap(require('@/assets/fonts/DMMono-Regular.ttf')),
     'DMMono-Medium': swap(require('@/assets/fonts/DMMono-Medium.ttf')),
-    // Ikonerne hentes sammen med resten, så de ikke dukker op bagefter
-    ...Feather.font,
+    // Ikonerne ligger sammen med de andre skrifttyper – Netlify Drop springer filer i node_modules/@expo over
+    feather: swap(require('@/assets/fonts/Feather.ttf')),
   });
 
   // Vent højst 2,5 sek. på skrifttyperne – derefter vises siden med reserveskrift, til de er hentet
