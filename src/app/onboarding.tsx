@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 
 import { AuthCard } from '@/components/AuthCard';
 import { Button } from '@/components/Button';
+import { VerifyEmailBanner } from '@/components/VerifyEmailBanner';
 import { Input } from '@/components/Input';
 import { Text } from '@/components/Text';
 import { colors } from '@/constants/theme';
@@ -118,6 +119,7 @@ export default function OnboardingScreen() {
   if (done) {
     return (
       <AuthCard title="Din profil er klar" sub="Hvad vil du gøre først?">
+        <VerifyEmailBanner />
         <Button title="+ Opret dit første opslag" variant="yellow" onPress={() => router.replace('/profil/opslag/ny')} full />
         <Button title="Se, hvad andre tilbyder og søger" variant="ghost" onPress={() => router.replace('/')} full />
         <Button title="Gør min profil færdig (billede, beskrivelse, portefølje)" variant="ghost" onPress={() => router.replace('/profil/rediger')} full />

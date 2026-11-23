@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { Container, Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
+import { VerifyEmailBanner } from '@/components/VerifyEmailBanner';
 import { departments, type Department, type DepartmentKey } from '@/constants/departments';
 import { colors, fonts, maxWidth, pagePadding } from '@/constants/theme';
 import { useSession } from '@/lib/auth';
@@ -112,6 +113,12 @@ export default function HomeScreen() {
         </Container>
       </View>
 
+      {session ? (
+        <Container style={styles.verify}>
+          <VerifyEmailBanner closable />
+        </Container>
+      ) : null}
+
       {/* Nyt fra Musiclinq – den nyeste nyhed */}
       {latest ? (
         <Container>
@@ -186,6 +193,7 @@ function Pledge({ icon, text }: { icon: React.ComponentProps<typeof Feather>['na
 }
 
 const styles = StyleSheet.create({
+  verify: { marginTop: 20 },
   news: { flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap', borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.yellow, paddingHorizontal: 14, paddingVertical: 10, marginTop: 20 },
   newsHover: { transform: [{ translateY: -2 }] },
   newsTag: { fontFamily: fonts.bold },

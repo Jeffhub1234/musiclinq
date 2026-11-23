@@ -6,6 +6,7 @@ import { Avatar } from '@/components/Avatar';
 import { LoginPrompt } from '@/components/LoginPrompt';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
+import { VerifyEmailBanner } from '@/components/VerifyEmailBanner';
 import { OTHER_COLOR, WhoDot } from '@/components/WhoDot';
 import { border, colors, fonts, narrowWidth, pagePadding } from '@/constants/theme';
 import { useSession } from '@/lib/auth';
@@ -63,6 +64,7 @@ export default function MessagesScreen() {
       <Text variant="h1" style={styles.title}>
         Beskeder
       </Text>
+      <VerifyEmailBanner closable />
       {rows?.length ? (
         <TextInput
           value={query}
