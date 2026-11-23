@@ -83,14 +83,12 @@ Der er to forskellige adresser:
 - **besked@musiclinq.me** er *afsenderen* på de mails, appen sender (beskeder, aftaler, ny adgangskode). Den sendes
   gennem Resend og skal ikke kunne modtage noget – svarer folk på den, går svaret ingen steder hen.
 - **support@musiclinq.me** er adressen, folk *skriver til* (står i privatlivspolitikken og appen). Den skal sendes
-  videre til din egen mail:
+  videre til din egen mail.
+
 Namecheap → **Domain List → musiclinq.me → Manage → Redirect Email** → videresend `support` til din egen mail.
 Send en testmail til support@musiclinq.me bagefter.
 
 ## 6. Databehandleraftaler (GDPR)
-
-Nej, de går ingen steder – men GDPR kræver, at aftalen er *på plads*, før rigtige brugere kommer på. Det er en
-formalitet, der tager et par minutter:
 
 Hos alle tre er databehandleraftalen en del af de vilkår, du accepterede ved oprettelsen – **du skal ikke underskrive noget**.
 Download dem bare, så du kan vise dem:
