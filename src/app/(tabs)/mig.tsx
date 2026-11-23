@@ -11,6 +11,7 @@ import { LoginPrompt } from '@/components/LoginPrompt';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { border, colors, fonts, narrowWidth, pagePadding } from '@/constants/theme';
+import { VerifyEmailBanner } from '@/components/VerifyEmailBanner';
 import { useSession } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 
@@ -57,6 +58,7 @@ export default function MeScreen() {
       <Text variant="h1" style={styles.title}>
         Min profil
       </Text>
+      <VerifyEmailBanner />
 
       <Card>
         <View style={styles.head}>

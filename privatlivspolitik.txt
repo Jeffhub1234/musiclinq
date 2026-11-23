@@ -52,7 +52,8 @@ beder dig om ikke at skrive dem i beskeder eller opslag.
     beskeder, påmindelser dagen før en aftale (med tidspunkt, sted og kontakt, hvis det
     står i aftalen), en opfordring til at anmelde efter en aftale og besked, før et opslag
     udløber. Det er en del af tjenesten (litra b). Du kan slå mails og påmindelser fra
-    under Indstillinger og konto.
+    under Indstillinger og konto. Vi sender kun mails, når du selv har bekræftet din
+    e-mail – så ingen kan bruge din adresse uden dit samtykke.
   - At vise anmeldelser og tryghedsoplysninger (fx hvor mange personer du har arbejdet
     for, og hvor mange lektioner du har givet, pr. afdeling), så andre kan vurdere, om de
     vil handle med dig. Det er en del af tjenesten (litra b) og vores legitime interesse i

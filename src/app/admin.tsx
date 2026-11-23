@@ -4,6 +4,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { FeedbackAdmin } from '@/components/FeedbackAdmin';
+import { NewsAdmin } from '@/components/NewsAdmin';
 import { PageHead } from '@/components/PageHead';
 import { Screen } from '@/components/Screen';
 import { SegmentedTabs } from '@/components/SegmentedTabs';
@@ -37,7 +38,7 @@ export default function AdminScreen() {
   const [filter, setFilter] = useState<'open' | 'resolved'>('open');
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState('');
-  const [section, setSection] = useState<'reports' | 'feedback'>('reports');
+  const [section, setSection] = useState<'reports' | 'feedback' | 'news'>('reports');
 
   const load = useCallback(() => {
     supabase
@@ -80,11 +81,13 @@ export default function AdminScreen() {
         segments={[
           { key: 'reports', label: 'Rapporteret indhold' },
           { key: 'feedback', label: 'Fejl og forslag' },
+          { key: 'news', label: 'Nyheder' },
         ]}
         value={section}
         onChange={setSection}
       />
       {section === 'feedback' ? <FeedbackAdmin /> : null}
+      {section === 'news' ? <NewsAdmin /> : null}
       {section === 'reports' ? (
       <>
       <Text variant="small">

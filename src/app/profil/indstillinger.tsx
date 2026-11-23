@@ -8,6 +8,7 @@ import { Input } from '@/components/Input';
 import { PageHead } from '@/components/PageHead';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
+import { VerifyEmailBanner } from '@/components/VerifyEmailBanner';
 import { border, colors, narrowWidth, pagePadding } from '@/constants/theme';
 import { authErrorMessage, useSession } from '@/lib/auth';
 import { confirmAsync } from '@/lib/confirm';
@@ -85,6 +86,7 @@ export default function SettingsScreen() {
       <PageHead title="Indstillinger og konto" />
 
       <Section title="E-mails">
+        <VerifyEmailBanner />
         <Text variant="small">Få en mail, når du får et tilbud eller en opdatering på en aftale. Beskeder samles i én mail om dagen kl. 17, hvis du har ulæste.</Text>
         <ChipRow>
           <Chip label="Til" selected={emails} onPress={() => toggleEmails(true)} />

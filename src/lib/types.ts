@@ -26,6 +26,8 @@ export type Profile = {
   hidden: boolean;
   onboarded: boolean;
   email_notifications: boolean;
+  /** Bekræftet af brugeren selv via mail (migration 0036) – null = ikke bekræftet endnu */
+  email_verified_at?: string | null;
   /** Mail dagen før en aftale (migration 0014) */
   reminder_emails?: boolean;
   created_at: string;

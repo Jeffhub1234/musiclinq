@@ -9,12 +9,17 @@ import { Text } from '@/components/Text';
 import { departments, type Department, type DepartmentKey } from '@/constants/departments';
 import { colors, fonts, maxWidth, pagePadding } from '@/constants/theme';
 import { useSession } from '@/lib/auth';
+import { fetchNews, newsDate, type News } from '@/lib/news';
 import { supabase } from '@/lib/supabase';
 
 type Counts = Partial<Record<DepartmentKey, number>> & { profiles?: number };
 
 export default function HomeScreen() {
   const router = useRouter();
+  const [latest, setLatest] = useState<News | null>(null);
+  useEffect(() => {
+    fetchNews(1).then((n) => setLatest(n[0] ?? null));
+  }, []);
   const { session } = useSession();
   const { width, height } = useWindowDimensions();
   const wide = width >= 900;
@@ -107,6 +112,23 @@ export default function HomeScreen() {
         </Container>
       </View>
 
+      {/* Nyt fra Musiclinq – den nyeste nyhed */}
+      {latest ? (
+        <Container>
+          <Pressable onPress={() => router.push('/nyheder')} style={({ hovered }: { hovered?: boolean }) => [styles.news, hovered && styles.newsHover]} accessibilityRole="link">
+            <Text variant="label" color={colors.ink} style={styles.newsTag}>
+              Nyt · {newsDate(latest.created_at)}
+            </Text>
+            <Text style={styles.newsTitle} numberOfLines={1}>
+              {latest.title}
+            </Text>
+            <Text variant="label" color={colors.ink}>
+              Alle nyheder →
+            </Text>
+          </Pressable>
+        </Container>
+      ) : null}
+
       <Container style={styles.promises}>
         <Pledge icon="star" text="Anmeldelser fra rigtige aftaler" />
         <Pledge icon="message-circle" text="Beskeder, tilbud og aftaler ét sted" />
@@ -164,6 +186,10 @@ function Pledge({ icon, text }: { icon: React.ComponentProps<typeof Feather>['na
 }
 
 const styles = StyleSheet.create({
+  news: { flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap', borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.yellow, paddingHorizontal: 14, paddingVertical: 10, marginTop: 20 },
+  newsHover: { transform: [{ translateY: -2 }] },
+  newsTag: { fontFamily: fonts.bold },
+  newsTitle: { flex: 1, minWidth: 160, fontFamily: fonts.bold, fontSize: 15, color: colors.ink },
   hero: { backgroundColor: colors.ink, paddingTop: 44, paddingBottom: 44 },
   heroShort: { paddingTop: 28, paddingBottom: 28 },
   eyebrow: { marginBottom: 14 },

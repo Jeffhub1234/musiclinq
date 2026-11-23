@@ -24,7 +24,7 @@ sendes gennem Resend i stedet:
 3. **Authentication → Emails → Templates**:
    - *Confirm signup*: emne `Bekræft din e-mail til Musiclinq`, indhold fra `supabase/email-templates/confirm-signup.html`
    - *Reset password*: emne `Vælg en ny adgangskode til Musiclinq`, indhold fra `supabase/email-templates/reset-password.html`
-4. **Authentication → Sign In / Providers → Email**: slå **Confirm email** til.
+4. **Authentication → Sign In / Providers → Email**: slå **Confirm email** FRA. Så kommer man ind med det samme og bekræfter sin e-mail senere fra Min profil (migration 0036). Det spreder mailene ud, så Resend ikke rammer grænsen på launchdagen. Ubekræftede adresser får ingen mails.
 5. **Authentication → URL Configuration**:
    - Site URL: `https://app.musiclinq.me`
    - Redirect URLs: tilføj `https://app.musiclinq.me/**` og `musiclinq://**`
