@@ -27,7 +27,7 @@ import { supabase } from '@/lib/supabase';
 import { deptStatText, fetchTrust, trustLevel, type Trust } from '@/lib/trust';
 import type { FeedListing } from '@/lib/types';
 
-// Opslagsside: app.musiclinq.me/o/<id>
+// Opslagsside: musiclinq.me/o/<id>
 export default function ListingScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();

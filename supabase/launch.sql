@@ -3,7 +3,7 @@
 -- 1) Mails skal linke til den rigtige adresse
 select vault.update_secret(
   (select id from vault.secrets where name = 'app_url'),
-  'https://app.musiclinq.me'
+  'https://musiclinq.me'
 );
 
 -- 2) Skjul testbrugerne i stedet for at slette dem, så de automatiske tests (npm run test:db) stadig virker.

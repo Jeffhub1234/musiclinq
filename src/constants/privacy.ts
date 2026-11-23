@@ -1,4 +1,4 @@
-// Privatlivspolitik for selve platformen (app.musiclinq.me og appen).
+// Privatlivspolitik for selve platformen (musiclinq.me og appen).
 // Teksten bruges både på siden /privatliv og i privatlivspolitik.txt (scripts/write-privacy.mjs).
 // Ret versionen, når indholdet ændres væsentligt – brugere accepterer en bestemt version, når de opretter profil.
 
@@ -10,7 +10,7 @@ export type PrivacySection = { title: string; blocks: PrivacyBlock[] };
 
 export const privacyIntro =
   'Her kan du læse, hvilke oplysninger Musiclinq gemmer om dig, når du bruger platformen, hvorfor vi gør det, og hvilke rettigheder du har. ' +
-  'Politikken gælder for app.musiclinq.me og Musiclinq-appen.';
+  'Politikken gælder for musiclinq.me og Musiclinq-appen.';
 
 export const privacySections: PrivacySection[] = [
   {

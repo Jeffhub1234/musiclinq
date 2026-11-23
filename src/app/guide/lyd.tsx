@@ -190,7 +190,7 @@ function MusiclinqSteps({ from, example }: { from: number; example: string }) {
   return (
     <>
       <Step n={from} title="Gå til Min portefølje på Musiclinq" text="Tryk “Profil” → “Min portefølje” → “+ SoundCloud, Spotify eller YouTube”.">
-        <Browser url="app.musiclinq.me/profil/portefolje" brand>
+        <Browser url="musiclinq.me/profil/portefolje" brand>
           <MockText bold>MIN PORTEFØLJE</MockText>
           <View style={styles.row}>
             <MockButton>Upload billede</MockButton>
@@ -201,7 +201,7 @@ function MusiclinqSteps({ from, example }: { from: number; example: string }) {
         </Browser>
       </Step>
       <Step n={from + 1} title="Indsæt linket, og tryk “Gem link”" text="Sæt linket ind i feltet “Adresse” (hold fingeren nede og vælg “Sæt ind”). Skriv en titel, hvis du vil. Tryk “Gem link”.">
-        <Browser url="app.musiclinq.me/profil/portefolje" brand>
+        <Browser url="musiclinq.me/profil/portefolje" brand>
           <MockField label="Adresse" value={example} />
           <MockField label="Titel (valgfri)" value="Min single – Sommer" />
           <View style={styles.row}>
@@ -212,7 +212,7 @@ function MusiclinqSteps({ from, example }: { from: number; example: string }) {
         </Browser>
       </Step>
       <Step n={from + 2} title="Færdig! Nu kan folk lytte" text="Afspilleren vises på din profil. Du kan også indsætte linket i feltet “Lyd og video”, når du laver et opslag.">
-        <Browser url="app.musiclinq.me/p/dit-navn" brand>
+        <Browser url="musiclinq.me/p/dit-navn" brand>
           <View style={styles.player}>
             <View style={styles.playBtn}>
               <Text style={styles.playIcon}>▶</Text>

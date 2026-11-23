@@ -26,7 +26,7 @@ import type { FeedListing, PortfolioItem, Profile, PublicReview } from '@/lib/ty
 type Anchor = { scrollIntoView?: (o: ScrollIntoViewOptions) => void } | null;
 const scrollToEl = (r: React.RefObject<Anchor>, smooth: boolean) => r.current?.scrollIntoView?.({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
 
-// Offentlig profilside: app.musiclinq.me/p/brugernavn
+// Offentlig profilside: musiclinq.me/p/brugernavn
 export default function PublicProfileScreen() {
   // t: nyt nummer ved hvert tryk på 'Se anmeldelser', så siden ruller igen, selvom den allerede er åben
   const { username, vis, t: jumpAt } = useLocalSearchParams<{ username: string; vis?: string; t?: string }>();

@@ -11,8 +11,8 @@ Tilbage er de indstillinger, kun du kan klikke dig igennem. Gør dem i rækkefø
 - [ ] 4. Slet testdata (alle brugere og opslag undtagen admin)
 - [ ] 5. Supportadressen (Namecheap)
 - [ ] 6. Databehandleraftaler (GDPR)
-- [ ] 7. Udgiv web-udgaven (Netlify)
-- [ ] 8. Luk landingssiden – musiclinq.me sender videre til appen
+- [ ] 7. Udgiv appen på musiclinq.me (Netlify) og luk landingssiden
+- [ ] 8. Ventelisten (GDPR)
 - [ ] 9. Tjek efter lancering
 
 ---
@@ -40,11 +40,16 @@ sendes gennem Resend.
 ## 2. Adresser og adgangskoder (Supabase)
 
 1. **Authentication → URL Configuration**:
-   - Site URL: `https://app.musiclinq.me`
-   - Redirect URLs: `https://app.musiclinq.me/**`, `musiclinq://**` og (til test) `http://localhost:8081/**`
+   - Site URL: `https://musiclinq.me`
+   - Redirect URLs: `https://musiclinq.me/**`, `musiclinq://**` og (til test) `http://localhost:8081/**`
    - **Husk `**` til sidst.** Uden dem passer adressen kun til forsiden – så lander linket fra "glemt adgangskode"
      på forsiden i stedet for på siden, hvor man vælger en ny adgangskode.
-2. **Authentication → Sign In / Providers → Email**:
+2. **SQL Editor** – så links i mails peger på musiclinq.me:
+   ```sql
+   select vault.update_secret((select id from vault.secrets where name = 'app_url'), 'https://musiclinq.me');
+   select decrypted_secret from vault.decrypted_secrets where name = 'app_url';
+   ```
+3. **Authentication → Sign In / Providers → Email**:
    - **Confirm email**: skal være **fra** (det er det allerede ✓)
    - **Minimum password length**: `8`
 
@@ -99,38 +104,32 @@ Download dem bare, så du kan vise dem:
 
 Gem en kopi af alle tre – det er godt at kunne vise i projektrapporten.
 
-## 7. Udgiv web-udgaven (Netlify)
+## 7. Udgiv appen på musiclinq.me (Netlify) og luk landingssiden
 
-1. Skriv **"lav en ny dist"** til Claude. Så bygges den nyeste udgave i mappen `dist`.
-2. Gå til **app.netlify.com/drop** (opret en gratis konto), og træk mappen `dist` ind.
-3. På sitet: **Domain management → Add a domain** → `app.musiclinq.me`.
-4. Namecheap → **Advanced DNS** → tilføj en **CNAME Record**: Host `app`, Value `<dit-site>.netlify.app`.
-5. Vent 5–30 minutter. Netlify laver selv HTTPS.
+Appen ligger direkte på **musiclinq.me** og erstatter landingssiden.
 
-## 8. Luk landingssiden – musiclinq.me sender videre til appen
-
-Landingssiden (GitHub Pages fra jeffhub1234.github.io) lukkes. Alle, der skriver **musiclinq.me** eller
-**www.musiclinq.me**, sendes direkte til **app.musiclinq.me**. Gør det, når trin 7 virker.
-
-1. Netlify → dit site → **Domain management → Add domain alias** → `musiclinq.me` og `www.musiclinq.me`.
-   Sørg for, at **app.musiclinq.me** står som *Primary domain* – så sender Netlify selv de andre videre dertil.
-2. Namecheap → **Advanced DNS** for musiclinq.me:
+1. Gå til **app.netlify.com/drop** (opret en gratis konto), og træk mappen `dist` ind.
+2. På sitet: **Domain management → Add a domain** → `musiclinq.me` (vælg, at du selv styrer DNS).
+   Tilføj også `www.musiclinq.me`. Sæt **musiclinq.me** som *Primary domain*.
+3. Namecheap → **Domain List → musiclinq.me → Manage → Advanced DNS**:
    - **Slet** de fire **A Records** for `@`, der peger på GitHub (185.199.108.153, …109…, …110…, …111…).
    - **Slet** CNAME-recorden for `www`, der peger på `jeffhub1234.github.io`.
-   - **Tilføj** en **A Record**: Host `@`, Value `75.2.60.5` (Netlify).
-   - **Tilføj** en **CNAME Record**: Host `www`, Value `<dit-site>.netlify.app`.
-3. GitHub → repoet jeffhub1234.github.io → **Settings → Pages** → slå Pages fra (eller fjern det tilpassede domæne).
-4. Vent op til en time, og tjek, at musiclinq.me sender dig til appen.
+   - **Tilføj** **A Record**: Host `@`, Value `75.2.60.5` (Netlify).
+   - **Tilføj** **CNAME Record**: Host `www`, Value `<dit-site>.netlify.app`.
+4. GitHub → repoet jeffhub1234.github.io → **Settings → Pages** → slå Pages fra.
+5. Vent 5–60 minutter. Netlify laver selv HTTPS (tryk evt. **Verify DNS** / **Provision certificate**).
 
-**Ventelisten (GDPR):** Tilmeldingerne ligger i et *andet* Supabase-projekt end appen. Når appen er live:
-send en mail til dem på ventelisten om, at Musiclinq er åbent (med link), og **slet derefter ventelisten** – eller hele
-det gamle Supabase-projekt. I lovede kun at bruge mailen til at give besked om lanceringen.
+## 8. Ventelisten (GDPR)
+
+Tilmeldingerne ligger i et *andet* Supabase-projekt end appen. Når appen er live: send en mail til dem på ventelisten
+om, at Musiclinq er åbent (med link), og **slet derefter ventelisten** – eller hele det gamle Supabase-projekt.
+I lovede kun at bruge mailen til at give besked om lanceringen.
 
 ## 9. Tjek efter lancering
 
 Med to profiler (din egen + fx `din-mail+test@hotmail.com`):
 
-- [ ] Gå til **musiclinq.me** – du skal lande på appen.
+- [ ] Gå til **musiclinq.me** og **www.musiclinq.me** – begge skal vise appen.
 - [ ] Opret en profil – du skal komme direkte ind, uden at bekræfte først.
 - [ ] Tryk "Send bekræftelsesmail" på Min profil, og bekræft via linket i mailen.
 - [ ] Lav et opslag med et billede og et SoundCloud-link.
