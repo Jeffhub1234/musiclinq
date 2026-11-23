@@ -12,7 +12,7 @@ import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { colors, narrowWidth, pagePadding } from '@/constants/theme';
 import { useSession } from '@/lib/auth';
-import { normalizeUrl, profileLinkFields } from '@/lib/links';
+import { cleanEmail, cleanPhone, normalizeUrl, profileLinkFields } from '@/lib/links';
 import { supabase } from '@/lib/supabase';
 import type { PostalCode, ProfileLinks } from '@/lib/types';
 import { shrinkImage } from '@/lib/images';
@@ -114,6 +114,16 @@ export default function EditProfileScreen() {
       if (!url) return setError(`${f.label}: det ligner ikke en adresse.`);
       cleanLinks[f.key] = url;
     }
+    if (links.email?.trim()) {
+      const e = cleanEmail(links.email);
+      if (!e) return setError('Kontakt-mail: det ligner ikke en e-mailadresse.');
+      cleanLinks.email = e;
+    }
+    if (links.phone?.trim()) {
+      const p = cleanPhone(links.phone);
+      if (!p) return setError('Telefon: skriv et telefonnummer, fx 12 34 56 78.');
+      cleanLinks.phone = p;
+    }
 
     setBusy(true);
     setError('');
@@ -147,7 +157,13 @@ export default function EditProfileScreen() {
       <View style={styles.avatarRow}>
         <Avatar name={name || profile.name} url={avatarUrl} size={88} />
         <View style={styles.flex}>
-          <Button title={avatarUrl ? 'Skift profilbillede' : 'Vælg profilbillede'} variant="ghost" size="sm" onPress={pickAvatar} loading={avatarBusy} />
+          <Button
+            title={avatarUrl ? 'Skift profilbillede' : 'Vælg profilbillede'}
+            variant="ghost"
+            size="sm"
+            onPress={pickAvatar}
+            loading={avatarBusy}
+          />
           <Text variant="small" style={styles.hint}>
             Vises som en cirkel – vælg gerne et billede, hvor du er i midten.
           </Text>
@@ -213,6 +229,31 @@ export default function EditProfileScreen() {
             keyboardType="url"
           />
         ))}
+      </View>
+
+      <View style={styles.linksBlock}>
+        <Text variant="label" style={styles.label}>
+          Kontakt på profilen (valgfrit)
+        </Text>
+        <Text variant="small" color={colors.muted}>
+          Det, du skriver her, kan alle se på din offentlige profil. Lad felterne stå tomme, hvis folk kun skal kunne skrive til dig gennem Musiclinq.
+        </Text>
+        <Input
+          label="E-mail"
+          value={links.email ?? ''}
+          onChangeText={(t) => setLinks((cur) => ({ ...cur, email: t }))}
+          placeholder="dig@mail.dk"
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="email-address"
+        />
+        <Input
+          label="Telefon"
+          value={links.phone ?? ''}
+          onChangeText={(t) => setLinks((cur) => ({ ...cur, phone: t }))}
+          placeholder="12 34 56 78"
+          keyboardType="phone-pad"
+        />
       </View>
 
       {error ? (

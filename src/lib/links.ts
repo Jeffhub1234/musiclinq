@@ -34,7 +34,21 @@ export function normalizeUrl(input: string): string | null {
   }
 }
 
-export const profileLinkFields: { key: keyof ProfileLinks; label: string; placeholder: string }[] = [
+/** Tjekker en kontakt-mail – returnerer den renset eller null */
+export function cleanEmail(input: string): string | null {
+  const t = input.trim().toLowerCase();
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t) ? t : null;
+}
+
+/** Tjekker et telefonnummer – tillader +, mellemrum og bindestreger; 8–15 cifre */
+export function cleanPhone(input: string): string | null {
+  const t = input.trim().replace(/\s+/g, ' ');
+  const digits = t.replace(/\D/g, '');
+  if (!/^\+?[\d\s-]+$/.test(t) || digits.length < 8 || digits.length > 15) return null;
+  return t;
+}
+
+export const profileLinkFields: { key: Exclude<keyof ProfileLinks, 'email' | 'phone'>; label: string; placeholder: string }[] = [
   { key: 'spotify', label: 'Spotify', placeholder: 'open.spotify.com/artist/…' },
   { key: 'soundcloud', label: 'SoundCloud', placeholder: 'soundcloud.com/…' },
   { key: 'youtube', label: 'YouTube', placeholder: 'youtube.com/@…' },

@@ -24,7 +24,8 @@ import type { FeedListing, PortfolioItem, Profile, PublicReview } from '@/lib/ty
 
 // Et element på siden, der kan rulles frem (web)
 type Anchor = { scrollIntoView?: (o: ScrollIntoViewOptions) => void } | null;
-const scrollToEl = (r: React.RefObject<Anchor>, smooth: boolean) => r.current?.scrollIntoView?.({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
+const scrollToEl = (r: React.RefObject<Anchor>, smooth: boolean) =>
+  r.current?.scrollIntoView?.({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
 
 // Offentlig profilside: musiclinq.me/p/brugernavn
 export default function PublicProfileScreen() {
@@ -254,6 +255,30 @@ export default function PublicProfileScreen() {
                     {profile.genres.map((g) => (
                       <Chip key={g} label={g} />
                     ))}
+                  </ChipRow>
+                </View>
+              ) : null}
+
+              {profile.links?.email || profile.links?.phone ? (
+                <View style={styles.block}>
+                  <Text variant="label" style={styles.blockLabel}>
+                    Kontakt
+                  </Text>
+                  <ChipRow>
+                    {profile.links.email ? (
+                      <Chip
+                        label={`✉ ${profile.links.email}`}
+                        onPress={() => Linking.openURL(`mailto:${profile.links.email}`)}
+                        color={colors.accent}
+                      />
+                    ) : null}
+                    {profile.links.phone ? (
+                      <Chip
+                        label={`☎ ${profile.links.phone}`}
+                        onPress={() => Linking.openURL(`tel:${profile.links.phone!.replace(/[^\d+]/g, '')}`)}
+                        color={colors.accent}
+                      />
+                    ) : null}
                   </ChipRow>
                 </View>
               ) : null}

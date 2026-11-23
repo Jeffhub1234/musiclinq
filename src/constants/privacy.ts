@@ -30,7 +30,7 @@ export const privacySections: PrivacySection[] = [
       {
         list: [
           'Din e-mailadresse og en adgangskode. Adgangskoden gemmes krypteret, så ingen – heller ikke vi – kan læse den.',
-          'Det, du skriver på din profil: navn, brugernavn, profilbillede, hvad du laver, beskrivelse, postnummer og by, genrer og links til fx Spotify eller YouTube.',
+          'Det, du skriver på din profil: navn, brugernavn, profilbillede, hvad du laver, beskrivelse, postnummer og by, genrer og links til fx Spotify eller YouTube – og, hvis du selv vælger det, en kontakt-mail og et telefonnummer.',
           'Din portefølje: lydklip, billeder og links, du lægger op.',
           'Dine opslag med tekst, billeder, videolinks, pris og sted.',
           'Beskeder, tilbud og aftaler, du sender og modtager, herunder pris, datoer og tidspunkter og det, I skriver i aftalen – fx sted og adresse, en kontaktperson på dagen, hvad der leveres og links til filer.',
@@ -81,7 +81,7 @@ export const privacySections: PrivacySection[] = [
     blocks: [
       {
         list: [
-          'Din profil (navn, brugernavn, billede, hvad du laver, beskrivelse, by og landsdel, genrer, links, portefølje og tryghedsoplysninger) er offentlig – også for folk uden en profil.',
+          'Din profil (navn, brugernavn, billede, hvad du laver, beskrivelse, by og landsdel, genrer, links, kontakt-mail og telefon, hvis du har skrevet dem, portefølje og tryghedsoplysninger) er offentlig – også for folk uden en profil.',
           'Dine aktive opslag er offentlige.',
           'Anmeldelser vises på profilen hos den, der har udført arbejdet, sammen med anmelderens navn og billede og hvad aftalen gik ud på (titel, opslag og måned).',
           'Beskeder, tilbud og aftaler kan kun ses af dig og den, du skriver med.',

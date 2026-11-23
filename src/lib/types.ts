@@ -6,6 +6,10 @@ export type ProfileLinks = {
   youtube?: string;
   instagram?: string;
   website?: string;
+  /** Frivillig kontakt-mail, vises offentligt på profilen */
+  email?: string;
+  /** Frivilligt telefonnummer, vises offentligt på profilen */
+  phone?: string;
 };
 
 export type Profile = {
