@@ -1,19 +1,19 @@
 # Lancering – det, der mangler
 
-Status 23. november 2026: **Koden og databasen er klar.** Alle SQL-filer til og med `0036` er kørt,
-`supabase/launch.sql` er kørt (testbrugerne er skjult), og "Confirm email" er slået fra.
+Status 23. november 2026: **Musiclinq er live på https://musiclinq.me.** Alle trin er gjort og testet – kun ventelisten mangler.
+Kør også `supabase/migrations/0037_contact_not_links.sql`, hvis den ikke er kørt.
 
 Tilbage er de indstillinger, kun du kan klikke dig igennem. Gør dem i rækkefølge – hvert trin tager et par minutter.
 
-- [tror jeg har gjort det ] 1. Mails gennem Resend (Supabase)
-- [ ] 2. Adresser og adgangskoder (Supabase)
-- [ ] 3. Din profil som admin
-- [ ] 4. Slet testdata (alle brugere og opslag undtagen admin)
-- [ ] 5. Supportadressen (Namecheap)
-- [ ] 6. Databehandleraftaler (GDPR)
-- [ ] 7. Udgiv appen på musiclinq.me (Netlify) og luk landingssiden
+- [x] 1. Mails gennem Resend (Supabase)
+- [x] 2. Adresser og adgangskoder (Supabase)
+- [x] 3. Din profil som admin
+- [x] 4. Slet testdata (alle brugere og opslag undtagen admin)
+- [x] 5. Supportadressen (Namecheap)
+- [x] 6. Databehandleraftaler (GDPR)
+- [x] 7. Udgiv appen på musiclinq.me (Netlify) og luk landingssiden
 - [ ] 8. Ventelisten (GDPR)
-- [ ] 9. Tjek efter lancering
+- [x] 9. Tjek efter lancering
 
 ---
 
