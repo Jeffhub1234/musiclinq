@@ -18,6 +18,25 @@ SplashScreen.preventAutoHideAsync();
 // Uden det holder browseren teksten usynlig, hvis skrifttypen ikke er nået frem.
 const swap = (uri: number) => ({ uri, display: FontDisplay.SWAP });
 
+// Web: dansk sprog og en beskrivelse til Google og delinger på fx Facebook og Messenger
+if (Platform.OS === 'web' && typeof document !== 'undefined') {
+  document.documentElement.lang = 'da';
+  const desc = 'Find den musiker du mangler – eller bliv fundet. Undervisning, livemusik, produktion og bands samlet ét sted.';
+  const setMeta = (attr: 'name' | 'property', key: string, value: string) => {
+    let m = document.querySelector(`meta[${attr}="${key}"]`);
+    if (!m) {
+      m = document.createElement('meta');
+      m.setAttribute(attr, key);
+      document.head.appendChild(m);
+    }
+    m.setAttribute('content', value);
+  };
+  setMeta('name', 'description', desc);
+  setMeta('property', 'og:title', 'Musiclinq');
+  setMeta('property', 'og:description', desc);
+  setMeta('property', 'og:type', 'website');
+}
+
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
     'ArchivoExtraCondensed-Black': swap(require('@/assets/fonts/ArchivoExtraCondensed-Black.ttf')),
