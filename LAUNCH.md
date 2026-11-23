@@ -92,10 +92,12 @@ Send en testmail til support@musiclinq.me bagefter.
 Nej, de går ingen steder – men GDPR kræver, at aftalen er *på plads*, før rigtige brugere kommer på. Det er en
 formalitet, der tager et par minutter:
 
-- **Resend** og **Netlify**: deres databehandleraftale er en del af de vilkår, du accepterede ved oprettelsen. Du skal
-  ikke gøre noget – men download/gem den gerne (resend.com/legal/dpa og netlify.com/legal).
-- **Supabase**: aftalen skal *underskrives*. Dashboard → Organization → **Settings → Legal Documents** → DPA → udfyld og
-  underskriv (det er gratis og sker online).
+Hos alle tre er databehandleraftalen en del af de vilkår, du accepterede ved oprettelsen – **du skal ikke underskrive noget**.
+Download dem bare, så du kan vise dem:
+
+- **Supabase:** Dashboard → Organization → **Settings → Legal Documents** → **View DPA** (gem som PDF) og **Download TIA**.
+- **Resend:** resend.com/legal/dpa
+- **Netlify:** netlify.com/legal
 
 Gem en kopi af alle tre – det er godt at kunne vise i projektrapporten.
 
