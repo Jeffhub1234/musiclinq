@@ -40,7 +40,7 @@ export default function TabsLayout() {
         {/* Søgning efter folk – i topbjælken på web; på telefonen som forstørrelsesglas øverst */}
         <TabTrigger name="musikere" href="/musikere" asChild>
           <Tab icon="search" hidden={!top}>
-            Find musikere
+            Søg efter musikere
           </Tab>
         </TabTrigger>
         {/* Beskeder og kalender giver kun mening, når man er logget ind */}
@@ -136,12 +136,12 @@ function SearchIcon() {
     <Pressable
       onPress={() => router.push('/musikere')}
       accessibilityRole="link"
-      accessibilityLabel="Find musikere"
+      accessibilityLabel="Søg efter musikere"
       hitSlop={10}
       style={styles.searchIcon}>
       <Feather name="search" size={20} color={here ? colors.yellow : colors.paper} />
       <Text variant="label" color={here ? colors.yellow : colors.paper}>
-        Søg
+        Søg efter musikere
       </Text>
     </Pressable>
   );

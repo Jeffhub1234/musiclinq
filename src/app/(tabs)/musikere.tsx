@@ -61,7 +61,7 @@ export default function PeopleSearchScreen() {
 
   return (
     <Screen contentStyle={styles.content}>
-      <PageHead title="Find musikere" back="/" backLabel="Forside" />
+      <PageHead title="Søg efter musikere" back="/" backLabel="Forside" />
       <Input
         value={q}
         onChangeText={setQ}
