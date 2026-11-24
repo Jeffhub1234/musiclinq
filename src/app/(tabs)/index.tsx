@@ -83,13 +83,11 @@ export default function HomeScreen() {
             {session ? (
               <>
                 <Button title="+ Opret et opslag" variant="yellow" onPress={() => router.push('/profil/opslag/ny')} />
-                <Button title="Find musikere" variant="ghostLight" onPress={() => router.push('/musikere')} />
                 <Button title="Min profil" variant="ghostLight" onPress={() => router.push('/mig')} />
               </>
             ) : (
               <>
                 <Button title="Opret profil – det er gratis" variant="yellow" onPress={() => router.push('/signup')} />
-                <Button title="Find musikere" variant="ghostLight" onPress={() => router.push('/musikere')} />
                 <Button title="Log ind" variant="ghostLight" onPress={() => router.push('/login')} />
               </>
             )}

@@ -37,6 +37,12 @@ export default function TabsLayout() {
         <TabTrigger name="index" href="/" asChild>
           <Tab icon="home">Forside</Tab>
         </TabTrigger>
+        {/* Søgning efter folk – i topbjælken på web; på telefonen som forstørrelsesglas øverst */}
+        <TabTrigger name="musikere" href="/musikere" asChild>
+          <Tab icon="search" hidden={!top}>
+            Find musikere
+          </Tab>
+        </TabTrigger>
         {/* Beskeder og kalender giver kun mening, når man er logget ind */}
         <TabTrigger name="beskeder" href="/beskeder" asChild>
           <Tab icon="message-circle" badge={unread} hidden={!session}>
@@ -68,6 +74,7 @@ export default function TabsLayout() {
       {compact ? (
         <View style={styles.slimBar}>
           <Logo size={24} />
+          <SearchIcon />
         </View>
       ) : null}
       <TabSlot style={styles.flex} />
@@ -117,6 +124,26 @@ function Bar({ children, ref, routes, ...rest }: TabListProps & { ref?: ViewRef;
       ) : null}
       {children}
     </View>
+  );
+}
+
+// Forstørrelsesglas øverst til højre på telefonen – fører til søgningen efter musikere
+function SearchIcon() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const here = pathname.startsWith('/musikere');
+  return (
+    <Pressable
+      onPress={() => router.push('/musikere')}
+      accessibilityRole="link"
+      accessibilityLabel="Find musikere"
+      hitSlop={10}
+      style={styles.searchIcon}>
+      <Feather name="search" size={20} color={here ? colors.yellow : colors.paper} />
+      <Text variant="label" color={here ? colors.yellow : colors.paper}>
+        Søg
+      </Text>
+    </Pressable>
   );
 }
 
@@ -236,12 +263,17 @@ const styles = StyleSheet.create({
   pillText: { color: colors.paper },
 
   slimBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     backgroundColor: colors.ink,
     paddingHorizontal: pagePadding,
     paddingVertical: 14,
     borderBottomWidth: 1,
     borderBottomColor: colors.inkLine,
   },
+
+  searchIcon: { flexDirection: 'row', alignItems: 'center', gap: 6 },
 
   // Telefon
   nativeBar: {
