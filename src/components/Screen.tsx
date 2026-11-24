@@ -80,13 +80,21 @@ function TopBar({ inset, showBack }: { inset: number; showBack: boolean }) {
           <Text style={styles.logo}>Musiclinq</Text>
         </Pressable>
       </Link>
-      {showBack ? (
-        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} accessibilityRole="button" hitSlop={10}>
+      <View style={styles.slimRight}>
+        <Pressable onPress={() => router.push('/musikere')} style={styles.slimSearch} accessibilityLabel="Søg efter musikere" hitSlop={10}>
+          <Feather name="search" size={20} color={colors.paper} />
           <Text variant="label" color={colors.paper}>
-            ← Tilbage
+            Søg
           </Text>
         </Pressable>
-      ) : null}
+        {showBack ? (
+          <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} accessibilityRole="button" hitSlop={10}>
+            <Text variant="label" color={colors.paper}>
+              ← Tilbage
+            </Text>
+          </Pressable>
+        ) : null}
+      </View>
     </View>
   );
 }
