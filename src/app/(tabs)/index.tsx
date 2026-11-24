@@ -83,32 +83,17 @@ export default function HomeScreen() {
             {session ? (
               <>
                 <Button title="+ Opret et opslag" variant="yellow" onPress={() => router.push('/profil/opslag/ny')} />
+                <Button title="Find musikere" variant="ghostLight" onPress={() => router.push('/musikere')} />
                 <Button title="Min profil" variant="ghostLight" onPress={() => router.push('/mig')} />
               </>
             ) : (
               <>
                 <Button title="Opret profil – det er gratis" variant="yellow" onPress={() => router.push('/signup')} />
+                <Button title="Find musikere" variant="ghostLight" onPress={() => router.push('/musikere')} />
                 <Button title="Log ind" variant="ghostLight" onPress={() => router.push('/login')} />
               </>
             )}
           </View>
-
-          {/* Søg efter en person – ligner et søgefelt og fører til søgesiden */}
-          <Pressable
-            accessibilityRole="search"
-            onPress={() => router.push('/musikere')}
-            style={({ hovered, pressed }: { hovered?: boolean; pressed: boolean }) => [
-              styles.findPeople,
-              (hovered || pressed) && styles.findPeopleHover,
-            ]}>
-            <Feather name="search" size={22} color={colors.ink} />
-            <Text style={styles.findPeopleText} numberOfLines={1}>
-              {wide ? 'Søg efter en musiker – navn, instrument eller by' : 'Søg efter en musiker'}
-            </Text>
-            <View style={styles.findPeopleBtn}>
-              <Text style={styles.findPeopleBtnText}>Søg</Text>
-            </View>
-          </Pressable>
 
           <View style={[styles.tiles, { gap, marginTop: short ? 28 : 40 }]}>
             {departments.map((d) => (
@@ -239,23 +224,6 @@ const styles = StyleSheet.create({
   eyebrow: { marginBottom: 14 },
   heroActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 24 },
   stats: { marginTop: 16 },
-  findPeople: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    marginTop: 24,
-    maxWidth: 640,
-    backgroundColor: colors.paper,
-    borderWidth: 2,
-    borderColor: colors.yellow,
-    paddingLeft: 16,
-    paddingRight: 6,
-    paddingVertical: 6,
-  },
-  findPeopleHover: { transform: [{ translateY: -2 }] },
-  findPeopleText: { flex: 1, fontFamily: fonts.semibold, fontSize: 17, color: colors.muted },
-  findPeopleBtn: { backgroundColor: colors.yellow, paddingHorizontal: 18, paddingVertical: 10 },
-  findPeopleBtnText: { fontFamily: fonts.bold, fontSize: 16, color: colors.ink },
 
   tiles: { flexDirection: 'row', flexWrap: 'wrap' },
   tile: { justifyContent: 'space-between' },
