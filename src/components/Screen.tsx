@@ -1,3 +1,4 @@
+import Feather from '@expo/vector-icons/Feather';
 import { Link, useRouter, useSegments } from 'expo-router';
 import {
   KeyboardAvoidingView,
@@ -45,21 +46,17 @@ export function Screen({ children, dark, noTopBar, fullBleed, contentStyle, cent
   const inTabs = segments[0] === '(tabs)';
 
   return (
-    <KeyboardAvoidingView
-      style={[styles.flex, { backgroundColor: bg }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={[styles.flex, { backgroundColor: bg }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       {Platform.OS !== 'web' && !noTopBar ? <TopBar inset={insets.top} showBack={!inTabs} /> : null}
       {Platform.OS === 'web' && !noTopBar && !inTabs ? <WebHeader /> : null}
       <ScrollView
         ref={scrollRef}
         style={styles.flex}
-        contentContainerStyle={[
-          styles.scroll,
-          centered && styles.centered,
-          { paddingBottom: noTopBar ? insets.bottom + 32 : 0 },
-        ]}
+        contentContainerStyle={[styles.scroll, centered && styles.centered, { paddingBottom: noTopBar ? insets.bottom + 32 : 0 }]}
         keyboardShouldPersistTaps="handled">
-        <View style={[styles.flexGrow, centered && styles.centered]}>{fullBleed ? children : <Container style={contentStyle}>{children}</Container>}</View>
+        <View style={[styles.flexGrow, centered && styles.centered]}>
+          {fullBleed ? children : <Container style={contentStyle}>{children}</Container>}
+        </View>
         {/* Footer på alle almindelige sider (ikke login-skærmene) */}
         {!noTopBar ? <Footer flush={flushFooter} /> : null}
       </ScrollView>
@@ -96,6 +93,7 @@ function TopBar({ inset, showBack }: { inset: number; showBack: boolean }) {
 
 const linksIn = [
   { label: 'Forside', href: '/' },
+  { label: 'Søg efter musikere', href: '/musikere' },
   { label: 'Beskeder', href: '/beskeder' },
   { label: 'Min kalender', href: '/kalender' },
   { label: 'Min profil', href: '/mig' },
@@ -103,6 +101,7 @@ const linksIn = [
 
 const linksOut = [
   { label: 'Forside', href: '/' },
+  { label: 'Søg efter musikere', href: '/musikere' },
   { label: 'Log ind', href: '/login' },
 ] as const;
 
@@ -121,13 +120,23 @@ function WebHeader() {
               <Logo size={24} />
             </Pressable>
           </Link>
-          <Link href={session ? '/mig' : '/login'} asChild>
-            <Pressable style={styles.pill}>
-              <Text variant="label" color={colors.paper}>
-                {session ? 'Min profil' : 'Log ind'}
-              </Text>
-            </Pressable>
-          </Link>
+          <View style={styles.slimRight}>
+            <Link href="/musikere" asChild>
+              <Pressable style={styles.slimSearch} accessibilityLabel="Søg efter musikere" hitSlop={8}>
+                <Feather name="search" size={20} color={colors.paper} />
+                <Text variant="label" color={colors.paper}>
+                  Søg
+                </Text>
+              </Pressable>
+            </Link>
+            <Link href={session ? '/mig' : '/login'} asChild>
+              <Pressable style={styles.pill}>
+                <Text variant="label" color={colors.paper}>
+                  {session ? 'Min profil' : 'Log ind'}
+                </Text>
+              </Pressable>
+            </Link>
+          </View>
         </View>
       </View>
     );
@@ -170,6 +179,8 @@ export function Logo({ size = 24 }: { size?: number }) {
 }
 
 const styles = StyleSheet.create({
+  slimRight: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  slimSearch: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   flex: { flex: 1 },
   scroll: { flexGrow: 1 },
   flexGrow: { flexGrow: 1 },

@@ -88,7 +88,10 @@ export function ListingBrowser({ department, placeholder }: Props) {
         q = q.in('id', list.length ? list : ['00000000-0000-0000-0000-000000000000']);
       } else {
         // Reserve: hvert ord skal stå et sted i titel, beskrivelse eller kategori
-        const words = debounced.replace(/[,()%*\\]/g, ' ').split(/\s+/).filter(Boolean);
+        const words = debounced
+          .replace(/[,()%*\\]/g, ' ')
+          .split(/\s+/)
+          .filter(Boolean);
         for (const w of words) q = q.or(`title.ilike.%${w}%,description.ilike.%${w}%,subcategory.ilike.%${w}%`);
       }
     }
@@ -96,7 +99,10 @@ export function ListingBrowser({ department, placeholder }: Props) {
     if (sort === 'price_asc') q = q.order('price', { ascending: true, nullsFirst: false }).order('created_at', { ascending: false });
     if (sort === 'price_desc') q = q.order('price', { ascending: false, nullsFirst: false }).order('created_at', { ascending: false });
     if (sort === 'rating')
-      q = q.order('owner_rating_avg', { ascending: false, nullsFirst: false }).order('owner_rating_count', { ascending: false }).order('created_at', { ascending: false });
+      q = q
+        .order('owner_rating_avg', { ascending: false, nullsFirst: false })
+        .order('owner_rating_count', { ascending: false })
+        .order('created_at', { ascending: false });
 
     const { data, error } = await q.range(offset, offset + PAGE - 1);
     if (id !== request.current) return;
@@ -154,6 +160,17 @@ export function ListingBrowser({ department, placeholder }: Props) {
           returnKeyType="search"
         />
       </View>
+      {/* Opslagssøgningen finder ikke personer – vis vejen til søgningen efter musikere */}
+      <Pressable onPress={() => router.push('/musikere')} accessibilityRole="link" style={styles.peopleLink}>
+        {({ hovered }: { hovered?: boolean }) => (
+          <Text variant="small" color={colors.ink}>
+            Leder du efter en bestemt person?{' '}
+            <Text variant="small" color={hovered ? colors.accent : colors.ink} style={styles.peopleLinkText}>
+              Søg efter musikere →
+            </Text>
+          </Text>
+        )}
+      </Pressable>
 
       <View style={styles.toolbar}>
         <SegmentedTabs
@@ -192,7 +209,11 @@ export function ListingBrowser({ department, placeholder }: Props) {
       {/* Livemusik: vis kun dem, der selv har lydanlæg med – lige ved hånden */}
       {isLive ? (
         <ChipRow>
-          <Chip label={ownGear ? '✓ Medbringer eget lydanlæg' : 'Medbringer eget lydanlæg'} selected={ownGear} onPress={() => setOwnGear((v) => !v)} />
+          <Chip
+            label={ownGear ? '✓ Medbringer eget lydanlæg' : 'Medbringer eget lydanlæg'}
+            selected={ownGear}
+            onPress={() => setOwnGear((v) => !v)}
+          />
         </ChipRow>
       ) : null}
 
@@ -250,11 +271,20 @@ export function ListingBrowser({ department, placeholder }: Props) {
 
       {!loading && rows.length === 0 && !error ? (
         <View style={styles.empty}>
-          <Text style={styles.emptyTitle}>{type === 'request' ? 'Ingen søger her endnu' : type === 'offer' ? 'Ingen tilbud her endnu' : 'Ingen opslag her endnu'}</Text>
-          <Text variant="small">
-            {type === 'request' ? 'Mangler du nogen? Lav et opslag, så de kan finde dig.' : 'Er du god til det her? Bliv den første, der laver et opslag.'}
+          <Text style={styles.emptyTitle}>
+            {type === 'request' ? 'Ingen søger her endnu' : type === 'offer' ? 'Ingen tilbud her endnu' : 'Ingen opslag her endnu'}
           </Text>
-          <Button title={type === 'request' ? '+ Opret et søger-opslag' : '+ Opret et opslag'} size="sm" onPress={newListing} style={styles.emptyBtn} />
+          <Text variant="small">
+            {type === 'request'
+              ? 'Mangler du nogen? Lav et opslag, så de kan finde dig.'
+              : 'Er du god til det her? Bliv den første, der laver et opslag.'}
+          </Text>
+          <Button
+            title={type === 'request' ? '+ Opret et søger-opslag' : '+ Opret et opslag'}
+            size="sm"
+            onPress={newListing}
+            style={styles.emptyBtn}
+          />
         </View>
       ) : null}
 
@@ -282,6 +312,8 @@ function FilterGroup({ label, children }: { label: string; children: React.React
 }
 
 const styles = StyleSheet.create({
+  peopleLink: { alignSelf: 'flex-start', marginTop: -4 },
+  peopleLinkText: { fontFamily: fonts.bold, textDecorationLine: 'underline' },
   wrap: { gap: 16 },
   searchRow: { flexDirection: 'row', gap: 8 },
   search: {
