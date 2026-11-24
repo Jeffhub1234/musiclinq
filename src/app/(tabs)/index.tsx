@@ -95,14 +95,7 @@ export default function HomeScreen() {
 
           <View style={[styles.tiles, { gap, marginTop: short ? 28 : 40 }]}>
             {departments.map((d) => (
-              <DepartmentTile
-                key={d.key}
-                dept={d}
-                width={tileWidth}
-                wide={wide}
-                nameSize={nameSize}
-                count={showStats ? counts[d.key] : undefined}
-              />
+              <DepartmentTile key={d.key} dept={d} width={tileWidth} wide={wide} nameSize={nameSize} count={showStats ? counts[d.key] : undefined} />
             ))}
           </View>
           {showStats ? (
@@ -110,6 +103,15 @@ export default function HomeScreen() {
               {totalListings} aktive opslag · {counts.profiles ?? 0} musikere
             </Text>
           ) : null}
+          <Pressable
+            accessibilityRole="link"
+            onPress={() => router.push('/musikere')}
+            style={({ hovered }: { hovered?: boolean }) => [styles.findPeople, hovered && styles.findPeopleHover]}>
+            <Feather name="search" size={16} color={colors.yellow} />
+            <Text variant="label" color={colors.yellow} style={styles.findPeopleText}>
+              Søg efter en bestemt person →
+            </Text>
+          </Pressable>
         </Container>
       </View>
 
@@ -122,7 +124,10 @@ export default function HomeScreen() {
       {/* Nyt fra Musiclinq – den nyeste nyhed */}
       {latest ? (
         <Container>
-          <Pressable onPress={() => router.push('/nyheder')} style={({ hovered }: { hovered?: boolean }) => [styles.news, hovered && styles.newsHover]} accessibilityRole="link">
+          <Pressable
+            onPress={() => router.push('/nyheder')}
+            style={({ hovered }: { hovered?: boolean }) => [styles.news, hovered && styles.newsHover]}
+            accessibilityRole="link">
             <Text variant="label" color={colors.ink} style={styles.newsTag}>
               Nyt · {newsDate(latest.created_at)}
             </Text>
@@ -145,7 +150,19 @@ export default function HomeScreen() {
 }
 
 // Kategorikort: navn øverst, rund pileknap nederst til højre – hele kortet er et link
-function DepartmentTile({ dept, width, wide, nameSize, count }: { dept: Department; width: number; wide: boolean; nameSize: number; count?: number }) {
+function DepartmentTile({
+  dept,
+  width,
+  wide,
+  nameSize,
+  count,
+}: {
+  dept: Department;
+  width: number;
+  wide: boolean;
+  nameSize: number;
+  count?: number;
+}) {
   const router = useRouter();
   return (
     <Pressable
@@ -194,7 +211,18 @@ function Pledge({ icon, text }: { icon: React.ComponentProps<typeof Feather>['na
 
 const styles = StyleSheet.create({
   verify: { marginTop: 20 },
-  news: { flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap', borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.yellow, paddingHorizontal: 14, paddingVertical: 10, marginTop: 20 },
+  news: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    flexWrap: 'wrap',
+    borderWidth: 2,
+    borderColor: colors.ink,
+    backgroundColor: colors.yellow,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    marginTop: 20,
+  },
   newsHover: { transform: [{ translateY: -2 }] },
   newsTag: { fontFamily: fonts.bold },
   newsTitle: { flex: 1, minWidth: 160, fontFamily: fonts.bold, fontSize: 15, color: colors.ink },
@@ -203,6 +231,9 @@ const styles = StyleSheet.create({
   eyebrow: { marginBottom: 14 },
   heroActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 24 },
   stats: { marginTop: 16 },
+  findPeople: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 18, alignSelf: 'flex-start' },
+  findPeopleHover: { opacity: 0.8 },
+  findPeopleText: { fontFamily: fonts.bold },
 
   tiles: { flexDirection: 'row', flexWrap: 'wrap' },
   tile: { justifyContent: 'space-between' },
