@@ -54,7 +54,8 @@ export default function ListingScreen() {
         if (!active) return;
         setListing((data as FeedListing | null) ?? null);
         // Ejerens egne visninger tæller ikke med i statistikken
-        if (data && (data as FeedListing).profile_id !== myId) logEvent('listing_view', { department: (data as FeedListing).department, listingId: (data as FeedListing).id });
+        if (data && (data as FeedListing).profile_id !== myId)
+          logEvent('listing_view', { department: (data as FeedListing).department, listingId: (data as FeedListing).id });
         if (data) {
           const ownerId = (data as FeedListing).profile_id;
           const [extra, t] = await Promise.all([fetchOwnerExtra(ownerId), fetchTrust(ownerId)]);
@@ -101,6 +102,12 @@ export default function ListingScreen() {
       setShowOffer(true);
       return;
     }
+    await openChat();
+  }
+
+  // Åbn samtalen direkte – også ved opslag med budget, hvis man vil spørge om noget, før man sender et tilbud
+  async function openChat() {
+    if (!session) return router.push('/login');
     setNote('');
     setBusy(true);
     try {
@@ -122,17 +129,32 @@ export default function ListingScreen() {
           ? 'Lav aftalen her i beskederne. Så kan køberen anmelde bagefter, og andre kan se det.'
           : unpaid
             ? `Skriv til ${firstName}, fortæl kort om dig selv, og send gerne et lydklip.`
-            : 'Send et tilbud med din pris, og fortæl kort, hvorfor du er den rette.'}
+            : 'Send et tilbud med din pris, og fortæl kort, hvorfor du er den rette. Er du i tvivl om noget, kan du spørge først.'}
       </Text>
       {own ? (
         <View style={styles.actions}>
           <Button title="Redigér opslag" full onPress={() => router.push({ pathname: '/profil/opslag/[id]', params: { id: listing.id } })} />
         </View>
       ) : showOffer && session ? (
-        <OfferForm listingId={listing.id} ownerId={listing.profile_id} me={session.user.id} budget={formatPrice(listing)} onCancel={() => setShowOffer(false)} />
+        <OfferForm
+          listingId={listing.id}
+          ownerId={listing.profile_id}
+          me={session.user.id}
+          budget={formatPrice(listing)}
+          onCancel={() => setShowOffer(false)}
+        />
       ) : (
         <View style={styles.actions}>
-          <Button title={listing.type === 'offer' || unpaid ? `Skriv til ${firstName}` : 'Send tilbud'} full onPress={contact} disabled={inactive} loading={busy} />
+          <Button
+            title={listing.type === 'offer' || unpaid ? `Skriv til ${firstName}` : 'Send tilbud'}
+            full
+            onPress={contact}
+            disabled={inactive}
+            loading={busy}
+          />
+          {listing.type === 'request' && !unpaid ? (
+            <Button title="Stil et spørgsmål først" variant="ghost" full onPress={openChat} disabled={inactive || busy} />
+          ) : null}
           <Button title={fav ? '♥ Gemt' : '♡ Gem'} variant="ghost" full onPress={() => toggle(listing.id)} />
         </View>
       )}
@@ -217,14 +239,24 @@ export default function ListingScreen() {
             </View>
             <View style={styles.factsGrid}>
               <Fact label={listing.type === 'offer' ? 'Ydelse' : 'Søger'} value={categoriesText(listing, true)} />
-              {listing.department === 'band' && listing.commitment ? <Fact label="Fast eller job" value={commitmentLabel[listing.commitment]} /> : null}
+              {listing.department === 'band' && listing.commitment ? (
+                <Fact label="Fast eller job" value={commitmentLabel[listing.commitment]} />
+              ) : null}
               <Fact label={listing.type === 'offer' ? 'Pris' : 'Budget'} value={formatPrice(listing).replace(/^Budget: /, '')} />
               <Fact label="Hvor" value={formatPlace(listing)} />
               {listing.event_date ? <Fact label="Dato" value={formatDateDa(listing.event_date)} /> : null}
               {listing.department === 'livemusik' ? (
                 <Fact
                   label="Lydanlæg"
-                  value={listing.type === 'offer' ? (listing.own_gear ? 'Medbringer eget' : 'Medbringer ikke') : listing.own_gear ? 'Musikerne medbringer' : 'Aftales'}
+                  value={
+                    listing.type === 'offer'
+                      ? listing.own_gear
+                        ? 'Medbringer eget'
+                        : 'Medbringer ikke'
+                      : listing.own_gear
+                        ? 'Musikerne medbringer'
+                        : 'Aftales'
+                  }
                 />
               ) : null}
               {listing.travel_km ? <Fact label="Kører op til" value={`${listing.travel_km} km`} /> : null}
